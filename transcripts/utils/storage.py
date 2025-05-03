@@ -2,6 +2,8 @@ import boto3
 import logging
 import uuid
 import os
+import threading
+import time
 from django.conf import settings
 from botocore.exceptions import ClientError, NoCredentialsError, EndpointConnectionError
 
@@ -105,13 +107,41 @@ def generate_s3_key(user_email, original_filename):
     
     return file_id, s3_key
 
-def upload_file_to_s3(file, s3_key):
+# Класс для отслеживания прогресса загрузки
+class ProgressPercentage:
+    def __init__(self, file_obj, on_progress=None, upload_id=None):
+        self._file_obj = file_obj
+        self._size = file_obj.size
+        self._seen_so_far = 0
+        self._lock = threading.Lock()
+        self._on_progress = on_progress  # Функция обратного вызова для обновления прогресса
+        self._upload_id = upload_id      # ID загрузки для идентификации в клиенте
+        self._last_report_time = 0       # Время последнего отправленного обновления
+        self._report_interval = 0.5      # Интервал между обновлениями в секундах
+        
+    def __call__(self, bytes_amount):
+        with self._lock:
+            self._seen_so_far += bytes_amount
+            percentage = (self._seen_so_far / self._size) * 100
+            logger.debug(f"Прогресс загрузки в S3: {percentage:.2f}%")
+            
+            # Если есть функция обратного вызова и прошло достаточно времени с последнего отчета
+            current_time = time.time()
+            if self._on_progress and (current_time - self._last_report_time >= self._report_interval):
+                self._last_report_time = current_time
+                # Рассчитываем общий процент с учетом ранее достигнутых 80%
+                total_percentage = 80 + (percentage * 0.2)  # 20% прогрессбара для S3 загрузки
+                self._on_progress(self._upload_id, round(percentage, 2), round(total_percentage, 2))
+
+def upload_file_to_s3(file, s3_key, on_progress=None, upload_id=None):
     """
     Загружает файл в S3 хранилище
     
     Args:
         file: Файл для загрузки
         s3_key: Ключ для сохранения в S3
+        on_progress: Функция обратного вызова для обновления прогресса (опционально)
+        upload_id: ID загрузки для идентификации в клиенте (опционально)
     
     Returns:
         bool: Успешность загрузки
@@ -134,6 +164,9 @@ def upload_file_to_s3(file, s3_key):
     )
     logger.debug("Клиент S3 настроен успешно")
     
+    # Колбэк для отслеживания прогресса загрузки
+    progress_callback = ProgressPercentage(file, on_progress, upload_id)
+    
     # Загружаем файл в S3
     logger.debug(f"Загрузка файла в S3 с ключом: {s3_key}, в бакет: {settings.AWS_STORAGE_BUCKET_NAME}")
     s3_client.upload_fileobj(
@@ -142,8 +175,13 @@ def upload_file_to_s3(file, s3_key):
         s3_key,
         ExtraArgs={
             'ContentType': file.content_type
-        }
+        },
+        Callback=progress_callback
     )
     logger.info(f"Файл '{file.name}' успешно загружен в S3 с ключом: {s3_key}")
+    
+    # Сообщаем о 100% загрузке в S3 (на случай, если последнее обновление не прошло через колбэк)
+    if on_progress and upload_id:
+        on_progress(upload_id, 100.0, 100.0)
     
     return True 
