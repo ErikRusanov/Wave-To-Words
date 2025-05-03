@@ -1,24 +1,26 @@
-import boto3
 import logging
-import uuid
 import os
 import threading
 import time
+import uuid
+
+import boto3
+from botocore.exceptions import ClientError, EndpointConnectionError, NoCredentialsError
 from django.conf import settings
-from botocore.exceptions import ClientError, NoCredentialsError, EndpointConnectionError
 
 # Настройка логирования
 logger = logging.getLogger(__name__)
 
+
 def check_s3_connection():
     """
     Проверяет соединение с S3 хранилищем и существование бакета
-    
+
     Returns:
         tuple: (success, message)
     """
     logger.debug("Начало проверки соединения с S3")
-    
+
     try:
         # Проверка наличия необходимых настроек
         if not settings.AWS_ACCESS_KEY_ID:
@@ -33,44 +35,50 @@ def check_s3_connection():
         if not settings.AWS_S3_ENDPOINT_URL:
             logger.error("Отсутствует S3_ENDPOINT_URL в настройках")
             return False, "Отсутствует S3_ENDPOINT_URL в настройках"
-        
+
         logger.debug("Все необходимые настройки S3 найдены")
-            
+
         # Настраиваем клиента S3
-        logger.debug(f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}")
+        logger.debug(
+            f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}"
+        )
         s3_client = boto3.client(
-            's3',
+            "s3",
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
             aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
             endpoint_url=settings.AWS_S3_ENDPOINT_URL,
             region_name=settings.AWS_S3_REGION_NAME,
-            use_ssl=settings.AWS_S3_USE_SSL
+            use_ssl=settings.AWS_S3_USE_SSL,
         )
         logger.debug("Клиент S3 настроен успешно")
-        
+
         # Проверяем существует ли бакет
-        logger.debug(f"Проверка существования бакета: {settings.AWS_STORAGE_BUCKET_NAME}")
+        logger.debug(
+            f"Проверка существования бакета: {settings.AWS_STORAGE_BUCKET_NAME}"
+        )
         s3_client.head_bucket(Bucket=settings.AWS_STORAGE_BUCKET_NAME)
         logger.debug(f"Бакет {settings.AWS_STORAGE_BUCKET_NAME} существует и доступен")
-        
+
         logger.info("Соединение с S3 успешно установлено")
         return True, "Соединение установлено"
-    
+
     except NoCredentialsError:
         error_msg = "Неверные или отсутствующие учетные данные S3"
         logger.error(error_msg)
         return False, error_msg
     except EndpointConnectionError:
-        error_msg = f"Не удалось подключиться к S3 эндпоинту: {settings.AWS_S3_ENDPOINT_URL}"
+        error_msg = (
+            f"Не удалось подключиться к S3 эндпоинту: {settings.AWS_S3_ENDPOINT_URL}"
+        )
         logger.error(error_msg)
         return False, error_msg
     except ClientError as e:
-        error_code = e.response.get('Error', {}).get('Code', '')
-        if error_code == '404':
+        error_code = e.response.get("Error", {}).get("Code", "")
+        if error_code == "404":
             error_msg = f"Бакет {settings.AWS_STORAGE_BUCKET_NAME} не существует"
             logger.error(error_msg)
             return False, error_msg
-        elif error_code == '403':
+        elif error_code == "403":
             error_msg = f"Доступ запрещен к бакету {settings.AWS_STORAGE_BUCKET_NAME}"
             logger.error(error_msg)
             return False, error_msg
@@ -83,29 +91,33 @@ def check_s3_connection():
         logger.error(error_msg, exc_info=True)
         return False, error_msg
 
+
 def generate_s3_key(user_email, original_filename):
     """
     Генерирует уникальный S3 ключ для файла
-    
+
     Args:
         user_email: Email пользователя
         original_filename: Исходное имя файла
-    
+
     Returns:
         tuple: (file_id, s3_key) - ID файла и S3 ключ
     """
-    logger.debug(f"Генерация S3 ключа для файла: {original_filename}, пользователь: {user_email}")
-    
+    logger.debug(
+        f"Генерация S3 ключа для файла: {original_filename}, пользователь: {user_email}"
+    )
+
     file_id = uuid.uuid4()
     logger.debug(f"Сгенерирован UUID: {file_id}")
-    
+
     file_extension = os.path.splitext(original_filename)[1]
     logger.debug(f"Получено расширение файла: {file_extension}")
-    
+
     s3_key = f"uploads/user_{user_email}/{file_id}{file_extension}"
     logger.debug(f"Сформирован S3 ключ: {s3_key}")
-    
+
     return file_id, s3_key
+
 
 # Класс для отслеживания прогресса загрузки
 class ProgressPercentage:
@@ -114,114 +126,125 @@ class ProgressPercentage:
         self._size = file_obj.size
         self._seen_so_far = 0
         self._lock = threading.Lock()
-        self._on_progress = on_progress  # Функция обратного вызова для обновления прогресса
-        self._upload_id = upload_id      # ID загрузки для идентификации в клиенте
-        self._last_report_time = 0       # Время последнего отправленного обновления
-        self._report_interval = 0.5      # Интервал между обновлениями в секундах
-        
+        self._on_progress = (
+            on_progress  # Функция обратного вызова для обновления прогресса
+        )
+        self._upload_id = upload_id  # ID загрузки для идентификации в клиенте
+        self._last_report_time = 0  # Время последнего отправленного обновления
+        self._report_interval = 0.5  # Интервал между обновлениями в секундах
+
     def __call__(self, bytes_amount):
         with self._lock:
             self._seen_so_far += bytes_amount
             percentage = (self._seen_so_far / self._size) * 100
             logger.debug(f"Прогресс загрузки в S3: {percentage:.2f}%")
-            
+
             # Если есть функция обратного вызова и прошло достаточно времени с последнего отчета
             current_time = time.time()
-            if self._on_progress and (current_time - self._last_report_time >= self._report_interval):
+            if self._on_progress and (
+                current_time - self._last_report_time >= self._report_interval
+            ):
                 self._last_report_time = current_time
                 # Рассчитываем общий процент с учетом ранее достигнутых 80%
-                total_percentage = 80 + (percentage * 0.2)  # 20% прогрессбара для S3 загрузки
-                self._on_progress(self._upload_id, round(percentage, 2), round(total_percentage, 2))
+                total_percentage = 80 + (
+                    percentage * 0.2
+                )  # 20% прогрессбара для S3 загрузки
+                self._on_progress(
+                    self._upload_id, round(percentage, 2), round(total_percentage, 2)
+                )
+
 
 def upload_file_to_s3(file, s3_key, on_progress=None, upload_id=None):
     """
     Загружает файл в S3 хранилище
-    
+
     Args:
         file: Файл для загрузки
         s3_key: Ключ для сохранения в S3
         on_progress: Функция обратного вызова для обновления прогресса (опционально)
         upload_id: ID загрузки для идентификации в клиенте (опционально)
-    
+
     Returns:
         bool: Успешность загрузки
-    
+
     Raises:
         ClientError: Ошибка при загрузке в S3
     """
     logger.debug(f"Начало загрузки файла '{file.name}' в S3")
     logger.debug(f"Размер файла: {file.size} байт, тип: {file.content_type}")
-    
+
     # Настраиваем соединение с S3
-    logger.debug(f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}")
+    logger.debug(
+        f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}"
+    )
     s3_client = boto3.client(
-        's3',
+        "s3",
         aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
         aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
         endpoint_url=settings.AWS_S3_ENDPOINT_URL,
         region_name=settings.AWS_S3_REGION_NAME,
-        use_ssl=settings.AWS_S3_USE_SSL
+        use_ssl=settings.AWS_S3_USE_SSL,
     )
     logger.debug("Клиент S3 настроен успешно")
-    
+
     # Колбэк для отслеживания прогресса загрузки
     progress_callback = ProgressPercentage(file, on_progress, upload_id)
-    
+
     # Загружаем файл в S3
-    logger.debug(f"Загрузка файла в S3 с ключом: {s3_key}, в бакет: {settings.AWS_STORAGE_BUCKET_NAME}")
+    logger.debug(
+        f"Загрузка файла в S3 с ключом: {s3_key}, в бакет: {settings.AWS_STORAGE_BUCKET_NAME}"
+    )
     s3_client.upload_fileobj(
         file,
         settings.AWS_STORAGE_BUCKET_NAME,
         s3_key,
-        ExtraArgs={
-            'ContentType': file.content_type
-        },
-        Callback=progress_callback
+        ExtraArgs={"ContentType": file.content_type},
+        Callback=progress_callback,
     )
     logger.info(f"Файл '{file.name}' успешно загружен в S3 с ключом: {s3_key}")
-    
+
     # Сообщаем о 100% загрузке в S3 (на случай, если последнее обновление не прошло через колбэк)
     if on_progress and upload_id:
         on_progress(upload_id, 100.0, 100.0)
-    
-    return True 
+
+    return True
+
 
 def delete_file_from_s3(s3_key):
     """
     Удаляет файл из S3 хранилища по ключу
-    
+
     Args:
         s3_key: Ключ файла в S3
-    
+
     Returns:
         bool: Успешность удаления
-    
+
     Raises:
         ClientError: Ошибка при удалении из S3
     """
     logger.debug(f"Начало удаления файла из S3 с ключом: {s3_key}")
-    
+
     try:
         # Настраиваем соединение с S3
-        logger.debug(f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}")
+        logger.debug(
+            f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}"
+        )
         s3_client = boto3.client(
-            's3',
+            "s3",
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
             aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
             endpoint_url=settings.AWS_S3_ENDPOINT_URL,
             region_name=settings.AWS_S3_REGION_NAME,
-            use_ssl=settings.AWS_S3_USE_SSL
+            use_ssl=settings.AWS_S3_USE_SSL,
         )
         logger.debug("Клиент S3 настроен успешно")
-        
+
         # Удаляем файл из S3
-        s3_client.delete_object(
-            Bucket=settings.AWS_STORAGE_BUCKET_NAME,
-            Key=s3_key
-        )
+        s3_client.delete_object(Bucket=settings.AWS_STORAGE_BUCKET_NAME, Key=s3_key)
         logger.info(f"Файл с ключом '{s3_key}' успешно удален из S3")
         return True
-        
+
     except NoCredentialsError:
         error_msg = "Неверные или отсутствующие учетные данные S3"
         logger.error(error_msg)
@@ -235,69 +258,71 @@ def delete_file_from_s3(s3_key):
         logger.error(error_msg, exc_info=True)
         return False
 
+
 def delete_multiple_files_from_s3(s3_keys):
     """
     Удаляет несколько файлов из S3 хранилища по списку ключей
-    
+
     Args:
         s3_keys: Список ключей файлов в S3
-    
+
     Returns:
         tuple: (success, errors) - Успешность удаления и список ошибок
-    
+
     Raises:
         ClientError: Ошибка при удалении из S3
     """
     if not s3_keys:
         logger.warning("Пустой список ключей для удаления из S3")
         return True, []
-    
+
     logger.debug(f"Начало пакетного удаления {len(s3_keys)} файлов из S3")
-    
+
     try:
         # Настраиваем соединение с S3
-        logger.debug(f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}")
+        logger.debug(
+            f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}"
+        )
         s3_client = boto3.client(
-            's3',
+            "s3",
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
             aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
             endpoint_url=settings.AWS_S3_ENDPOINT_URL,
             region_name=settings.AWS_S3_REGION_NAME,
-            use_ssl=settings.AWS_S3_USE_SSL
+            use_ssl=settings.AWS_S3_USE_SSL,
         )
         logger.debug("Клиент S3 настроен успешно")
-        
+
         # Формируем список объектов для удаления
-        objects = [{'Key': key} for key in s3_keys]
-        
+        objects = [{"Key": key} for key in s3_keys]
+
         # Удаляем файлы пакетно из S3
         response = s3_client.delete_objects(
             Bucket=settings.AWS_STORAGE_BUCKET_NAME,
-            Delete={
-                'Objects': objects,
-                'Quiet': False
-            }
+            Delete={"Objects": objects, "Quiet": False},
         )
-        
+
         # Обрабатываем результат
-        deleted = response.get('Deleted', [])
-        errors = response.get('Errors', [])
-        
+        deleted = response.get("Deleted", [])
+        errors = response.get("Errors", [])
+
         logger.info(f"Успешно удалено {len(deleted)} из {len(s3_keys)} файлов из S3")
         if errors:
             logger.warning(f"Ошибки при удалении {len(errors)} файлов из S3: {errors}")
-            
+
         return len(errors) == 0, errors
-        
+
     except NoCredentialsError:
         error_msg = "Неверные или отсутствующие учетные данные S3"
         logger.error(error_msg)
-        return False, [{'Key': key, 'Message': error_msg} for key in s3_keys]
+        return False, [{"Key": key, "Message": error_msg} for key in s3_keys]
     except ClientError as e:
         error_msg = f"Ошибка S3 при пакетном удалении файлов: {str(e)}"
         logger.error(error_msg, exc_info=True)
-        return False, [{'Key': key, 'Message': error_msg} for key in s3_keys]
+        return False, [{"Key": key, "Message": error_msg} for key in s3_keys]
     except Exception as e:
-        error_msg = f"Непредвиденная ошибка при пакетном удалении файлов из S3: {str(e)}"
+        error_msg = (
+            f"Непредвиденная ошибка при пакетном удалении файлов из S3: {str(e)}"
+        )
         logger.error(error_msg, exc_info=True)
-        return False, [{'Key': key, 'Message': error_msg} for key in s3_keys] 
+        return False, [{"Key": key, "Message": error_msg} for key in s3_keys]

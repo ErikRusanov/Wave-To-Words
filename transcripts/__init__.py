@@ -1,1 +1,1 @@
-default_app_config = 'transcripts.apps.TranscriptsConfig'
+default_app_config = "transcripts.apps.TranscriptsConfig"

@@ -1,1 +1,1 @@
-# Utility functions for transcripts app 
+# Utility functions for transcripts app

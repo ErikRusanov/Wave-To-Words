@@ -1,160 +1,192 @@
-{% extends "transcripts/base.html" %}
-
-{% block title %}Загрузить аудио или видео - Wave to Words{% endblock %}
-
-{% block content %}
+{% extends "transcripts/base.html" %} {% block title %}Загрузить аудио или видео
+- Wave to Words{% endblock %} {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="upload-container">
-            <h2 class="upload-heading text-center">Загрузка аудио или видео файла</h2>
-            <p class="text-center text-muted mb-4">Поддерживаются все популярные форматы аудио и видео (MP3, WAV, MP4, AVI и другие)</p>
-            
-            <form id="uploadForm" method="post" enctype="multipart/form-data">
-                {% csrf_token %}
-                <div class="file-input-container">
-                    <label for="file" class="form-label">Выберите файл:</label>
-                    <input type="file" class="form-control" id="file" name="file" accept="audio/*,video/*" required>
-                </div>
-                
-                <div class="progress mb-3">
-                    <div class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
-                </div>
-                
-                <div class="d-grid">
-                    <button type="submit" class="btn btn-primary btn-lg">Загрузить</button>
-                </div>
-            </form>
-            
-            <div id="transcriptDetails" class="transcript-details">
-                <h4>Информация о файле</h4>
-                <ul class="list-group">
-                    <li class="list-group-item"><strong>Имя файла:</strong> <span id="fileName"></span></li>
-                    <li class="list-group-item"><strong>Размер:</strong> <span id="fileSize"></span></li>
-                    <li class="list-group-item"><strong>Длительность:</strong> <span id="duration"></span></li>
-                    <li class="list-group-item"><strong>Статус:</strong> <span id="status"></span></li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-{% endblock %}
+  <div class="col-md-8">
+    <div class="upload-container">
+      <h2 class="upload-heading text-center">Загрузка аудио или видео файла</h2>
+      <p class="text-center text-muted mb-4">
+        Поддерживаются все популярные форматы аудио и видео (MP3, WAV, MP4, AVI
+        и другие)
+      </p>
 
-{% block extra_js %}
+      <form id="uploadForm" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="file-input-container">
+          <label for="file" class="form-label">Выберите файл:</label>
+          <input
+            type="file"
+            class="form-control"
+            id="file"
+            name="file"
+            accept="audio/*,video/*"
+            required
+          />
+        </div>
+
+        <div class="progress mb-3">
+          <div
+            class="progress-bar"
+            role="progressbar"
+            style="width: 0%"
+            aria-valuenow="0"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            0%
+          </div>
+        </div>
+
+        <div class="d-grid">
+          <button type="submit" class="btn btn-primary btn-lg">
+            Загрузить
+          </button>
+        </div>
+      </form>
+
+      <div id="transcriptDetails" class="transcript-details">
+        <h4>Информация о файле</h4>
+        <ul class="list-group">
+          <li class="list-group-item">
+            <strong>Имя файла:</strong> <span id="fileName"></span>
+          </li>
+          <li class="list-group-item">
+            <strong>Размер:</strong> <span id="fileSize"></span>
+          </li>
+          <li class="list-group-item">
+            <strong>Длительность:</strong> <span id="duration"></span>
+          </li>
+          <li class="list-group-item">
+            <strong>Статус:</strong> <span id="status"></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('uploadForm');
-    const progressBar = document.querySelector('.progress');
-    const progressValue = document.querySelector('.progress-bar');
-    const transcriptDetails = document.getElementById('transcriptDetails');
-    
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("uploadForm");
+    const progressBar = document.querySelector(".progress");
+    const progressValue = document.querySelector(".progress-bar");
+    const transcriptDetails = document.getElementById("transcriptDetails");
+
     // Получаем CSRF токен из cookie
     function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";");
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === name + "=") {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
         }
-        return cookieValue;
+      }
+      return cookieValue;
     }
-    const csrftoken = getCookie('csrftoken');
-    
-    form.addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        const formData = new FormData(form);
-        const fileInput = document.getElementById('file');
-        
-        if (!fileInput.files.length) {
-            alert('Пожалуйста, выберите файл для загрузки.');
-            return;
+    const csrftoken = getCookie("csrftoken");
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+      const fileInput = document.getElementById("file");
+
+      if (!fileInput.files.length) {
+        alert("Пожалуйста, выберите файл для загрузки.");
+        return;
+      }
+
+      // Показываем прогресс бар
+      progressBar.style.display = "flex";
+
+      const xhr = new XMLHttpRequest();
+
+      xhr.upload.addEventListener("progress", function (e) {
+        if (e.lengthComputable) {
+          const percentComplete = Math.round((e.loaded / e.total) * 100);
+          progressValue.style.width = percentComplete + "%";
+          progressValue.textContent = percentComplete + "%";
+          progressValue.setAttribute("aria-valuenow", percentComplete);
         }
-        
-        // Показываем прогресс бар
-        progressBar.style.display = 'flex';
-        
-        const xhr = new XMLHttpRequest();
-        
-        xhr.upload.addEventListener('progress', function(e) {
-            if (e.lengthComputable) {
-                const percentComplete = Math.round((e.loaded / e.total) * 100);
-                progressValue.style.width = percentComplete + '%';
-                progressValue.textContent = percentComplete + '%';
-                progressValue.setAttribute('aria-valuenow', percentComplete);
+      });
+
+      xhr.addEventListener("load", function () {
+        if (xhr.status === 200) {
+          const response = JSON.parse(xhr.responseText);
+
+          // Заполняем информацию о файле
+          document.getElementById("fileName").textContent = response.name;
+          document.getElementById("fileSize").textContent = formatBytes(
+            response.file_size_bytes,
+          );
+          document.getElementById("duration").textContent = formatTime(
+            response.audio_duration_seconds,
+          );
+          document.getElementById("status").textContent = capitalizeFirstLetter(
+            response.status,
+          );
+
+          // Показываем блок с деталями
+          transcriptDetails.style.display = "block";
+
+          // Сбрасываем форму
+          form.reset();
+        } else {
+          let errorMessage = "Произошла ошибка при загрузке файла.";
+          try {
+            const response = JSON.parse(xhr.responseText);
+            if (response.error) {
+              errorMessage = response.error;
             }
-        });
-        
-        xhr.addEventListener('load', function() {
-            if (xhr.status === 200) {
-                const response = JSON.parse(xhr.responseText);
-                
-                // Заполняем информацию о файле
-                document.getElementById('fileName').textContent = response.name;
-                document.getElementById('fileSize').textContent = formatBytes(response.file_size_bytes);
-                document.getElementById('duration').textContent = formatTime(response.audio_duration_seconds);
-                document.getElementById('status').textContent = capitalizeFirstLetter(response.status);
-                
-                // Показываем блок с деталями
-                transcriptDetails.style.display = 'block';
-                
-                // Сбрасываем форму
-                form.reset();
-            } else {
-                let errorMessage = 'Произошла ошибка при загрузке файла.';
-                try {
-                    const response = JSON.parse(xhr.responseText);
-                    if (response.error) {
-                        errorMessage = response.error;
-                    }
-                } catch (e) {
-                    console.error('Ошибка при разборе ответа:', e);
-                }
-                alert(errorMessage);
-            }
-        });
-        
-        xhr.addEventListener('error', function() {
-            alert('Произошла ошибка сети при загрузке файла.');
-        });
-        
-        xhr.open('POST', '{% url "upload_file" %}', true);
-        xhr.setRequestHeader('X-CSRFToken', csrftoken);
-        xhr.send(formData);
+          } catch (e) {
+            console.error("Ошибка при разборе ответа:", e);
+          }
+          alert(errorMessage);
+        }
+      });
+
+      xhr.addEventListener("error", function () {
+        alert("Произошла ошибка сети при загрузке файла.");
+      });
+
+      xhr.open("POST", '{% url "upload_file" %}', true);
+      xhr.setRequestHeader("X-CSRFToken", csrftoken);
+      xhr.send(formData);
     });
-    
+
     // Вспомогательные функции
     function formatBytes(bytes, decimals = 2) {
-        if (bytes === 0) return '0 Байт';
-        
-        const k = 1024;
-        const dm = decimals < 0 ? 0 : decimals;
-        const sizes = ['Байт', 'КБ', 'МБ', 'ГБ', 'ТБ'];
-        
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+      if (bytes === 0) return "0 Байт";
+
+      const k = 1024;
+      const dm = decimals < 0 ? 0 : decimals;
+      const sizes = ["Байт", "КБ", "МБ", "ГБ", "ТБ"];
+
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
     }
-    
+
     function formatTime(seconds) {
-        const hours = Math.floor(seconds / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-        const remainingSeconds = seconds % 60;
-        
-        return [
-            hours > 0 ? hours : null,
-            minutes.toString().padStart(2, '0'),
-            remainingSeconds.toString().padStart(2, '0')
-        ].filter(Boolean).join(':');
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const remainingSeconds = seconds % 60;
+
+      return [
+        hours > 0 ? hours : null,
+        minutes.toString().padStart(2, "0"),
+        remainingSeconds.toString().padStart(2, "0"),
+      ]
+        .filter(Boolean)
+        .join(":");
     }
-    
+
     function capitalizeFirstLetter(string) {
-        return string.charAt(0).toUpperCase() + string.slice(1);
+      return string.charAt(0).toUpperCase() + string.slice(1);
     }
-});
+  });
 </script>
-{% endblock %} 
+{% endblock %}
