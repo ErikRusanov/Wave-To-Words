@@ -5,14 +5,17 @@ from django.db import models
 
 
 class Transcript(models.Model):
-    """Model for storing transcript information."""
+    """
+    Модель для хранения информации о загруженных файлах и их транскрипциях
+    """
 
-    STATUS_CHOICES = [
-        ("queued", "Queued"),
-        ("processing", "Processing"),
-        ("completed", "Completed"),
-        ("error", "Error"),
-    ]
+    STATUS_CHOICES = (
+        ("queued", "В очереди"),
+        ("processing", "Обработка"),
+        ("completed", "Завершено"),
+        ("waiting_for_transcription", "Не запущено"),
+        ("error", "Ошибка"),
+    )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
@@ -22,7 +25,7 @@ class Transcript(models.Model):
     s3_key = models.CharField(max_length=255)
     file_size_bytes = models.BigIntegerField()
     audio_duration_seconds = models.IntegerField()
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="queued")
+    status = models.CharField(max_length=255, choices=STATUS_CHOICES, default="queued")
     processing_started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     srt_url = models.CharField(max_length=255, null=True, blank=True)
@@ -30,7 +33,10 @@ class Transcript(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return self.name
+        return f"{self.name} ({self.id})"
+
+    class Meta:
+        ordering = ["-created_at"]
 
 
 class Speaker(models.Model):

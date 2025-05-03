@@ -39,112 +39,116 @@ def home(request):
 @login_required
 def upload_progress(request, upload_id):
     """
-    Endpoint для отправки обновлений о прогрессе загрузки через SSE
+    Функция для отслеживания прогресса загрузки файла через SSE
     """
-    logger.debug(f"Начало отслеживания прогресса для загрузки {upload_id}")
+    try:
+        logger.debug(f"Запрошен прогресс загрузки для upload_id: {upload_id}")
 
-    # Проверяем существует ли запись о загрузке
-    if upload_id not in active_uploads:
-        logger.warning(f"Запрос на отслеживание несуществующей загрузки: {upload_id}")
-        active_uploads[upload_id] = {
-            "s3_progress": 0,
-            "total_progress": 80,  # Показываем 80% как начальное значение
-            "message": "Подготовка к загрузке...",
-        }
-
-    def event_stream():
-        last_progress = -1
-        wait_time = 0
-        max_wait_time = 120  # Увеличиваем максимальное время ожидания до 2 минут
-
-        # Отправляем начальное сообщение для установки соединения
-        initial_data = {
-            "upload_id": upload_id,
-            "progress": active_uploads.get(upload_id, {}).get("total_progress", 80),
-            "s3_progress": active_uploads.get(upload_id, {}).get("s3_progress", 0),
-            "status": "uploading",
-            "message": active_uploads.get(upload_id, {}).get(
-                "message", "Подготовка к загрузке..."
-            ),
-        }
-        yield f"data: {json.dumps(initial_data)}\n\n"
-
-        while wait_time < max_wait_time:
-            # Если загрузка завершена или отменена, отправляем последнее обновление и завершаем
-            if upload_id in active_uploads and active_uploads[upload_id].get(
-                "completed", False
-            ):
-                data = {
-                    "upload_id": upload_id,
-                    "progress": 100,
-                    "s3_progress": 100,
-                    "status": "completed",
-                    "message": "Загрузка завершена",
-                }
-                yield f"data: {json.dumps(data)}\n\n"
-                logger.debug(f"Отправлено завершающее событие для загрузки {upload_id}")
-
-                # Задержка перед удалением информации о загрузке
-                time.sleep(2)
-
-                # Удаляем информацию о завершенной загрузке
-                if upload_id in active_uploads:
-                    del active_uploads[upload_id]
-                    logger.debug(
-                        f"Удалена информация о завершенной загрузке {upload_id}"
-                    )
-                break
-
-            # Если загрузка еще активна, отправляем обновление о прогрессе
-            if upload_id in active_uploads:
-                progress_data = active_uploads[upload_id]
-                current_progress = progress_data.get("total_progress", 80)
-                current_s3_progress = progress_data.get("s3_progress", 0)
-
-                # Отправляем обновление только если прогресс изменился или каждые 3 секунды
-                if current_progress != last_progress or wait_time % 3 == 0:
-                    data = {
-                        "upload_id": upload_id,
-                        "progress": current_progress,
-                        "s3_progress": current_s3_progress,
-                        "status": "uploading",
-                        "message": progress_data.get(
-                            "message", "Загрузка файла в хранилище..."
-                        ),
-                    }
-                    yield f"data: {json.dumps(data)}\n\n"
-                    logger.debug(
-                        f"Отправлено обновление прогресса для {upload_id}: {current_progress}% (S3: {current_s3_progress}%)"
-                    )
-                    last_progress = current_progress
-
-            # Пауза между проверками статуса
-            time.sleep(0.5)
-            wait_time += 0.5
-
-        # Если время ожидания истекло, отправляем сообщение об ошибке
-        if wait_time >= max_wait_time:
-            data = {
-                "upload_id": upload_id,
-                "progress": 0,
-                "s3_progress": 0,
-                "status": "error",
-                "message": "Время ожидания истекло",
+        # Проверяем, есть ли информация о данной загрузке
+        if upload_id not in active_uploads:
+            logger.warning(f"Информация о загрузке {upload_id} не найдена")
+            # Инициализируем прогресс для данного ID
+            active_uploads[upload_id] = {
+                "s3_progress": 100,
+                "total_progress": 100,
+                "message": "Файл загружен, ожидает транскрипции",
+                "status": "waiting_for_transcription",
             }
-            yield f"data: {json.dumps(data)}\n\n"
-            logger.warning(f"Истекло время ожидания для загрузки {upload_id}")
+            logger.debug(
+                f"Инициализирована информация для незафиксированной загрузки {upload_id}"
+            )
 
-            # Удаляем информацию о загрузке
-            if upload_id in active_uploads:
-                del active_uploads[upload_id]
-                logger.debug(
-                    f"Удалена информация о загрузке с истекшим временем {upload_id}"
-                )
+        def event_stream():
+            while True:
+                # Проверяем, существует ли еще информация о загрузке
+                if upload_id not in active_uploads:
+                    logger.warning(f"Информация о загрузке {upload_id} была удалена")
+                    yield f"data: {json.dumps({'progress': 100, 'message': 'Файл загружен, ожидает транскрипции', 'status': 'waiting_for_transcription'})}\n\n"
+                    return
 
-    response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
-    response["Cache-Control"] = "no-cache"
-    response["X-Accel-Buffering"] = "no"  # Отключаем буферизацию для Nginx
-    return response
+                # Формируем данные о текущем прогрессе
+                progress_data = active_uploads[upload_id].copy()
+
+                # Если загрузка завершена или прервана, получаем актуальный статус из БД
+                if progress_data.get("s3_progress", 0) >= 100:
+                    try:
+                        # Пытаемся получить transcript_id из active_uploads
+                        transcript_id = progress_data.get("transcript_id")
+
+                        if transcript_id:
+                            # Запрашиваем статус из базы данных
+                            try:
+                                transcript = Transcript.objects.get(id=transcript_id)
+                                # Используем статус из базы данных
+                                progress_data["status"] = transcript.status
+                                logger.debug(
+                                    f"Получен статус '{transcript.status}' из БД для transcript_id: {transcript_id}"
+                                )
+                            except Transcript.DoesNotExist:
+                                logger.warning(
+                                    f"Запись Transcript с id={transcript_id} не найдена в БД"
+                                )
+                                progress_data["status"] = (
+                                    "completed"  # Используем значение по умолчанию
+                                )
+                            except Exception as e:
+                                logger.error(
+                                    f"Ошибка при получении статуса из БД: {str(e)}"
+                                )
+                                progress_data["status"] = (
+                                    "completed"  # Используем значение по умолчанию
+                                )
+                        else:
+                            logger.warning(
+                                f"transcript_id не найден в active_uploads для {upload_id}"
+                            )
+                            # Если transcript_id не найден, используем значение по умолчанию
+                            progress_data["status"] = "completed"
+                    except Exception as e:
+                        logger.error(f"Ошибка при обработке статуса загрузки: {str(e)}")
+                        progress_data["status"] = (
+                            "completed"  # Используем значение по умолчанию
+                        )
+
+                # Отправляем данные о прогрессе
+                data_to_send = {
+                    "progress": progress_data.get("total_progress", 0),
+                    "message": progress_data.get("message", ""),
+                    "status": progress_data.get("status", "queued"),
+                }
+
+                logger.debug(f"Отправляем данные о прогрессе: {data_to_send}")
+                yield f"data: {json.dumps(data_to_send)}\n\n"
+
+                time.sleep(1)  # Обновляем каждую секунду
+
+                # Если загрузка завершена, закрываем соединение после отправки финального статуса
+                if progress_data.get("s3_progress", 0) >= 100:
+                    logger.debug(
+                        f"Загрузка {upload_id} завершена, закрываем SSE соединение"
+                    )
+                    # Удаляем информацию о загрузке через 5 секунд после завершения
+                    # (для возможности получения статуса при обновлении страницы)
+                    timer = threading.Timer(
+                        5, lambda: active_uploads.pop(upload_id, None)
+                    )
+                    timer.daemon = True
+                    timer.start()
+                    return
+
+        # Возвращаем поток событий
+        response = StreamingHttpResponse(
+            event_stream(), content_type="text/event-stream"
+        )
+        response["Cache-Control"] = "no-cache"
+        response["X-Accel-Buffering"] = "no"
+        return response
+
+    except Exception as e:
+        logger.error(
+            f"Ошибка при обработке прогресса загрузки: {str(e)}", exc_info=True
+        )
+        return JsonResponse({"error": str(e)}, status=500)
 
 
 def update_upload_progress(upload_id, s3_progress, total_progress, message=None):
@@ -174,8 +178,11 @@ def mark_upload_completed(upload_id):
         active_uploads[upload_id]["completed"] = True
         active_uploads[upload_id]["s3_progress"] = 100
         active_uploads[upload_id]["total_progress"] = 100
-        active_uploads[upload_id]["message"] = "Загрузка завершена"
-        logger.debug(f"Загрузка {upload_id} отмечена как завершенная")
+        active_uploads[upload_id]["message"] = "Файл загружен, ожидает транскрипции"
+        active_uploads[upload_id]["status"] = "waiting_for_transcription"
+        logger.debug(
+            f"Загрузка {upload_id} отмечена как завершенная, статус: waiting_for_transcription"
+        )
 
 
 def process_file_in_background(
@@ -246,6 +253,12 @@ def process_file_in_background(
             logger.warning(
                 f"Транскрипт {transcript_id} был помечен как ошибочный, но загрузка в S3 успешна"
             )
+        # Устанавливаем статус "waiting_for_transcription" после успешной загрузки
+        transcript.status = "waiting_for_transcription"
+        transcript.save()
+        logger.info(
+            f"Статус записи в БД {transcript_id} обновлен на 'waiting_for_transcription'"
+        )
 
         logger.info(f"Фоновая загрузка для пользователя {user_email} завершена успешно")
     except Exception as e:
@@ -379,8 +392,17 @@ def upload_file(request):
                 s3_key=s3_key,
                 file_size_bytes=file.size,
                 audio_duration_seconds=int(audio_duration_seconds),
+                status="waiting_for_transcription",  # Явно указываем статус
             )
-            logger.info(f"Создана запись в БД с ID: {transcript.id}")
+            logger.info(
+                f"Создана запись в БД с ID: {transcript.id} со статусом 'waiting_for_transcription'"
+            )
+
+            # Сохраняем transcript_id в active_uploads для использования в SSE
+            active_uploads[upload_id]["transcript_id"] = str(transcript.id)
+            logger.debug(
+                f"Добавлен transcript_id {transcript.id} в active_uploads для {upload_id}"
+            )
 
             # Сохраняем файл во временное хранилище перед запуском фонового потока
             # Создаем временный файл с правильным расширением
