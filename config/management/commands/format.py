@@ -18,9 +18,15 @@ class Command(BaseCommand):
             action="store_true",
             help="Check if files would be reformatted instead of modifying them",
         )
+        parser.add_argument(
+            "--skip-templates",
+            action="store_true",
+            help="Skip formatting Django templates to avoid breaking template tags",
+        )
 
     def handle(self, *args, **options):
         check_mode = options.get("check", False)
+        skip_templates = options.get("skip_templates", False)
 
         # Проверка, установлены ли необходимые Python пакеты
         python_packages = ["black", "isort", "autoflake"]
@@ -111,36 +117,49 @@ class Command(BaseCommand):
         black_cmd.extend(python_paths)
         self._run_command(black_cmd)
 
-        # Форматирование HTML, CSS, JS файлов с помощью prettier
-        self.stdout.write("Running prettier for HTML, CSS, JS files...")
+        if not skip_templates:
+            # Форматирование HTML, CSS, JS файлов с помощью prettier
+            self.stdout.write("Running prettier for HTML, CSS, JS files...")
 
-        # Определяем пути для поиска HTML, CSS, JS файлов
-        html_css_js_paths = []
-        extensions = ["html", "css", "js"]
+            # Определяем пути для поиска HTML, CSS, JS файлов
+            html_css_js_paths = []
+            extensions = ["html", "css", "js"]
 
-        # Рекурсивно собираем все файлы с нужным расширением
-        for app_dir in app_dirs + ["config"]:
-            app_path = Path(base_dir) / app_dir
-            for ext in extensions:
-                html_css_js_paths.extend(list(app_path.glob(f"**/*.{ext}")))
+            # Рекурсивно собираем все файлы с нужным расширением
+            for app_dir in app_dirs + ["config"]:
+                app_path = Path(base_dir) / app_dir
+                for ext in extensions:
+                    html_css_js_paths.extend(list(app_path.glob(f"**/*.{ext}")))
 
-        # Если есть файлы для форматирования
-        if html_css_js_paths:
-            # Конвертируем пути в строки
-            html_css_js_paths_str = [str(p) for p in html_css_js_paths]
+            # Исключаем файлы из директории templates, так как они содержат Django-специфичные теги
+            html_css_js_paths = [
+                p for p in html_css_js_paths if "templates" not in str(p)
+            ]
 
-            # Формируем команду для prettier
-            prettier_cmd = ["prettier"]
+            # Если есть файлы для форматирования
+            if html_css_js_paths:
+                # Конвертируем пути в строки
+                html_css_js_paths_str = [str(p) for p in html_css_js_paths]
 
-            if check_mode:
-                prettier_cmd.append("--check")
+                # Формируем команду для prettier
+                prettier_cmd = ["prettier"]
+
+                if check_mode:
+                    prettier_cmd.append("--check")
+                else:
+                    prettier_cmd.append("--write")
+
+                # Указываем путь к конфигурационному файлу
+                config_path = Path(base_dir) / ".prettierrc.json"
+                if config_path.exists():
+                    prettier_cmd.extend(["--config", str(config_path)])
+
+                prettier_cmd.extend(html_css_js_paths_str)
+                self._run_command(prettier_cmd)
             else:
-                prettier_cmd.append("--write")
-
-            prettier_cmd.extend(html_css_js_paths_str)
-            self._run_command(prettier_cmd)
+                self.stdout.write("No HTML, CSS, or JS files found to format.")
         else:
-            self.stdout.write("No HTML, CSS, or JS files found to format.")
+            self.stdout.write(self.style.SUCCESS("Skipped formatting Django templates."))
 
         self.stdout.write(
             self.style.SUCCESS(

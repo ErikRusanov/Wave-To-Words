@@ -1,5 +1,8 @@
-{% extends "base.html" %} {% block title %}Загрузить аудио или видео - Wave to
-Words{% endblock %} {% block style %}
+{% extends "base.html" %}
+
+{% block title %}Загрузить аудио или видео - Wave to Words{% endblock %}
+{% block style %}
+
 <style>
   .upload-container {
     padding: 2rem;
@@ -106,22 +109,21 @@ Words{% endblock %} {% block style %}
     }
   }
 </style>
-{% endblock %} {% block content %}
+
+{% endblock %}
+
+{% block content %}
+
 <div class="row justify-content-center">
   <div class="col-md-8">
     <div class="upload-container">
       <h2 class="upload-heading text-center">Загрузка аудио или видео файла</h2>
       <p class="text-center text-muted mb-4">
-        Поддерживаются все популярные форматы аудио и видео (MP3, WAV, MP4, AVI
-        и другие)
+        Поддерживаются все популярные форматы аудио и видео (MP3, WAV, MP4, AVI и другие)
       </p>
 
       <!-- Сообщение об ошибке -->
-      <div
-        id="errorMessage"
-        class="alert alert-danger mb-3"
-        style="display: none"
-      ></div>
+      <div id="errorMessage" class="alert alert-danger mb-3" style="display: none"></div>
 
       <form id="uploadForm" method="post" enctype="multipart/form-data">
         {% csrf_token %}
@@ -160,16 +162,12 @@ Words{% endblock %} {% block style %}
         </div>
 
         <div class="upload-status text-center mb-3" style="display: none">
-          <span id="uploadStatusText" class="text-muted"
-            >Обработка на сервере...</span
-          >
+          <span id="uploadStatusText" class="text-muted">Обработка на сервере...</span>
           <div class="loader"></div>
         </div>
 
         <div class="d-grid">
-          <button type="submit" class="btn btn-primary btn-lg">
-            Загрузить
-          </button>
+          <button type="submit" class="btn btn-primary btn-lg">Загрузить</button>
         </div>
       </form>
 
@@ -177,31 +175,37 @@ Words{% endblock %} {% block style %}
         <h4>Информация о файле</h4>
         <ul class="list-group">
           <li class="list-group-item">
-            <strong>Имя файла:</strong> <span id="fileName"></span>
+            <strong>Имя файла:</strong>
+            <span id="fileName"></span>
           </li>
           <li class="list-group-item">
-            <strong>Размер:</strong> <span id="fileSize"></span>
+            <strong>Размер:</strong>
+            <span id="fileSize"></span>
           </li>
           <li class="list-group-item">
-            <strong>Длительность:</strong> <span id="duration"></span>
+            <strong>Длительность:</strong>
+            <span id="duration"></span>
           </li>
           <li class="list-group-item">
-            <strong>Статус:</strong> <span id="status"></span>
+            <strong>Статус:</strong>
+            <span id="status"></span>
           </li>
         </ul>
       </div>
     </div>
   </div>
 </div>
-{% endblock %} {% block extra_js %}
+
+{% endblock %}
+
+{% block extra_js %}
+
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("uploadForm");
     const progressBar = document.querySelector(".progress");
     const progressValue = document.querySelector(".progress-bar");
-    const s3ProgressContainer = document.querySelector(
-      ".s3-progress-container",
-    );
+    const s3ProgressContainer = document.querySelector(".s3-progress-container");
     const s3ProgressBar = document.querySelector(".s3-progress-bar");
     const s3ProgressValue = document.querySelector(".s3-progress-value");
     const uploadStatus = document.querySelector(".upload-status");
@@ -307,9 +311,7 @@ Words{% endblock %} {% block style %}
 
     // Функция для создания уникального ID загрузки
     function generateUploadId() {
-      return (
-        "upload_" + Math.random().toString(36).substr(2, 9) + "_" + Date.now()
-      );
+      return "upload_" + Math.random().toString(36).substr(2, 9) + "_" + Date.now();
     }
 
     form.addEventListener("submit", function (e) {
@@ -372,9 +374,7 @@ Words{% endblock %} {% block style %}
 
           // Подключаемся к SSE для получения обновлений о прогрессе
           if (response.upload_id) {
-            console.log(
-              `Получен ID загрузки от сервера: ${response.upload_id}`,
-            );
+            console.log(`Получен ID загрузки от сервера: ${response.upload_id}`);
 
             // Если SSE ранее не подключился или соединение прервалось
             if (!eventSource || eventSource.readyState === 2) {
@@ -386,15 +386,11 @@ Words{% endblock %} {% block style %}
 
           // Заполняем информацию о файле
           document.getElementById("fileName").textContent = response.name;
-          document.getElementById("fileSize").textContent = formatBytes(
-            response.file_size_bytes,
-          );
+          document.getElementById("fileSize").textContent = formatBytes(response.file_size_bytes);
           document.getElementById("duration").textContent = formatTime(
-            response.audio_duration_seconds,
+            response.audio_duration_seconds
           );
-          document.getElementById("status").textContent = capitalizeFirstLetter(
-            response.status,
-          );
+          document.getElementById("status").textContent = capitalizeFirstLetter(response.status);
 
           // Показываем блок с деталями
           transcriptDetails.style.display = "block";
@@ -495,4 +491,5 @@ Words{% endblock %} {% block style %}
     }
   });
 </script>
+
 {% endblock %}
