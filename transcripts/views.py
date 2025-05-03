@@ -7,8 +7,10 @@ import time
 import uuid
 
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse, StreamingHttpResponse
+from django.http import JsonResponse, StreamingHttpResponse, Http404
 from django.shortcuts import render
+from django.conf import settings
+from django.core.exceptions import PermissionDenied
 
 from .models import Transcript
 from .utils.audio import get_audio_duration
@@ -33,7 +35,15 @@ def home(request):
     Домашняя страница сервиса
     """
     logger.debug("Запрос домашней страницы")
-    return render(request, "index.html")
+    
+    context = {}
+    
+    if request.user.is_authenticated:
+        # Get transcripts for the authenticated user
+        transcripts = Transcript.objects.filter(user=request.user)
+        context['transcripts'] = transcripts
+    
+    return render(request, "index.html", context)
 
 
 @login_required
@@ -430,6 +440,7 @@ def upload_file(request):
                 "status": transcript.status,
                 "s3_key": transcript.s3_key,
                 "upload_id": upload_id,
+                "redirect_url": f"/transcripts/{transcript.id}/"
             }
 
             # Обновляем сообщение о прогрессе
@@ -501,3 +512,89 @@ def upload_file(request):
         f"Отображение страницы загрузки файла для пользователя {request.user.email}"
     )
     return render(request, "upload.html")
+
+
+def transcript_detail(request, transcript_id):
+    """
+    Страница просмотра информации о транскрипте
+    """
+    try:
+        transcript = Transcript.objects.get(id=transcript_id)
+        
+        # Get the S3 URL from settings and form the complete download URL
+        s3_url = getattr(settings, 'AWS_S3_ENDPOINT_URL', '')
+        s3_bucket = getattr(settings, 'AWS_STORAGE_BUCKET_NAME', 'uploads')
+        
+        # Remove trailing slash if exists
+        if s3_url.endswith('/'):
+            s3_url = s3_url[:-1]
+            
+        # Remove leading slash from s3_key if exists
+        s3_key = transcript.s3_key
+        if s3_key.startswith('/'):
+            s3_key = s3_key[1:]
+        
+        # Формируем полную ссылку для скачивания
+        download_url = f"{s3_url}/{s3_bucket}/{s3_key}"
+            
+        context = {
+            'transcript': transcript,
+            'download_url': download_url,
+        }
+        
+        return render(request, 'transcript_detail.html', context)
+    except Transcript.DoesNotExist:
+        logger.warning(f"Транскрипт с ID {transcript_id} не найден")
+        raise Http404(f"Транскрипт с ID {transcript_id} не найден")
+    except Exception as e:
+        logger.error(f"Ошибка при получении транскрипта: {str(e)}", exc_info=True)
+        # Для 500 ошибки нужно просто пробросить исключение выше
+        raise
+
+
+def delete_transcript(request, transcript_id):
+    """
+    Удаление транскрипта
+    """
+    try:
+        transcript = Transcript.objects.get(id=transcript_id)
+        
+        # Only the owner can delete their transcript
+        if request.user.is_authenticated and request.user == transcript.user:
+            # Store the name for the confirmation message
+            transcript_name = transcript.name
+            
+            # Delete the transcript (signals will handle S3 file deletion)
+            transcript.delete()
+            
+            logger.info(f"Транскрипт {transcript_id} успешно удален пользователем {request.user}")
+            
+            return render(request, 'index.html', {
+                'messages': [{'tags': 'success', 'message': f'Транскрипт "{transcript_name}" успешно удален.'}]
+            })
+        else:
+            logger.warning(f"Попытка несанкционированного удаления транскрипта {transcript_id}")
+            raise PermissionDenied("У вас нет прав для удаления этого транскрипта")
+    
+    except Transcript.DoesNotExist:
+        logger.warning(f"Транскрипт с ID {transcript_id} не найден при попытке удаления")
+        raise Http404(f"Транскрипт с ID {transcript_id} не найден")
+    except Exception as e:
+        if isinstance(e, PermissionDenied):
+            raise
+        logger.error(f"Ошибка при удалении транскрипта: {str(e)}", exc_info=True)
+        raise
+
+
+def handler404(request, exception):
+    """
+    Обработчик ошибки 404 (страница не найдена)
+    """
+    return render(request, '404.html', status=404)
+
+
+def handler500(request):
+    """
+    Обработчик ошибки 500 (внутренняя ошибка сервера)
+    """
+    return render(request, '500.html', status=500)

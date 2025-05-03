@@ -98,6 +98,20 @@ document.addEventListener("DOMContentLoaded", function () {
                     // Разблокируем кнопку отправки
                     submitButton.disabled = false;
                     isUploading = false;
+                    
+                    // Если файл успешно загружен и ожидает транскрипции, перенаправляем на детальную страницу
+                    if (data.status === "waiting_for_transcription" && fileData && fileData.id) {
+                        // Закрываем соединение перед переходом
+                        source.close();
+                        delete eventSources[uploadId];
+                        
+                        // Переход на детальную страницу
+                        if (fileData.redirectUrl) {
+                            window.location.href = fileData.redirectUrl;
+                        } else {
+                            window.location.href = `/transcripts/${fileData.id}/`;
+                        }
+                    }
                 }, 1000);
                 
                 // Закрываем соединение, если обработка полностью завершена или произошла ошибка
@@ -243,7 +257,8 @@ document.addEventListener("DOMContentLoaded", function () {
           audio_duration_seconds: response.audio_duration_seconds,
           status: response.status,
           s3_key: response.s3_key,
-          uploadId: response.upload_id
+          uploadId: response.upload_id,
+          redirectUrl: response.redirect_url
         };
         
         console.log("Получен статус от сервера:", fileData.status);

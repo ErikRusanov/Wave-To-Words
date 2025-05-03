@@ -37,6 +37,20 @@
   --color-accent-dark: #A166E5;
   --color-bg-secondary: rgba(0, 0, 0, 0.05);
   
+  /* Цвета статусов транскрипта */
+  --status-waiting-bg: var(--color-info-light);
+  --status-waiting-text: var(--color-info-dark);
+  --status-queued-bg: var(--color-warning-light);
+  --status-queued-text: var(--color-warning-dark);
+  --status-processing-bg: var(--color-primary-light);
+  --status-processing-text: var(--color-primary-dark);
+  --status-completed-bg: var(--color-success-light);
+  --status-completed-text: var(--color-success-dark);
+  --status-error-bg: var(--color-danger-light);
+  --status-error-text: var(--color-danger-dark);
+  --danger-color: var(--color-error);
+  --danger-hover-bg: var(--color-danger-light);
+  
   /* Радиусы */
   --radius-none: 0;
   --radius-sm: 6px;
@@ -58,4 +72,7 @@
   --spacing-7: 40px;
   --spacing-8: 48px;
   --spacing-9: 64px;
+  
+  /* Цвета темы */
+  --card-bg: var(--color-surface0);
 } 
