@@ -1,19 +1,22 @@
 {% extends "base.html" %}
 
-{% block title %}Вход в систему - Wave to Words{% endblock %}
+{% block title %}Вход в аккаунт - Wave to Words{% endblock %}
 
 {% block content %}
 
 <div class="row justify-content-center">
   <div class="col-md-6">
     <div class="upload-container">
-      <h2 class="upload-heading text-center">Вход в систему</h2>
+      <h2 class="upload-heading text-center">Добро пожаловать</h2>
+      <p class="text-center body-lg mb-4">
+        Войдите, чтобы получить доступ к вашим транскрипциям
+      </p>
 
       <form method="post">
         {% csrf_token %}
 
         <div class="mb-3">
-          <label for="id_username" class="form-label">Email:</label>
+          <label for="id_username" class="form-label">Ваш email:</label>
           <input
             type="text"
             name="username"
@@ -25,12 +28,12 @@
         </div>
 
         <div class="mb-3">
-          <label for="id_password" class="form-label">Пароль:</label>
+          <label for="id_password" class="form-label">Ваш пароль:</label>
           <input type="password" name="password" class="form-control" id="id_password" required />
         </div>
 
         <div class="d-grid">
-          <button type="submit" class="btn btn-primary btn-lg">Войти</button>
+          <button type="submit" class="btn btn-primary btn-lg">Войти в аккаунт</button>
         </div>
       </form>
     </div>

@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Wave to Words - Транскрибация аудио и видео{% endblock %}
+{% block title %}Wave to Words - Превращаем звук в текст{% endblock %}
 {% block content %}
 
 <div class="row justify-content-center">
   <div class="col-md-8 text-center">
     <div class="upload-container">
       <h1 class="display-4">Wave to Words</h1>
-      <p class="lead mb-4">Сервис для транскрибации аудио и видео файлов в текст</p>
+      <p class="body-lg mb-4">Готовы к магии? Загрузите волну — мы превратим её в слова</p>
 
       <div class="mb-5">
-        <p class="mb-4">Поддерживаемые форматы:</p>
+        <p class="mb-3">Поддерживаем множество форматов для вашего удобства:</p>
         <div class="d-flex justify-content-center flex-wrap">
           <span class="badge bg-primary me-2 mb-2 p-2">MP3</span>
           <span class="badge bg-primary me-2 mb-2 p-2">WAV</span>
@@ -19,7 +19,6 @@
           <span class="badge bg-primary me-2 mb-2 p-2">MOV</span>
           <span class="badge bg-primary me-2 mb-2 p-2">WMA</span>
           <span class="badge bg-primary me-2 mb-2 p-2">OGG</span>
-          <span class="badge bg-primary me-2 mb-2 p-2">FLAC</span>
           <span class="badge bg-primary me-2 mb-2 p-2">M4A</span>
           <span class="badge bg-primary me-2 mb-2 p-2">и другие</span>
         </div>
@@ -28,7 +27,7 @@
       <div class="d-grid gap-2 col-md-6 mx-auto">
         <a href="{% url 'upload_file' %}" class="btn btn-lg btn-primary">Загрузить файл</a>
         {% if not user.is_authenticated %}
-        <a href="{% url 'login' %}" class="btn btn-lg btn-outline-secondary">Войти</a>
+        <a href="{% url 'login' %}" class="btn btn-lg btn-outline-secondary">Войти в аккаунт</a>
         {% endif %}
       </div>
     </div>
