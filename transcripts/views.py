@@ -15,7 +15,7 @@ def home(request):
     """
     Домашняя страница сервиса
     """
-    return render(request, 'transcripts/home.html')
+    return render(request, 'index.html')
 
 @login_required
 def upload_file(request):
@@ -25,7 +25,7 @@ def upload_file(request):
     """
     # Если запрос GET, отображаем форму загрузки
     if request.method == 'GET':
-        return render(request, 'transcripts/upload.html')
+        return render(request, 'upload.html')
     
     # Обработка POST-запросов для загрузки файлов через AJAX
     if request.method != 'POST':
