@@ -1,3 +1,127 @@
+# Wave To Words
+
+A Django 5 application with PostgreSQL and custom user model.
+
+## Requirements
+
+- Python 3.12
+- Docker and Docker Compose (for PostgreSQL)
+- Django 5.0.6
+
+## Setup
+
+1. Create a virtual environment:
+   ```
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   ```
+
+2. Install dependencies:
+   
+   For production:
+   ```
+   pip install -r requirements.txt
+   ```
+   
+   For development (includes testing and formatting tools):
+   ```
+   pip install -r requirements-dev.txt
+   ```
+
+3. Create a `.env` file in the project root with your database settings:
+   ```
+   DEBUG=True
+   SECRET_KEY=your-secret-key
+   DATABASE_NAME=wavetodb
+   DATABASE_USER=postgres
+   DATABASE_PASSWORD=postgres
+   DATABASE_HOST=localhost
+   DATABASE_PORT=5432
+   ```
+
+4. Start the PostgreSQL database with Docker Compose:
+   ```
+   docker-compose up -d
+   ```
+
+5. Run migrations:
+   ```
+   python manage.py migrate
+   ```
+
+6. Create a superuser:
+   ```
+   python manage.py createsuperuser
+   ```
+
+7. Run the development server:
+   ```
+   python manage.py runserver
+   ```
+
+## Development Commands
+
+The project includes custom management commands to help with development:
+
+### Code Formatting
+
+Format your code using Black, isort, and autoflake:
+
+```
+python manage.py format
+```
+
+Check if code needs formatting without modifying files:
+
+```
+python manage.py format --check
+```
+
+### Cleaning Temporary Files
+
+Clean temporary files like `__pycache__`, `.pyc`, and test artifacts:
+
+```
+python manage.py clean
+```
+
+Preview what would be cleaned without deleting files:
+
+```
+python manage.py clean --dry-run
+```
+
+Show detailed information during cleaning:
+
+```
+python manage.py clean --verbose
+```
+
+You can combine options:
+
+```
+python manage.py clean --dry-run --verbose
+```
+
+### Testing
+
+Run tests with pytest:
+
+```
+pytest
+```
+
+Generate coverage report:
+
+```
+pytest --cov=. --cov-report=html
+```
+
+## Project Structure
+
+- `config/` - Django project settings
+- `users/` - Custom user app with UUID-based user model
+
 # monolith
 
 
