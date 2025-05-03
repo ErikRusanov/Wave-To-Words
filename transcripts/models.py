@@ -1,0 +1,55 @@
+import uuid
+from django.db import models
+from django.conf import settings
+
+class Transcript(models.Model):
+    """Model for storing transcript information."""
+
+    STATUS_CHOICES = [
+        ('queued', 'Queued'),
+        ('processing', 'Processing'),
+        ('completed', 'Completed'),
+        ('error', 'Error'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='transcripts')
+    s3_key = models.CharField(max_length=255)
+    file_size_bytes = models.BigIntegerField()
+    audio_duration_seconds = models.IntegerField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='queued')
+    processing_started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    srt_url = models.CharField(max_length=255, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Transcript {self.id}"
+
+
+class Speaker(models.Model):
+    """Model for storing speaker information in a transcript."""
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    transcript = models.ForeignKey(Transcript, on_delete=models.CASCADE, related_name='speakers')
+    name = models.CharField(max_length=255)
+    
+    def __str__(self):
+        return self.name
+
+
+class TranscriptSegment(models.Model):
+    """Model for storing transcript segment information."""
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    speaker = models.ForeignKey(Speaker, on_delete=models.CASCADE, related_name='segments')
+    start_seconds = models.FloatField()
+    end_seconds = models.FloatField()
+    text = models.TextField()
+    
+    class Meta:
+        ordering = ['start_seconds']
+    
+    def __str__(self):
+        return f"{self.speaker.name}: {self.text[:50]}..."

@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     # Local apps
     "config",
     "users",
+    "transcripts",
 ]
 
 MIDDLEWARE = [
