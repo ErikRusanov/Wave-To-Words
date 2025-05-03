@@ -16,9 +16,10 @@ class TranscriptSegmentInline(admin.TabularInline):
 
 @admin.register(Transcript)
 class TranscriptAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 's3_key', 'status', 'created_at', 'updated_at')
+    list_display = ('name', 'user', 's3_key', 'status', 'created_at', 'updated_at')
     list_filter = ('status', 'created_at')
-    search_fields = ('s3_key', 'user__email')
+    list_display_links = ('name',)
+    search_fields = ('name', 's3_key', 'user__email')
     readonly_fields = ('id', 'created_at', 'updated_at')
     inlines = [SpeakerInline]
 
