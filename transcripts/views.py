@@ -39,6 +39,13 @@ def upload_file(request):
         # Логируем информацию о файле для отладки
         logger.info(f"Получен файл: '{file.name}', размер: {file.size} байт, тип: {file.content_type}")
         
+        # Проверка на допустимый тип файла
+        accepted_types = ['audio/', 'video/']
+        if not any(file.content_type.startswith(t) for t in accepted_types):
+            error_msg = f"Недопустимый тип файла: {file.content_type}. Поддерживаются только аудио и видео файлы."
+            logger.warning(error_msg)
+            return JsonResponse({'error': error_msg}, status=400)
+        
         # Проверяем соединение с S3 перед загрузкой
         logger.debug("Проверка соединения с S3")
         s3_connected, s3_message = check_s3_connection()
@@ -56,8 +63,14 @@ def upload_file(request):
         try:
             # Определяем длительность файла
             logger.debug("Определение длительности файла")
-            audio_duration_seconds = get_audio_duration(file)
-            logger.info(f"Определена длительность файла: {audio_duration_seconds} сек")
+            try:
+                audio_duration_seconds = get_audio_duration(file)
+                logger.info(f"Определена длительность файла: {audio_duration_seconds} сек")
+            except Exception as e:
+                logger.warning(f"Не удалось точно определить длительность файла. Ошибка: {str(e)}")
+                # Используем приблизительную оценку на основе размера файла
+                audio_duration_seconds = max(60, min(file.size / (1024 * 1024) * 60, 10800))
+                logger.info(f"Используем приблизительную длительность: {audio_duration_seconds} сек")
             
             # Сбрасываем указатель на начало файла после определения длительности
             file.seek(0)
@@ -71,7 +84,7 @@ def upload_file(request):
                 name=file.name,
                 s3_key=s3_key,
                 file_size_bytes=file.size,
-                audio_duration_seconds=audio_duration_seconds
+                audio_duration_seconds=int(audio_duration_seconds)
             )
             logger.info(f"Создана запись в БД с ID: {transcript.id}")
             
