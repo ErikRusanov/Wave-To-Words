@@ -1,126 +1,78 @@
-# Wave To Words
+# Wave to Words
 
-A Django 5 application with PostgreSQL and custom user model.
+A Django-based service for audio transcription.
 
-## Requirements
+## System Requirements
 
-- Python 3.12
-- Docker and Docker Compose (for PostgreSQL)
-- Django 5.0.6
+### Required system packages
 
-## Setup
+Make sure you have the following system packages installed:
 
-1. Create a virtual environment:
-   ```
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
+```bash
+# For Ubuntu/Debian
+sudo apt-get update
+sudo apt-get install -y ffmpeg
 
-2. Install dependencies:
-   
-   For production:
-   ```
-   pip install -r requirements.txt
-   ```
-   
-   For development (includes testing and formatting tools):
-   ```
-   pip install -r requirements-dev.txt
-   ```
+# For CentOS/RHEL
+sudo yum install ffmpeg ffmpeg-devel
 
-3. Create a `.env` file in the project root with your database settings:
+# For macOS (using Homebrew)
+brew install ffmpeg
+```
+
+### Python Dependencies
+
+All Python dependencies are listed in `requirements.txt`. Install them using:
+
+```bash
+pip install -r requirements.txt
+```
+
+## Development Setup
+
+1. Clone the repository
+2. Create a virtual environment: `python -m venv venv`
+3. Activate the virtual environment:
+   - Linux/Mac: `source venv/bin/activate`
+   - Windows: `venv\Scripts\activate`
+4. Install dependencies: `pip install -r requirements.txt`
+5. Create a `.env` file with the following variables:
    ```
-   DEBUG=True
    SECRET_KEY=your-secret-key
+   DEBUG=True
    DATABASE_NAME=wavetodb
    DATABASE_USER=postgres
    DATABASE_PASSWORD=postgres
    DATABASE_HOST=localhost
    DATABASE_PORT=5432
    ```
+6. Run migrations: `python manage.py migrate`
+7. Create a superuser: `python manage.py createsuperuser`
+8. Start the development server: `python manage.py runserver`
 
-4. Start the PostgreSQL database with Docker Compose:
-   ```
-   docker-compose up -d
-   ```
+## API Endpoints
 
-5. Run migrations:
-   ```
-   python manage.py migrate
-   ```
+### File Upload
 
-6. Create a superuser:
-   ```
-   python manage.py createsuperuser
-   ```
+**Endpoint**: `/api/transcripts/upload/`  
+**Method**: POST  
+**Authentication**: Required  
+**Description**: Upload an audio or video file for transcription.
 
-7. Run the development server:
-   ```
-   python manage.py runserver
-   ```
+The endpoint automatically extracts the file's duration using ffmpeg and generates a unique S3 key for storage.
 
-## Development Commands
+**Response**: JSON object containing the transcript details.
 
-The project includes custom management commands to help with development:
-
-### Code Formatting
-
-Format your code using Black, isort, and autoflake:
-
+```json
+{
+  "id": "uuid",
+  "name": "filename.mp3",
+  "s3_key": "transcripts/user_email@example.com/uuid.mp3",
+  "file_size_bytes": 1234567,
+  "audio_duration_seconds": 120,
+  "status": "queued"
+}
 ```
-python manage.py format
-```
-
-Check if code needs formatting without modifying files:
-
-```
-python manage.py format --check
-```
-
-### Cleaning Temporary Files
-
-Clean temporary files like `__pycache__`, `.pyc`, and test artifacts:
-
-```
-python manage.py clean
-```
-
-Preview what would be cleaned without deleting files:
-
-```
-python manage.py clean --dry-run
-```
-
-Show detailed information during cleaning:
-
-```
-python manage.py clean --verbose
-```
-
-You can combine options:
-
-```
-python manage.py clean --dry-run --verbose
-```
-
-### Testing
-
-Run tests with pytest:
-
-```
-pytest
-```
-
-Generate coverage report:
-
-```
-pytest --cov=. --cov-report=html
-```
-
-## Project Structure
-
-- `config/` - Django project settings
-- `users/` - Custom user app with UUID-based user model
 
 # monolith
 
