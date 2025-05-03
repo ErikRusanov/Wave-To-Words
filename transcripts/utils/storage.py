@@ -185,3 +185,119 @@ def upload_file_to_s3(file, s3_key, on_progress=None, upload_id=None):
         on_progress(upload_id, 100.0, 100.0)
     
     return True 
+
+def delete_file_from_s3(s3_key):
+    """
+    Удаляет файл из S3 хранилища по ключу
+    
+    Args:
+        s3_key: Ключ файла в S3
+    
+    Returns:
+        bool: Успешность удаления
+    
+    Raises:
+        ClientError: Ошибка при удалении из S3
+    """
+    logger.debug(f"Начало удаления файла из S3 с ключом: {s3_key}")
+    
+    try:
+        # Настраиваем соединение с S3
+        logger.debug(f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}")
+        s3_client = boto3.client(
+            's3',
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+            endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+            region_name=settings.AWS_S3_REGION_NAME,
+            use_ssl=settings.AWS_S3_USE_SSL
+        )
+        logger.debug("Клиент S3 настроен успешно")
+        
+        # Удаляем файл из S3
+        s3_client.delete_object(
+            Bucket=settings.AWS_STORAGE_BUCKET_NAME,
+            Key=s3_key
+        )
+        logger.info(f"Файл с ключом '{s3_key}' успешно удален из S3")
+        return True
+        
+    except NoCredentialsError:
+        error_msg = "Неверные или отсутствующие учетные данные S3"
+        logger.error(error_msg)
+        return False
+    except ClientError as e:
+        error_msg = f"Ошибка S3 при удалении файла: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return False
+    except Exception as e:
+        error_msg = f"Непредвиденная ошибка при удалении файла из S3: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return False
+
+def delete_multiple_files_from_s3(s3_keys):
+    """
+    Удаляет несколько файлов из S3 хранилища по списку ключей
+    
+    Args:
+        s3_keys: Список ключей файлов в S3
+    
+    Returns:
+        tuple: (success, errors) - Успешность удаления и список ошибок
+    
+    Raises:
+        ClientError: Ошибка при удалении из S3
+    """
+    if not s3_keys:
+        logger.warning("Пустой список ключей для удаления из S3")
+        return True, []
+    
+    logger.debug(f"Начало пакетного удаления {len(s3_keys)} файлов из S3")
+    
+    try:
+        # Настраиваем соединение с S3
+        logger.debug(f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}")
+        s3_client = boto3.client(
+            's3',
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+            endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+            region_name=settings.AWS_S3_REGION_NAME,
+            use_ssl=settings.AWS_S3_USE_SSL
+        )
+        logger.debug("Клиент S3 настроен успешно")
+        
+        # Формируем список объектов для удаления
+        objects = [{'Key': key} for key in s3_keys]
+        
+        # Удаляем файлы пакетно из S3
+        response = s3_client.delete_objects(
+            Bucket=settings.AWS_STORAGE_BUCKET_NAME,
+            Delete={
+                'Objects': objects,
+                'Quiet': False
+            }
+        )
+        
+        # Обрабатываем результат
+        deleted = response.get('Deleted', [])
+        errors = response.get('Errors', [])
+        
+        logger.info(f"Успешно удалено {len(deleted)} из {len(s3_keys)} файлов из S3")
+        if errors:
+            logger.warning(f"Ошибки при удалении {len(errors)} файлов из S3: {errors}")
+            
+        return len(errors) == 0, errors
+        
+    except NoCredentialsError:
+        error_msg = "Неверные или отсутствующие учетные данные S3"
+        logger.error(error_msg)
+        return False, [{'Key': key, 'Message': error_msg} for key in s3_keys]
+    except ClientError as e:
+        error_msg = f"Ошибка S3 при пакетном удалении файлов: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return False, [{'Key': key, 'Message': error_msg} for key in s3_keys]
+    except Exception as e:
+        error_msg = f"Непредвиденная ошибка при пакетном удалении файлов из S3: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return False, [{'Key': key, 'Message': error_msg} for key in s3_keys] 
