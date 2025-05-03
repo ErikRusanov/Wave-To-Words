@@ -159,7 +159,9 @@ class Command(BaseCommand):
             else:
                 self.stdout.write("No HTML, CSS, or JS files found to format.")
         else:
-            self.stdout.write(self.style.SUCCESS("Skipped formatting Django templates."))
+            self.stdout.write(
+                self.style.SUCCESS("Skipped formatting Django templates.")
+            )
 
         self.stdout.write(
             self.style.SUCCESS(
