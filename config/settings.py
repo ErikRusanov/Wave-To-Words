@@ -183,12 +183,24 @@ LOGGING = {
             'format': '{levelname} {message}',
             'style': '{',
         },
+        'colored': {
+            '()': 'colorlog.ColoredFormatter',
+            'format': '%(log_color)s%(levelname)-8s%(reset)s %(blue)s[%(asctime)s]%(reset)s %(white)s%(message)s%(reset)s',
+            'datefmt': '%H:%M:%S',
+            'log_colors': {
+                'DEBUG': 'cyan',
+                'INFO': 'green',
+                'WARNING': 'yellow',
+                'ERROR': 'red',
+                'CRITICAL': 'red,bg_white',
+            },
+        },
     },
     'handlers': {
         'console': {
-            'level': 'INFO',
-            'class': 'logging.StreamHandler',
-            'formatter': 'verbose',
+            'level': 'DEBUG',
+            'class': 'colorlog.StreamHandler',
+            'formatter': 'colored',
         },
         'file': {
             'level': 'INFO',
@@ -205,22 +217,22 @@ LOGGING = {
         },
         'transcripts': {
             'handlers': ['console', 'file'],
-            'level': 'INFO',
+            'level': 'DEBUG',
             'propagate': True,
         },
         'boto3': {
             'handlers': ['console', 'file'],
-            'level': 'ERROR',
+            'level': 'WARNING',
             'propagate': True,
         },
         'botocore': {
             'handlers': ['console', 'file'],
-            'level': 'ERROR',
+            'level': 'WARNING',
             'propagate': True,
         },
         's3transfer': {
             'handlers': ['console', 'file'],
-            'level': 'ERROR',
+            'level': 'WARNING',
             'propagate': True,
         },
     },
