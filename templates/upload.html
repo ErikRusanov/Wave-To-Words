@@ -9,6 +9,9 @@
             <h2 class="upload-heading text-center">Загрузка аудио или видео файла</h2>
             <p class="text-center text-muted mb-4">Поддерживаются все популярные форматы аудио и видео (MP3, WAV, MP4, AVI и другие)</p>
             
+            <!-- Сообщение об ошибке -->
+            <div id="errorMessage" class="alert alert-danger mb-3" style="display: none;"></div>
+            
             <form id="uploadForm" method="post" enctype="multipart/form-data">
                 {% csrf_token %}
                 <div class="file-input-container">
@@ -16,12 +19,163 @@
                     <input type="file" class="form-control" id="file" name="file" accept="audio/*,video/*" required>
                 </div>
                 
+                <div class="progress mb-3">
+                    <div class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+                </div>
+                
                 <div class="d-grid">
-                    <button type="button" class="btn btn-primary btn-lg" disabled>Загрузить</button>
-                    <small class="text-muted mt-2 text-center">Загрузка файлов в данный момент отключена</small>
+                    <button type="submit" class="btn btn-primary btn-lg">Загрузить</button>
                 </div>
             </form>
+            
+            <div id="transcriptDetails" class="transcript-details">
+                <h4>Информация о файле</h4>
+                <ul class="list-group">
+                    <li class="list-group-item"><strong>Имя файла:</strong> <span id="fileName"></span></li>
+                    <li class="list-group-item"><strong>Размер:</strong> <span id="fileSize"></span></li>
+                    <li class="list-group-item"><strong>Длительность:</strong> <span id="duration"></span></li>
+                    <li class="list-group-item"><strong>Статус:</strong> <span id="status"></span></li>
+                </ul>
+            </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('uploadForm');
+    const progressBar = document.querySelector('.progress');
+    const progressValue = document.querySelector('.progress-bar');
+    const transcriptDetails = document.getElementById('transcriptDetails');
+    const errorMessage = document.getElementById('errorMessage');
+    
+    // Скрываем прогресс-бар при загрузке страницы
+    progressBar.style.display = 'none';
+    
+    // Получаем CSRF токен из cookie
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Скрываем сообщения об ошибках при новой попытке
+        errorMessage.style.display = 'none';
+        
+        const formData = new FormData(form);
+        const fileInput = document.getElementById('file');
+        
+        if (!fileInput.files.length) {
+            showError('Пожалуйста, выберите файл для загрузки.');
+            return;
+        }
+        
+        // Показываем прогресс бар
+        progressBar.style.display = 'flex';
+        
+        const xhr = new XMLHttpRequest();
+        
+        xhr.upload.addEventListener('progress', function(e) {
+            if (e.lengthComputable) {
+                const percentComplete = Math.round((e.loaded / e.total) * 100);
+                progressValue.style.width = percentComplete + '%';
+                progressValue.textContent = percentComplete + '%';
+                progressValue.setAttribute('aria-valuenow', percentComplete);
+            }
+        });
+        
+        xhr.addEventListener('load', function() {
+            if (xhr.status === 200) {
+                const response = JSON.parse(xhr.responseText);
+                
+                // Заполняем информацию о файле
+                document.getElementById('fileName').textContent = response.name;
+                document.getElementById('fileSize').textContent = formatBytes(response.file_size_bytes);
+                document.getElementById('duration').textContent = formatTime(response.audio_duration_seconds);
+                document.getElementById('status').textContent = capitalizeFirstLetter(response.status);
+                
+                // Показываем блок с деталями
+                transcriptDetails.style.display = 'block';
+                
+                // Сбрасываем форму
+                form.reset();
+            } else {
+                let errorText = 'Произошла ошибка при загрузке файла.';
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.error) {
+                        errorText = response.error;
+                    }
+                } catch (e) {
+                    console.error('Ошибка при разборе ответа:', e);
+                }
+                showError(errorText);
+            }
+        });
+        
+        xhr.addEventListener('error', function() {
+            showError('Произошла ошибка сети при загрузке файла.');
+        });
+        
+        xhr.open('POST', '{% url "upload_file" %}', true);
+        xhr.setRequestHeader('X-CSRFToken', csrftoken);
+        xhr.send(formData);
+    });
+    
+    // Функция для отображения ошибок
+    function showError(message) {
+        errorMessage.textContent = message;
+        errorMessage.style.display = 'block';
+        progressBar.style.display = 'none';
+    }
+    
+    // Вспомогательные функции для форматирования
+    function formatBytes(bytes, decimals = 2) {
+        if (bytes === 0) return '0 Bytes';
+        
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+        
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    }
+    
+    function formatTime(seconds) {
+        const hrs = Math.floor(seconds / 3600);
+        const mins = Math.floor((seconds % 3600) / 60);
+        const secs = Math.floor(seconds % 60);
+        
+        let timeString = '';
+        
+        if (hrs > 0) {
+            timeString += hrs + ':' + (mins < 10 ? '0' : '');
+        }
+        
+        timeString += mins + ':' + (secs < 10 ? '0' : '') + secs;
+        
+        return timeString;
+    }
+    
+    function capitalizeFirstLetter(string) {
+        return string.charAt(0).toUpperCase() + string.slice(1);
+    }
+});
+</script>
 {% endblock %} 
