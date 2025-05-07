@@ -436,7 +436,7 @@ function initializeMobileToggles() {
     // По умолчанию свертываем на мобильных устройствах
     if (window.innerWidth <= 768) {
       fileMetadata.classList.add('collapsed');
-      metadataToggle.classList.add('active');
+      // Не добавляем active класс, чтобы сохранить стрелку вниз
       const icon = metadataToggle.querySelector('i');
       if (icon) {
         // По умолчанию стрелка вниз для свернутого состояния

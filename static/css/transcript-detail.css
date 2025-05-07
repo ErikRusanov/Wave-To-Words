@@ -90,6 +90,17 @@ html[data-theme="dark"] {
 .file-metadata {
   width: 100%;
   padding-top: var(--spacing-1);
+  max-height: 1000px;
+  overflow: hidden;
+  transition: max-height 0.3s ease-in-out, padding-top 0.3s ease;
+}
+
+.file-metadata.collapsed {
+  max-height: 0;
+  padding-top: 0;
+  margin-top: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease-in-out, padding-top 0.3s ease, margin-top 0.3s ease;
 }
 
 .metadata-container {
@@ -221,7 +232,7 @@ html[data-theme="dark"] {
 /* Transcript content (left side) */
 .transcript-content {
   flex: 1;
-  padding: var(--spacing-4) var(--spacing-5);
+  padding: 0 var(--spacing-5);
   overflow-y: auto;
   height: 100%;
   border-right: none;
@@ -530,7 +541,10 @@ html[data-theme="dark"] {
   
   /* Скрываем метаданные по умолчанию на мобильных */
   .file-metadata.collapsed {
-    display: none;
+    max-height: 0;
+    padding-top: 0;
+    margin-top: 0;
+    overflow: hidden;
   }
   
   /* Показываем мобильный переключатель списка спикеров */
@@ -542,6 +556,7 @@ html[data-theme="dark"] {
     flex-direction: column;
     border-radius: var(--radius-md);
     margin-top: 0;
+    padding-bottom: 20px;
   }
   
   /* Показываем список спикеров, когда он развернут */
@@ -923,7 +938,10 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
   
   /* Скрываем метаданные по умолчанию на мобильных */
   .file-metadata.collapsed {
-    display: none;
+    max-height: 0;
+    padding-top: 0;
+    margin-top: 0;
+    overflow: hidden;
   }
   
   /* Показываем мобильный переключатель списка спикеров */
