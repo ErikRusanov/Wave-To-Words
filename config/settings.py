@@ -262,3 +262,22 @@ FILE_PROCESSING = {
         "TEMP_CHUNKS_DIR", str(BASE_DIR / "media/chunks")
     ),  # Директория для временных чанков
 }
+
+# AssemblyAI Configuration
+ASSEMBLYAI_API_KEY = os.getenv(
+    "ASSEMBLYAI_API_KEY", ""
+)  # API ключ для сервиса AssemblyAI
+ASSEMBLYAI_SETTINGS = {
+    "LANGUAGE_DETECTION": os.getenv("ASSEMBLYAI_LANGUAGE_DETECTION", "True")
+    == "True",  # Автоматическое определение языка
+    "LANGUAGE_CODE": os.getenv(
+        "ASSEMBLYAI_LANGUAGE_CODE", ""
+    ),  # Код языка (пустой - автоопределение)
+    "SPEAKER_LABELS": os.getenv("ASSEMBLYAI_SPEAKER_LABELS", "True")
+    == "True",  # Включить диаризацию
+    "SPEAKERS_EXPECTED": None,  # Не указываем ожидаемое количество говорящих
+    "PUNCTUATE": os.getenv("ASSEMBLYAI_PUNCTUATE", "True")
+    == "True",  # Включить пунктуацию
+    "FORMAT_TEXT": os.getenv("ASSEMBLYAI_FORMAT_TEXT", "True")
+    == "True",  # Форматировать текст
+}

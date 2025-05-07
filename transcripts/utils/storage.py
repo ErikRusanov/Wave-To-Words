@@ -7,6 +7,7 @@ import uuid
 import boto3
 from botocore.exceptions import ClientError, EndpointConnectionError, NoCredentialsError
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 
 # Настройка логирования
 logger = logging.getLogger(__name__)
@@ -328,32 +329,14 @@ def delete_multiple_files_from_s3(s3_keys):
         return False, [{"Key": key, "Message": error_msg} for key in s3_keys]
 
 
-def download_file_from_s3(s3_key, local_file_path):
+def get_s3_client():
     """
-    Скачивает файл из S3 хранилища
-
-    Args:
-        s3_key: Ключ файла в S3 хранилище
-        local_file_path: Путь для сохранения файла локально
+    Создает клиент для работы с S3-совместимым хранилищем.
 
     Returns:
-        bool: Успешность скачивания
-
-    Raises:
-        ClientError: Ошибка при скачивании из S3
+        boto3.client: Клиент для работы с S3
     """
-    logger.debug(
-        f"Начало скачивания файла из S3 с ключом: {s3_key} в {local_file_path}"
-    )
-
     try:
-        # Создаем директорию для сохранения файла, если она не существует
-        os.makedirs(os.path.dirname(os.path.abspath(local_file_path)), exist_ok=True)
-
-        # Настраиваем соединение с S3
-        logger.debug(
-            f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}"
-        )
         s3_client = boto3.client(
             "s3",
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
@@ -362,29 +345,81 @@ def download_file_from_s3(s3_key, local_file_path):
             region_name=settings.AWS_S3_REGION_NAME,
             use_ssl=settings.AWS_S3_USE_SSL,
         )
-        logger.debug("Клиент S3 настроен успешно")
+        return s3_client
+    except (AttributeError, ImproperlyConfigured) as e:
+        logger.error(f"Ошибка при создании S3 клиента: {str(e)}")
+        return None
 
-        # Скачиваем файл из S3
-        logger.debug(
-            f"Скачивание файла из S3 с ключом: {s3_key}, бакет: {settings.AWS_STORAGE_BUCKET_NAME}"
+
+def download_file_from_s3(s3_key, local_file_path):
+    """
+    Скачивает файл из S3-совместимого хранилища.
+
+    Args:
+        s3_key (str): Ключ объекта в S3
+        local_file_path (str): Путь для сохранения файла локально
+
+    Returns:
+        bool: True если файл успешно скачан, False в случае ошибки
+    """
+    s3_client = get_s3_client()
+    if not s3_client:
+        logger.error("Не удалось создать S3 клиент")
+        return False
+
+    try:
+        # Проверяем, существует ли родительская директория и создаем её при необходимости
+        os.makedirs(os.path.dirname(local_file_path), exist_ok=True)
+
+        # Скачиваем файл
+        logger.info(
+            f"Скачивание файла из бакета {settings.AWS_STORAGE_BUCKET_NAME}, ключ: {s3_key}"
         )
         s3_client.download_file(
-            settings.AWS_STORAGE_BUCKET_NAME,
-            s3_key,
-            local_file_path,
+            settings.AWS_STORAGE_BUCKET_NAME, s3_key, local_file_path
         )
-        logger.info(f"Файл с ключом '{s3_key}' успешно скачан из S3: {local_file_path}")
+        logger.info(f"Файл успешно скачан: {local_file_path}")
         return True
-
-    except NoCredentialsError:
-        error_msg = "Неверные или отсутствующие учетные данные S3"
-        logger.error(error_msg)
-        return False
     except ClientError as e:
-        error_msg = f"Ошибка S3 при скачивании файла: {str(e)}"
-        logger.error(error_msg, exc_info=True)
+        logger.error(f"Ошибка при скачивании файла из S3: {str(e)}")
         return False
     except Exception as e:
-        error_msg = f"Непредвиденная ошибка при скачивании файла из S3: {str(e)}"
-        logger.error(error_msg, exc_info=True)
+        logger.error(f"Непредвиденная ошибка при скачивании файла из S3: {str(e)}")
         return False
+
+
+def get_s3_file_url(s3_key, expires_in=3600):
+    """
+    Генерирует временную URL-ссылку для доступа к файлу в S3.
+
+    Args:
+        s3_key (str): Ключ объекта в S3
+        expires_in (int): Время жизни ссылки в секундах (по умолчанию 1 час)
+
+    Returns:
+        str: URL для доступа к файлу или None в случае ошибки
+    """
+    s3_client = get_s3_client()
+    if not s3_client:
+        logger.error("Не удалось создать S3 клиент")
+        return None
+
+    try:
+        # Генерируем предподписанный URL для доступа к файлу
+        url = s3_client.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": settings.AWS_STORAGE_BUCKET_NAME, "Key": s3_key},
+            ExpiresIn=expires_in,
+        )
+        logger.info(
+            f"Создан временный URL для доступа к файлу {s3_key}, срок действия: {expires_in} сек"
+        )
+        return url
+    except ClientError as e:
+        logger.error(f"Ошибка при создании URL для файла из S3: {str(e)}")
+        return None
+    except Exception as e:
+        logger.error(
+            f"Непредвиденная ошибка при создании URL для файла из S3: {str(e)}"
+        )
+        return None
