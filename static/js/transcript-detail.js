@@ -16,6 +16,19 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Инициализируем функционал для отображения спикеров
   initializeSpeakerInteraction();
+  
+  // Проверяем статус транскрипта, чтобы скрыть кнопку удаления, если нужно
+  const statusIndicator = document.querySelector('.status-indicator');
+  const deleteForm = document.querySelector('.delete-form');
+  
+  if (statusIndicator && deleteForm) {
+    // Проверяем наличие классов, указывающих на статус
+    if (statusIndicator.classList.contains('status-queued') || 
+        statusIndicator.classList.contains('status-processing')) {
+      // Скрываем кнопку удаления
+      deleteForm.style.display = 'none';
+    }
+  }
 });
 
 function initializeTranscriptionButton() {
@@ -35,9 +48,15 @@ function initializeTranscriptionButton() {
     updateTranscriptStatus('queued', transcriptId)
       .then(data => {
         if (data.success) {
-          // Обновляем UI: меняем статус и скрываем кнопку
+          // Обновляем UI: меняем статус и скрываем только кнопку "Превратить в текст", а не весь контейнер
           updateStatusUI('queued');
-          startBtn.parentElement.style.display = 'none';
+          startBtn.style.display = 'none';
+          
+          // Скрываем кнопку удаления, если она существует
+          const deleteForm = document.querySelector('.delete-form');
+          if (deleteForm) {
+            deleteForm.style.display = 'none';
+          }
         } else {
           throw new Error(data.error || 'Не удалось запустить транскрипцию');
         }
@@ -53,7 +72,7 @@ function initializeTranscriptionButton() {
 }
 
 function updateStatusUI(newStatus) {
-  const statusBar = document.querySelector('.transcript-status');
+  const statusBar = document.querySelector('.status-indicator');
   if (!statusBar) return;
   
   // Удаляем все классы статусов
@@ -66,7 +85,11 @@ function updateStatusUI(newStatus) {
   );
   
   // Добавляем класс нового статуса
-  statusBar.classList.add(`status-${newStatus}`);
+  if (newStatus === 'waiting_for_transcription') {
+    statusBar.classList.add('status-waiting');
+  } else {
+    statusBar.classList.add(`status-${newStatus}`);
+  }
   
   // Обновляем текст статуса
   let statusText = '';
@@ -99,6 +122,14 @@ function updateStatusUI(newStatus) {
   }
   
   statusBar.innerHTML = `${statusIcon} ${statusText}`;
+  
+  // Также скрываем кнопку удаления, если статус queued или processing
+  if (newStatus === 'queued' || newStatus === 'processing') {
+    const deleteForm = document.querySelector('.delete-form');
+    if (deleteForm) {
+      deleteForm.style.display = 'none';
+    }
+  }
 }
 
 function updateTranscriptStatus(newStatus, transcriptId) {
@@ -198,7 +229,6 @@ function updateTranscriptName(newName) {
       originalTitle = newName;
       // Обновляем заголовок вкладки
       document.title = `${newName} - Wave to Words`;
-      console.log('Название успешно обновлено:', data);
     } else {
       throw new Error(data.error || 'Произошла ошибка при обновлении');
     }
