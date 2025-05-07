@@ -19,7 +19,6 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
-from django.views.defaults import page_not_found, server_error
 
 from transcripts.views import home
 
@@ -31,8 +30,8 @@ urlpatterns = [
 ]
 
 # Определяем обработчики ошибок
-handler404 = 'transcripts.views.handler404'
-handler500 = 'transcripts.views.handler500'
+handler404 = "transcripts.views.handler404"
+handler500 = "transcripts.views.handler500"
 
 # Добавляем обработку статических и медиа файлов для режима разработки
 if settings.DEBUG:

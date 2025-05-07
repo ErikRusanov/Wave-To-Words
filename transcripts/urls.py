@@ -11,5 +11,9 @@ urlpatterns = [
         name="upload_progress",
     ),
     path("<uuid:transcript_id>/", views.transcript_detail, name="transcript_detail"),
-    path("<uuid:transcript_id>/delete/", views.delete_transcript, name="delete_transcript"),
+    path(
+        "<uuid:transcript_id>/delete/",
+        views.delete_transcript,
+        name="delete_transcript",
+    ),
 ]
