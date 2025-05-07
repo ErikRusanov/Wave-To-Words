@@ -252,17 +252,6 @@ LOGGING = {
     },
 }
 
-# Параметры для разбития файлов на чанки
-FILE_PROCESSING = {
-    "CHUNK_SIZE_MB": int(os.getenv("FILE_CHUNK_SIZE_MB", "5")),  # Размер чанка в МБ
-    "MAX_THREADS": int(
-        os.getenv("FILE_CHUNKING_MAX_THREADS", "4")
-    ),  # Максимальное кол-во потоков
-    "TEMP_CHUNKS_DIR": os.getenv(
-        "TEMP_CHUNKS_DIR", str(BASE_DIR / "media/chunks")
-    ),  # Директория для временных чанков
-}
-
 # AssemblyAI Configuration
 ASSEMBLYAI_API_KEY = os.getenv(
     "ASSEMBLYAI_API_KEY", ""
