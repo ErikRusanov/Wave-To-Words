@@ -79,8 +79,17 @@ class Command(BaseCommand):
         # Добавляем config к списку директорий
         python_paths = ["config"] + app_dirs
 
+        # Находим и обрабатываем apps.py файлы отдельно
+        apps_files = []
+        for app_dir in app_dirs:
+            apps_file_path = os.path.join(base_dir, app_dir, "apps.py")
+            if os.path.exists(apps_file_path):
+                apps_files.append(apps_file_path)
+
         # Проверка и удаление неиспользуемых импортов с помощью autoflake
         self.stdout.write("Running autoflake to remove unused imports...")
+        
+        # Вначале обрабатываем все файлы, кроме apps.py
         autoflake_cmd = [
             sys.executable,
             "-m",
@@ -94,8 +103,44 @@ class Command(BaseCommand):
         if not check_mode:
             autoflake_cmd.append("--in-place")
 
-        autoflake_cmd.extend(python_paths)
-        self._run_command(autoflake_cmd)
+        # Создаем список всех Python файлов, исключая apps.py
+        python_files = []
+        for path in python_paths:
+            for root, _, files in os.walk(os.path.join(base_dir, path)):
+                for file in files:
+                    if file.endswith(".py") and file != "apps.py":
+                        python_files.append(os.path.join(root, file))
+
+        if python_files:
+            autoflake_cmd.extend(python_files)
+            self._run_command(autoflake_cmd)
+
+        # Теперь обрабатываем apps.py файлы с защитой импортов сигналов
+        for apps_file in apps_files:
+            # Читаем содержимое файла
+            with open(apps_file, 'r', encoding='utf-8') as f:
+                content = f.read()
+            
+            # Проверяем наличие импорта сигналов
+            if "import transcripts.signals" in content:
+                self.stdout.write(f"Skipping signal import removal in {apps_file}")
+                continue
+            
+            # Если импорта сигналов нет, обрабатываем файл обычным образом
+            autoflake_cmd = [
+                sys.executable,
+                "-m",
+                "autoflake",
+                "--remove-all-unused-imports",
+                "--remove-unused-variables",
+                "--remove-duplicate-keys",
+            ]
+            
+            if not check_mode:
+                autoflake_cmd.append("--in-place")
+            
+            autoflake_cmd.append(apps_file)
+            self._run_command(autoflake_cmd)
 
         # Сортировка импортов с помощью isort
         self.stdout.write("Running isort...")

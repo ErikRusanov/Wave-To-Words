@@ -7,4 +7,4 @@ class TranscriptsConfig(AppConfig):
 
     def ready(self):
         # Импорт сигналов для их активации при запуске приложения
-        pass
+        import transcripts.signals  # noqa

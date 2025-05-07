@@ -99,7 +99,10 @@
     const uploadButton = document.getElementById("uploadButton");
     
     // Генерируем уникальный ID для отслеживания загрузки
-    const clientUploadId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    function generateUploadId() {
+      return "upload_" + Math.random().toString(36).substring(2, 9) + "_" + Date.now();
+    }
+    const clientUploadId = generateUploadId();
     let eventSource;
     
     // Весь дроп-бокс кликабельный
@@ -238,7 +241,7 @@
       }
       
       // Создаем новое SSE подключение
-      eventSource = new EventSource(`/upload-progress/${uploadId}/`);
+      eventSource = new EventSource(`/transcripts/upload-progress/${uploadId}/`);
       
       eventSource.onmessage = function(event) {
         const data = JSON.parse(event.data);
