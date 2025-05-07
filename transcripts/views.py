@@ -583,6 +583,25 @@ def delete_transcript(request, transcript_id):
 
         # Only the owner can delete their transcript
         if request.user.is_authenticated and request.user == transcript.user:
+            # Check if the transcript is in a state that allows deletion
+            allowed_statuses = ["waiting_for_transcription", "completed", "error"]
+            if transcript.status not in allowed_statuses:
+                logger.warning(
+                    f"Попытка удаления транскрипта {transcript_id} в запрещенном статусе '{transcript.status}'"
+                )
+                return render(
+                    request,
+                    "index.html",
+                    {
+                        "messages": [
+                            {
+                                "tags": "danger",
+                                "message": "Невозможно удалить транскрипт в статусе обработки. Дождитесь завершения или возникновения ошибки.",
+                            }
+                        ]
+                    },
+                )
+                
             # Store the name for the confirmation message
             transcript_name = transcript.name
 
