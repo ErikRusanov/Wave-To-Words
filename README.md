@@ -9,7 +9,7 @@
 - Отображение прогресса загрузки в режиме реального времени
 - Определение длительности аудио/видео с помощью FFmpeg
 
-## Установка и запуск
+## Установка и запуск (Разработка)
 
 1. Клонируйте репозиторий:
    ```
@@ -24,6 +24,13 @@
 
 3. Заполните необходимые переменные в файле `.env`:
    ```
+   DEBUG=True
+   SECRET_KEY=django-insecure-your-secret-key
+   DATABASE_NAME=wavetodb
+   DATABASE_USER=postgres
+   DATABASE_PASSWORD=postgres
+   DATABASE_HOST=localhost
+   DATABASE_PORT=5432
    S3_ACCESS_KEY=ваш_ключ_доступа
    S3_SECRET_KEY=ваш_секретный_ключ
    S3_ENDPOINT_URL=https://ваш_s3_эндпоинт
@@ -35,6 +42,122 @@
    ```
    chmod +x setup_and_run.sh
    ./setup_and_run.sh
+   ```
+
+## Настройка для продакшн-окружения
+
+Для запуска приложения в продакшн-режиме необходимы дополнительные настройки:
+
+1. Измените следующие параметры в файле `.env`:
+   ```
+   DEBUG=False
+   SECRET_KEY=сгенерированный_безопасный_ключ
+   ```
+
+2. Соберите статические файлы:
+   ```
+   python manage.py collectstatic --noinput
+   ```
+
+3. Настройка Whitenoise для обслуживания статических файлов
+   - В проекте уже настроен Whitenoise для сжатия и оптимизации статических файлов
+   - При запуске с `DEBUG=False` статические файлы будут обслуживаться через Whitenoise
+   - Это обеспечивает:
+     - Gzip и Brotli сжатие (уменьшение размера файлов на 60-85%)
+     - Хэширование имен файлов для эффективного кэширования
+     - Оптимизированную доставку статики без необходимости отдельного сервера
+
+4. Запуск с помощью production WSGI-сервера (например, Gunicorn):
+   ```
+   pip install gunicorn
+   gunicorn config.wsgi:application --bind 0.0.0.0:8000
+   ```
+
+5. Настройка прокси-сервера (выберите один из вариантов):
+
+   ### Вариант 1: Настройка Caddy (рекомендуется)
+   
+   Caddy обеспечивает автоматический HTTPS и очень прост в настройке.
+   
+   Создайте файл `Caddyfile`:
+   ```
+   your-domain.com {
+       # Перенаправление с HTTP на HTTPS происходит автоматически
+       
+       # Раздача статических файлов
+       handle /static/* {
+           root * /path/to/wave-to-words/staticfiles
+           file_server
+       }
+       
+       # Раздача медиа-файлов
+       handle /media/* {
+           root * /path/to/wave-to-words/media
+           file_server
+       }
+       
+       # Проксирование запросов к Django
+       handle {
+           reverse_proxy localhost:8000
+       }
+       
+       # Логи
+       log {
+           output file /var/log/caddy/wave-to-words.log
+       }
+   }
+   ```
+   
+   Запуск Caddy:
+   ```
+   caddy run
+   ```
+   
+   ### Вариант 2: Настройка Nginx
+   
+   ```nginx
+   server {
+       listen 80;
+       server_name your-domain.com;
+
+       location /static/ {
+           alias /path/to/your/staticfiles/;
+           expires 30d;
+       }
+
+       location /media/ {
+           alias /path/to/your/media/;
+       }
+
+       location / {
+           proxy_pass http://127.0.0.1:8000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+       }
+   }
+   ```
+
+6. Для автоматического запуска можно использовать systemd:
+   ```
+   # /etc/systemd/system/wave-to-words.service
+   [Unit]
+   Description=Wave to Words web application
+   After=network.target
+
+   [Service]
+   User=www-data
+   WorkingDirectory=/path/to/wave-to-words
+   ExecStart=/path/to/wave-to-words/venv/bin/gunicorn --workers 3 --bind 0.0.0.0:8000 config.wsgi:application
+   Restart=on-failure
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+7. Активация и запуск сервиса:
+   ```
+   sudo systemctl enable wave-to-words
+   sudo systemctl start wave-to-words
    ```
 
 ## Процесс загрузки файлов
@@ -75,6 +198,23 @@
 2. Убедитесь, что у вас есть права на запись в указанный бакет
 3. Проверьте, что бакет существует и доступен
 4. Проверьте логи в файле `debug.log` для получения подробной информации об ошибках
+
+### Проблемы с продакшн-окружением
+
+1. Отсутствие статических файлов:
+   - Убедитесь, что вы выполнили `python manage.py collectstatic`
+   - Проверьте, что Whitenoise добавлен в INSTALLED_APPS и MIDDLEWARE
+   - Проверьте пути STATIC_URL и STATIC_ROOT в settings.py
+
+2. Ошибки при запуске Gunicorn:
+   - Проверьте логи: `journalctl -u wave-to-words.service`
+   - Убедитесь, что все зависимости установлены
+   - Проверьте права доступа к папкам проекта
+
+3. Настройка прокси-сервера:
+   - При использовании Caddy проверьте синтаксис Caddyfile: `caddy validate`
+   - При использовании Nginx проверьте конфигурацию: `nginx -t`
+   - Перезапустите сервер после изменений
 
 ## Технические детали
 

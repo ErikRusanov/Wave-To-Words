@@ -31,6 +31,7 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 media
+staticfiles/
 
 # If your project uses PostgreSQL
 postgres_data/
@@ -61,10 +62,6 @@ coverage.xml
 # Translations
 *.mo
 *.pot
-
-# Django stuff:
-*.log
-local_settings.py
 
 # MacOS
 .DS_Store
