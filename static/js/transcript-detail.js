@@ -433,17 +433,30 @@ function initializeMobileToggles() {
   const fileMetadata = document.getElementById('file-metadata');
   
   if (metadataToggle && fileMetadata) {
+    // Устанавливаем исходное состояние - стрелка вниз
+    const icon = metadataToggle.querySelector('i');
+    if (icon) {
+      icon.className = 'bi bi-chevron-down';
+    }
+    
     // Свертывание/развертывание метаданных
     metadataToggle.addEventListener('click', function() {
+      const isCollapsed = fileMetadata.classList.contains('collapsed');
+      
+      // Переключаем классы
       fileMetadata.classList.toggle('collapsed');
       metadataToggle.classList.toggle('active');
       
-      // Меняем иконку
+      // Устанавливаем правильное направление стрелки в зависимости от состояния
       const icon = metadataToggle.querySelector('i');
-      if (fileMetadata.classList.contains('collapsed')) {
-        icon.classList.replace('bi-chevron-down', 'bi-chevron-up');
-      } else {
-        icon.classList.replace('bi-chevron-up', 'bi-chevron-down');
+      if (icon) {
+        if (isCollapsed) {
+          // Если было свернуто и мы разворачиваем - стрелка вверх
+          icon.className = 'bi bi-chevron-up';
+        } else {
+          // Если было развернуто и мы сворачиваем - стрелка вниз
+          icon.className = 'bi bi-chevron-down';
+        }
       }
     });
     
@@ -453,7 +466,8 @@ function initializeMobileToggles() {
       metadataToggle.classList.add('active');
       const icon = metadataToggle.querySelector('i');
       if (icon) {
-        icon.classList.replace('bi-chevron-down', 'bi-chevron-up');
+        // По умолчанию стрелка вниз для свернутого состояния
+        icon.className = 'bi bi-chevron-down';
       }
     }
   }
@@ -463,17 +477,30 @@ function initializeMobileToggles() {
   const speakersSidebar = document.querySelector('.speakers-sidebar');
   
   if (speakersMobileToggle && speakersSidebar) {
+    // Устанавливаем исходное состояние - стрелка вниз
+    const icon = speakersMobileToggle.querySelector('i');
+    if (icon) {
+      icon.className = 'bi bi-chevron-down';
+    }
+    
     // Свертывание/развертывание списка спикеров
     speakersMobileToggle.addEventListener('click', function() {
+      const isExpanded = speakersSidebar.classList.contains('expanded');
+      
+      // Переключаем классы
       speakersSidebar.classList.toggle('expanded');
       speakersMobileToggle.classList.toggle('active');
       
-      // Меняем иконку
+      // Устанавливаем правильное направление стрелки в зависимости от состояния
       const icon = speakersMobileToggle.querySelector('i');
-      if (speakersSidebar.classList.contains('expanded')) {
-        icon.classList.replace('bi-chevron-down', 'bi-chevron-up');
-      } else {
-        icon.classList.replace('bi-chevron-up', 'bi-chevron-down');
+      if (icon) {
+        if (isExpanded) {
+          // Если было развернуто и мы сворачиваем - стрелка вниз
+          icon.className = 'bi bi-chevron-down';
+        } else {
+          // Если было свернуто и мы разворачиваем - стрелка вверх
+          icon.className = 'bi bi-chevron-up';
+        }
       }
     });
   }
@@ -490,7 +517,8 @@ function initializeMobileToggles() {
             speakersMobileToggle.classList.remove('active');
             const icon = speakersMobileToggle.querySelector('i');
             if (icon) {
-              icon.classList.replace('bi-chevron-up', 'bi-chevron-down');
+              // Устанавливаем стрелку вниз для свернутого состояния
+              icon.className = 'bi bi-chevron-down';
             }
           }
         }, 300);
