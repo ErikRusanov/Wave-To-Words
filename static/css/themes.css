@@ -188,4 +188,19 @@
 
 [data-theme="dark"] .progress-bar {
   background-color: var(--color-primary);
+}
+
+/* Стили для деталей транскрипта в темной теме */
+[data-theme="dark"] .transcript-info-wrapper {
+  background-color: transparent;
+}
+
+[data-theme="dark"] .metadata-item {
+  background-color: #1E2025;
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .transcript-status {
+  background-color: rgba(102, 169, 229, 0.15);
+  color: #8BBDEC;
 } 

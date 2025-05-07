@@ -23,25 +23,66 @@
     </div>
   </div>
 
-  <div class="transcript-info">
-    <div class="transcript-status">
-      <i class="bi bi-info-circle"></i> Не запущено
-    </div>
-    
-    <div class="transcript-metadata">
-      <div class="metadata-item">
-        <span class="metadata-label">Загружено</span>
-        <span class="metadata-value">{{ transcript.created_at|date:"d.m.Y" }}</span>
+  <div class="transcript-info-wrapper">
+    <div class="transcript-info">
+      <div class="file-status-bar">
+        <div class="transcript-status">
+          <i class="bi bi-info-circle"></i> 
+          {% if transcript.status == "waiting_for_transcription" %}
+            Не запущено
+          {% elif transcript.status == "queued" %}
+            В очереди
+          {% elif transcript.status == "processing" %}
+            Обработка
+          {% elif transcript.status == "completed" %}
+            Завершено
+          {% elif transcript.status == "error" %}
+            Ошибка
+          {% else %}
+            {{ transcript.status }}
+          {% endif %}
+        </div>
       </div>
       
-      <div class="metadata-item">
-        <span class="metadata-label">Размер файла</span>
-        <span class="metadata-value">{{ file_size|default:"Неизвестно" }}</span>
-      </div>
-      
-      <div class="metadata-item">
-        <span class="metadata-label">Формат</span>
-        <span class="metadata-value">{{ transcript.name|filesizeformat }}</span>
+      <div class="transcript-metadata">
+        <div class="metadata-item">
+          <span class="metadata-label">Дата загрузки</span>
+          <span class="metadata-value">{{ transcript.created_at|date:"d.m.Y" }}</span>
+        </div>
+        
+        <div class="metadata-item">
+          <span class="metadata-label">Размер файла</span>
+          <span class="metadata-value">{{ file_size|default:"Неизвестно" }}</span>
+        </div>
+        
+        <div class="metadata-item">
+          {% with filename=transcript.name %}
+            {% if ".mp3" in filename|lower %}
+              <span class="metadata-label">Формат аудио</span>
+              <span class="metadata-value">MP3</span>
+            {% elif ".mp4" in filename|lower %}
+              <span class="metadata-label">Формат видео</span>
+              <span class="metadata-value">MP4</span>
+            {% elif ".wav" in filename|lower %}
+              <span class="metadata-label">Формат аудио</span>
+              <span class="metadata-value">WAV</span>
+            {% elif ".avi" in filename|lower %}
+              <span class="metadata-label">Формат видео</span>
+              <span class="metadata-value">AVI</span>
+            {% elif ".mov" in filename|lower %}
+              <span class="metadata-label">Формат видео</span>
+              <span class="metadata-value">MOV</span>
+            {% else %}
+              <span class="metadata-label">Формат файла</span>
+              <span class="metadata-value">{{ filename|slice:"-3:" }}</span>
+            {% endif %}
+          {% endwith %}
+        </div>
+        
+        <div class="metadata-item">
+          <span class="metadata-label">Длительность</span>
+          <span class="metadata-value">{{ audio_duration|default:"Неизвестно" }}</span>
+        </div>
       </div>
     </div>
   </div>

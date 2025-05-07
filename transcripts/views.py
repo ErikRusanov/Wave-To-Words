@@ -537,9 +537,31 @@ def transcript_detail(request, transcript_id):
         # Формируем полную ссылку для скачивания
         download_url = f"{s3_url}/{s3_bucket}/{s3_key}"
 
+        # Форматируем размер файла
+        file_size = None
+        if transcript.file_size_bytes:
+            if transcript.file_size_bytes > 1024 * 1024:
+                file_size = f"{transcript.file_size_bytes / (1024 * 1024):.2f} МБ"
+            else:
+                file_size = f"{transcript.file_size_bytes / 1024:.2f} КБ"
+
+        # Форматируем длительность аудио
+        audio_duration = None
+        if transcript.audio_duration_seconds:
+            hours = transcript.audio_duration_seconds // 3600
+            minutes = (transcript.audio_duration_seconds % 3600) // 60
+            seconds = transcript.audio_duration_seconds % 60
+            
+            if hours > 0:
+                audio_duration = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+            else:
+                audio_duration = f"{minutes:02d}:{seconds:02d}"
+
         context = {
             "transcript": transcript,
             "download_url": download_url,
+            "file_size": file_size,
+            "audio_duration": audio_duration,
         }
 
         return render(request, "transcript_detail.html", context)
