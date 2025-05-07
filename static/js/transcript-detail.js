@@ -1,0 +1,225 @@
+// Переменная для хранения исходного значения заголовка
+let originalTitle = '';
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Скрываем навбар
+  const navbar = document.querySelector('nav.navbar');
+  if (navbar) {
+    navbar.style.display = 'none';
+  }
+  
+  // Инициализируем обработчик изменения заголовка
+  initializeEditableTitle();
+  
+  // Инициализируем обработчик для кнопки старта транскрипции
+  initializeTranscriptionButton();
+});
+
+function initializeTranscriptionButton() {
+  const startBtn = document.getElementById('start-transcription-btn');
+  if (!startBtn) return;
+  
+  startBtn.addEventListener('click', function() {
+    // Меняем вид кнопки
+    startBtn.disabled = true;
+    startBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Запуск транскрипции...';
+    
+    // Получаем ID транскрипта
+    const titleInput = document.getElementById('transcript-title');
+    const transcriptId = titleInput.dataset.transcriptId;
+    
+    // Отправляем запрос на изменение статуса
+    updateTranscriptStatus('queued', transcriptId)
+      .then(data => {
+        if (data.success) {
+          // Обновляем UI: меняем статус и скрываем кнопку
+          updateStatusUI('queued');
+          startBtn.parentElement.style.display = 'none';
+        } else {
+          throw new Error(data.error || 'Не удалось запустить транскрипцию');
+        }
+      })
+      .catch(error => {
+        console.error('Ошибка:', error);
+        // Возвращаем кнопку в исходное состояние
+        startBtn.disabled = false;
+        startBtn.innerHTML = '<i class="bi bi-file-earmark-text"></i> Превратить в текст';
+        alert('Не удалось запустить транскрипцию: ' + error.message);
+      });
+  });
+}
+
+function updateStatusUI(newStatus) {
+  const statusBar = document.querySelector('.transcript-status');
+  if (!statusBar) return;
+  
+  // Удаляем все классы статусов
+  statusBar.classList.remove(
+    'status-waiting', 
+    'status-queued', 
+    'status-processing', 
+    'status-completed', 
+    'status-error'
+  );
+  
+  // Добавляем класс нового статуса
+  statusBar.classList.add(`status-${newStatus}`);
+  
+  // Обновляем текст статуса
+  let statusText = '';
+  let statusIcon = '';
+  
+  switch(newStatus) {
+    case 'waiting_for_transcription':
+      statusText = 'Не запущено';
+      statusIcon = '<i class="bi bi-pause-circle"></i>';
+      break;
+    case 'queued':
+      statusText = 'В очереди';
+      statusIcon = '<i class="bi bi-hourglass-split"></i>';
+      break;
+    case 'processing':
+      statusText = 'Обработка';
+      statusIcon = '<i class="bi bi-gear-fill"></i>';
+      break;
+    case 'completed':
+      statusText = 'Завершено';
+      statusIcon = '<i class="bi bi-check-circle"></i>';
+      break;
+    case 'error':
+      statusText = 'Ошибка';
+      statusIcon = '<i class="bi bi-exclamation-triangle"></i>';
+      break;
+    default:
+      statusText = newStatus;
+      statusIcon = '<i class="bi bi-info-circle"></i>';
+  }
+  
+  statusBar.innerHTML = `${statusIcon} ${statusText}`;
+}
+
+function updateTranscriptStatus(newStatus, transcriptId) {
+  // Получаем CSRF-токен из куки
+  const csrftoken = getCookie('csrftoken');
+  
+  // Отправляем PATCH-запрос на обновление статуса
+  return fetch(`/transcripts/${transcriptId}/update/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': csrftoken
+    },
+    body: JSON.stringify({
+      status: newStatus
+    })
+  })
+  .then(response => {
+    if (!response.ok) {
+      // Преобразуем ответ в JSON, даже если это ошибка
+      return response.json().then(data => {
+        throw new Error(data.error || `Ошибка ${response.status}: ${response.statusText}`);
+      }).catch(e => {
+        // Если ошибка не в формате JSON, используем статус и текст статуса
+        if (e instanceof SyntaxError) {
+          throw new Error(`Ошибка ${response.status}: ${response.statusText}`);
+        }
+        throw e;
+      });
+    }
+    return response.json();
+  });
+}
+
+function initializeEditableTitle() {
+  const titleInput = document.getElementById('transcript-title');
+  if (!titleInput) return;
+  
+  // Сохраняем исходное значение
+  originalTitle = titleInput.value;
+  
+  // Обработчик потери фокуса
+  titleInput.addEventListener('blur', function() {
+    const newValue = titleInput.value.trim();
+    
+    // Проверяем, изменилось ли значение
+    if (newValue !== originalTitle && newValue !== '') {
+      updateTranscriptName(newValue);
+    } else if (newValue === '') {
+      // Если поле пустое, возвращаем исходное значение
+      titleInput.value = originalTitle;
+    }
+  });
+  
+  // Обработчик нажатия Enter
+  titleInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      titleInput.blur();
+    }
+  });
+}
+
+function updateTranscriptName(newName) {
+  const titleInput = document.getElementById('transcript-title');
+  const transcriptId = titleInput.dataset.transcriptId;
+  
+  // Отправляем PATCH-запрос на обновление имени
+  fetch(`/transcripts/${transcriptId}/update/`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCookie('csrftoken')
+    },
+    body: JSON.stringify({
+      name: newName
+    })
+  })
+  .then(response => {
+    if (!response.ok) {
+      // Преобразуем ответ в JSON, даже если это ошибка
+      return response.json().then(data => {
+        throw new Error(data.error || `Ошибка ${response.status}: ${response.statusText}`);
+      }).catch(e => {
+        // Если ошибка не в формате JSON, используем статус и текст статуса
+        if (e instanceof SyntaxError) {
+          throw new Error(`Ошибка ${response.status}: ${response.statusText}`);
+        }
+        throw e;
+      });
+    }
+    return response.json();
+  })
+  .then(data => {
+    if (data.success) {
+      // Обновляем исходное значение
+      originalTitle = newName;
+      // Обновляем заголовок вкладки
+      document.title = `${newName} - Wave to Words`;
+      console.log('Название успешно обновлено:', data);
+    } else {
+      throw new Error(data.error || 'Произошла ошибка при обновлении');
+    }
+  })
+  .catch(error => {
+    console.error('Ошибка:', error);
+    // Возвращаем исходное значение в случае ошибки
+    titleInput.value = originalTitle;
+    alert('Не удалось обновить название: ' + error.message);
+  });
+}
+
+// Вспомогательная функция для получения CSRF-токена
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+} 
