@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load transcript_filters %}
 
 {% block title %}{{ transcript.name }} - Wave to Words{% endblock %}
 
@@ -105,6 +106,54 @@
       {% endif %}
     </div>
   </div>
+  
+  {% if transcript.status == "completed" and speakers %}
+  <div class="transcript-content-wrapper">
+    <div class="transcript-content">
+      <h3 class="transcript-section-header">Транскрипт по спикерам</h3>
+      <div class="speaker-transcript-container">
+        <div class="speaker-list">
+          <h4>Спикеры</h4>
+          <ul class="speakers-nav">
+            {% for speaker in speakers %}
+            <li class="speaker-item" data-speaker-id="{{ speaker.id }}">
+              <span class="speaker-name">{{ speaker.name }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        
+        <div class="transcript-segments">
+          {% for speaker in speakers %}
+          <div class="speaker-segments" id="segments-{{ speaker.id }}">
+            <h4 class="speaker-name-header">{{ speaker.name }}</h4>
+            {% for speaker_item in speaker_data %}
+              {% if speaker_item.id == speaker.id %}
+                {% if speaker_item.segments %}
+                  <div class="segment-list">
+                    {% for segment in speaker_item.segments %}
+                    <div class="segment-item">
+                      <div class="segment-time">
+                        <span class="time-label">{{ segment.start_time }} - {{ segment.end_time }}</span>
+                      </div>
+                      <div class="segment-text">
+                        <p>{{ segment.text }}</p>
+                      </div>
+                    </div>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <p class="no-segments">Нет сегментов для данного спикера</p>
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}
 

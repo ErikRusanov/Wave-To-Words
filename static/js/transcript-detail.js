@@ -13,6 +13,9 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Инициализируем обработчик для кнопки старта транскрипции
   initializeTranscriptionButton();
+  
+  // Инициализируем функционал для отображения транскрипта по спикерам
+  initializeSpeakerTranscript();
 });
 
 function initializeTranscriptionButton() {
@@ -206,6 +209,50 @@ function updateTranscriptName(newName) {
     titleInput.value = originalTitle;
     alert('Не удалось обновить название: ' + error.message);
   });
+}
+
+// Функция для инициализации функционала транскрипта по спикерам
+function initializeSpeakerTranscript() {
+  // Проверяем, есть ли на странице элементы транскрипта
+  const speakerItems = document.querySelectorAll('.speaker-item');
+  if (speakerItems.length === 0) return;
+  
+  // По умолчанию показываем сегменты первого спикера и активируем его
+  const firstSpeaker = speakerItems[0];
+  const firstSpeakerId = firstSpeaker.dataset.speakerId;
+  
+  showSpeakerSegments(firstSpeakerId);
+  firstSpeaker.classList.add('active');
+  
+  // Добавляем обработчики кликов на элементы спикеров
+  speakerItems.forEach(item => {
+    item.addEventListener('click', function() {
+      // Убираем класс active у всех спикеров
+      speakerItems.forEach(s => s.classList.remove('active'));
+      
+      // Добавляем класс active текущему спикеру
+      this.classList.add('active');
+      
+      // Показываем сегменты выбранного спикера
+      const speakerId = this.dataset.speakerId;
+      showSpeakerSegments(speakerId);
+    });
+  });
+}
+
+// Функция для отображения сегментов выбранного спикера
+function showSpeakerSegments(speakerId) {
+  // Скрываем все блоки с сегментами
+  const allSegments = document.querySelectorAll('.speaker-segments');
+  allSegments.forEach(segment => {
+    segment.style.display = 'none';
+  });
+  
+  // Показываем сегменты выбранного спикера
+  const selectedSegment = document.getElementById(`segments-${speakerId}`);
+  if (selectedSegment) {
+    selectedSegment.style.display = 'block';
+  }
 }
 
 // Вспомогательная функция для получения CSRF-токена
