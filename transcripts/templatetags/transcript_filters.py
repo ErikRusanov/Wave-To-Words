@@ -31,3 +31,33 @@ def get_item(dictionary, key):
         return None
         
     return dictionary.get(key)
+
+
+@register.filter
+def format_timestamp(timestamp):
+    """
+    Format a timestamp (like '01:23') to add hours if needed
+    or return the timestamp as is
+    """
+    if not timestamp:
+        return "00:00"
+    
+    # If already in proper format, return it
+    if timestamp.count(':') >= 1:
+        return timestamp
+        
+    # Try to convert to int and format
+    try:
+        seconds = int(float(timestamp))
+        minutes = seconds // 60
+        remaining_seconds = seconds % 60
+        
+        if minutes >= 60:
+            hours = minutes // 60
+            minutes = minutes % 60
+            return f"{hours:02d}:{minutes:02d}:{remaining_seconds:02d}"
+        else:
+            return f"{minutes:02d}:{remaining_seconds:02d}"
+    except (ValueError, TypeError):
+        # If conversion fails, return as is
+        return timestamp

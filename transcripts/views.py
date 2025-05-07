@@ -573,6 +573,9 @@ def transcript_detail(request, transcript_id):
             # Изменяем структуру данных для более простого доступа в шаблоне
             speaker_data = []
             
+            # Создаем плоский список всех сегментов для нового интерфейса
+            all_segments = []
+            
             # Для каждого спикера получаем его сегменты и сортируем их по времени начала
             for speaker in speakers:
                 segments = speaker.segments.all().order_by('start_seconds')
@@ -590,14 +593,18 @@ def transcript_detail(request, transcript_id):
                     end_seconds = int(segment.end_seconds % 60)
                     end_time = f"{end_minutes:02d}:{end_seconds:02d}"
                     
-                    formatted_segments.append({
+                    segment_data = {
                         'id': segment.id,
                         'start_time': start_time,
                         'end_time': end_time,
                         'text': segment.text,
                         'start_seconds': segment.start_seconds,
-                        'end_seconds': segment.end_seconds
-                    })
+                        'end_seconds': segment.end_seconds,
+                        'speaker': speaker
+                    }
+                    
+                    formatted_segments.append(segment_data)
+                    all_segments.append(segment_data)
                 
                 speaker_data.append({
                     'id': speaker.id,
@@ -605,9 +612,13 @@ def transcript_detail(request, transcript_id):
                     'segments': formatted_segments
                 })
             
+            # Сортируем все сегменты по времени начала
+            all_segments.sort(key=lambda x: x['start_seconds'])
+            
             # Добавляем информацию о спикерах и сегментах в контекст
             context['speakers'] = speakers
             context['speaker_data'] = speaker_data
+            context['segments'] = all_segments
 
         return render(request, "transcript_detail.html", context)
     except Transcript.DoesNotExist:

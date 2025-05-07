@@ -8,32 +8,46 @@
 {% endblock %}
 
 {% block content %}
-<div class="transcript-container">
-  <div class="transcript-header">
-    <input type="text" 
-           class="editable-title" 
-           value="{{ transcript.name }}" 
-           id="transcript-title" 
-           data-transcript-id="{{ transcript.id }}"
-           aria-label="Название транскрипта">
-    <div class="actions-container">
-      <a target="_blank" href="{{ download_url }}" class="btn btn-primary download-btn">
-        <i class="bi bi-download"></i> Скачать файл
-      </a>
-      {% if transcript.status == "waiting_for_transcription" or transcript.status == "completed" or transcript.status == "error" %}
-      <form method="post" action="{% url 'delete_transcript' transcript.id %}" class="delete-form" onsubmit="return confirm('Вы уверены, что хотите удалить этот транскрипт?');">
-        {% csrf_token %}
-        <button type="submit" class="delete-button" aria-label="Удалить транскрипт">
-          <i class="bi bi-trash"></i>
-        </button>
-      </form>
-      {% endif %}
+<div class="transcript-page-container">
+  <!-- Fixed header with file information -->
+  <div class="fixed-header">
+    <div class="file-title-section">
+      <input type="text" 
+             class="editable-title" 
+             value="{{ transcript.name }}" 
+             id="transcript-title" 
+             data-transcript-id="{{ transcript.id }}"
+             aria-label="Название транскрипта">
     </div>
-  </div>
-
-  <div class="transcript-info-wrapper">
-    <div class="transcript-info">
-      <div class="file-status-bar">
+    
+    <div class="file-metadata">
+      <div class="metadata-row">
+        <div class="metadata-item">
+          <div class="metadata-icon"><i class="bi bi-calendar-date"></i></div>
+          <div class="metadata-content">
+            <span class="metadata-label">Дата загрузки</span>
+            <span class="metadata-value">{{ transcript.created_at|date:"d.m.Y" }}</span>
+          </div>
+        </div>
+        
+        <div class="metadata-item">
+          <div class="metadata-icon"><i class="bi bi-file-earmark"></i></div>
+          <div class="metadata-content">
+            <span class="metadata-label">Размер файла</span>
+            <span class="metadata-value">{{ file_size|default:"Неизвестно" }}</span>
+          </div>
+        </div>
+        
+        <div class="metadata-item">
+          <div class="metadata-icon"><i class="bi bi-clock"></i></div>
+          <div class="metadata-content">
+            <span class="metadata-label">Длительность</span>
+            <span class="metadata-value">{{ audio_duration|default:"Неизвестно" }}</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="status-actions-row">
         <div class="transcript-status 
           {% if transcript.status == 'waiting_for_transcription' %}status-waiting{% endif %}
           {% if transcript.status == 'queued' %}status-queued{% endif %}
@@ -54,103 +68,68 @@
             <i class="bi bi-info-circle"></i> {{ transcript.status }}
           {% endif %}
         </div>
-      </div>
-      
-      <div class="transcript-metadata">
-        <div class="metadata-item">
-          <span class="metadata-label">Дата загрузки</span>
-          <span class="metadata-value">{{ transcript.created_at|date:"d.m.Y" }}</span>
-        </div>
         
-        <div class="metadata-item">
-          <span class="metadata-label">Размер файла</span>
-          <span class="metadata-value">{{ file_size|default:"Неизвестно" }}</span>
-        </div>
-        
-        <div class="metadata-item">
-          {% with filename=transcript.name %}
-            {% if ".mp3" in filename|lower %}
-              <span class="metadata-label">Формат аудио</span>
-              <span class="metadata-value">MP3</span>
-            {% elif ".mp4" in filename|lower %}
-              <span class="metadata-label">Формат видео</span>
-              <span class="metadata-value">MP4</span>
-            {% elif ".wav" in filename|lower %}
-              <span class="metadata-label">Формат аудио</span>
-              <span class="metadata-value">WAV</span>
-            {% elif ".avi" in filename|lower %}
-              <span class="metadata-label">Формат видео</span>
-              <span class="metadata-value">AVI</span>
-            {% elif ".mov" in filename|lower %}
-              <span class="metadata-label">Формат видео</span>
-              <span class="metadata-value">MOV</span>
-            {% else %}
-              <span class="metadata-label">Формат файла</span>
-              <span class="metadata-value">{{ filename|slice:"-3:" }}</span>
-            {% endif %}
-          {% endwith %}
-        </div>
-        
-        <div class="metadata-item">
-          <span class="metadata-label">Длительность</span>
-          <span class="metadata-value">{{ audio_duration|default:"Неизвестно" }}</span>
+        <div class="actions-container">
+          <a target="_blank" href="{{ download_url }}" class="btn btn-primary download-btn">
+            <i class="bi bi-download"></i> Скачать файл
+          </a>
+          {% if transcript.status == "waiting_for_transcription" or transcript.status == "completed" or transcript.status == "error" %}
+          <form method="post" action="{% url 'delete_transcript' transcript.id %}" class="delete-form" onsubmit="return confirm('Вы уверены, что хотите удалить этот транскрипт?');">
+            {% csrf_token %}
+            <button type="submit" class="delete-button" aria-label="Удалить транскрипт">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
+          {% endif %}
+          
+          {% if transcript.status == "waiting_for_transcription" %}
+          <button type="button" class="btn btn-success convert-btn" id="start-transcription-btn">
+            <i class="bi bi-file-earmark-text"></i> Превратить в текст
+          </button>
+          {% endif %}
         </div>
       </div>
-      
-      {% if transcript.status == "waiting_for_transcription" %}
-      <div class="convert-action">
-        <button type="button" class="btn btn-success convert-btn" id="start-transcription-btn">
-          <i class="bi bi-file-earmark-text"></i> Превратить в текст
-        </button>
-      </div>
-      {% endif %}
     </div>
   </div>
-  
+
   {% if transcript.status == "completed" and speakers %}
-  <div class="transcript-content-wrapper">
+  <div class="main-content">
+    <!-- Transcript content section (left side) -->
     <div class="transcript-content">
-      <h3 class="transcript-section-header">Транскрипт по спикерам</h3>
-      <div class="speaker-transcript-container">
-        <div class="speaker-list">
-          <h4>Спикеры</h4>
-          <ul class="speakers-nav">
-            {% for speaker in speakers %}
-            <li class="speaker-item" data-speaker-id="{{ speaker.id }}">
-              <span class="speaker-name">{{ speaker.name }}</span>
-            </li>
-            {% endfor %}
-          </ul>
-        </div>
-        
-        <div class="transcript-segments">
-          {% for speaker in speakers %}
-          <div class="speaker-segments" id="segments-{{ speaker.id }}">
-            <h4 class="speaker-name-header">{{ speaker.name }}</h4>
-            {% for speaker_item in speaker_data %}
-              {% if speaker_item.id == speaker.id %}
-                {% if speaker_item.segments %}
-                  <div class="segment-list">
-                    {% for segment in speaker_item.segments %}
-                    <div class="segment-item">
-                      <div class="segment-time">
-                        <span class="time-label">{{ segment.start_time }} - {{ segment.end_time }}</span>
-                      </div>
-                      <div class="segment-text">
-                        <p>{{ segment.text }}</p>
-                      </div>
-                    </div>
-                    {% endfor %}
-                  </div>
-                {% else %}
-                  <p class="no-segments">Нет сегментов для данного спикера</p>
-                {% endif %}
-              {% endif %}
-            {% endfor %}
+      <div class="transcript-segments-container">
+        {% for segment in segments %}
+          <div class="transcript-segment" data-speaker-id="{{ segment.speaker.id }}">
+            <div class="segment-speaker">
+              <div class="segment-speaker-name">{{ segment.speaker.name }}</div>
+              <div class="segment-time">{{ segment.start_time|format_timestamp }} - {{ segment.end_time|format_timestamp }}</div>
+            </div>
+            <div class="segment-text">
+              <p>{{ segment.text }}</p>
+            </div>
           </div>
-          {% endfor %}
-        </div>
+        {% endfor %}
       </div>
+    </div>
+    
+    <!-- Fixed speakers list (right side) -->
+    <div class="speakers-sidebar">
+      <div class="speakers-header">
+        <div>Спикеры ({{ speakers|length }})</div>
+        <div class="toggle-all-speakers" id="toggle-speakers">Сбросить</div>
+      </div>
+      <div class="speakers-list">
+        {% for speaker in speakers %}
+          <div class="speaker-item" data-speaker-id="{{ speaker.id }}">
+            <div class="speaker-avatar">{{ speaker.name|first }}</div>
+            <div class="speaker-name">{{ speaker.name }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    
+    <!-- Scroll to top button -->
+    <div class="scroll-to-top" id="scrollToTop">
+      <i class="bi bi-arrow-up"></i>
     </div>
   </div>
   {% endif %}
@@ -159,4 +138,30 @@
 
 {% block extra_js %}
 <script src="/static/js/transcript-detail.js"></script>
+<script>
+  // Initialize scroll to top button
+  document.addEventListener('DOMContentLoaded', function() {
+    const scrollToTopBtn = document.getElementById('scrollToTop');
+    const transcriptContent = document.querySelector('.transcript-content');
+    
+    if (scrollToTopBtn && transcriptContent) {
+      // Show button when scrolling down
+      transcriptContent.addEventListener('scroll', function() {
+        if (transcriptContent.scrollTop > 300) {
+          scrollToTopBtn.classList.add('visible');
+        } else {
+          scrollToTopBtn.classList.remove('visible');
+        }
+      });
+      
+      // Scroll to top when clicked
+      scrollToTopBtn.addEventListener('click', function() {
+        transcriptContent.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
+      });
+    }
+  });
+</script>
 {% endblock %} 

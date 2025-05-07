@@ -14,8 +14,8 @@ document.addEventListener('DOMContentLoaded', function() {
   // Инициализируем обработчик для кнопки старта транскрипции
   initializeTranscriptionButton();
   
-  // Инициализируем функционал для отображения транскрипта по спикерам
-  initializeSpeakerTranscript();
+  // Инициализируем функционал для отображения спикеров
+  initializeSpeakerInteraction();
 });
 
 function initializeTranscriptionButton() {
@@ -211,51 +211,173 @@ function updateTranscriptName(newName) {
   });
 }
 
-// Функция для инициализации функционала транскрипта по спикерам
-function initializeSpeakerTranscript() {
-  // Проверяем, есть ли на странице элементы транскрипта
+// Функция для инициализации взаимодействия со спикерами
+function initializeSpeakerInteraction() {
+  // Проверяем, есть ли на странице элементы спикеров
   const speakerItems = document.querySelectorAll('.speaker-item');
   if (speakerItems.length === 0) return;
-  
-  // По умолчанию показываем сегменты первого спикера и активируем его
-  const firstSpeaker = speakerItems[0];
-  const firstSpeakerId = firstSpeaker.dataset.speakerId;
-  
-  showSpeakerSegments(firstSpeakerId);
-  firstSpeaker.classList.add('active');
   
   // Добавляем обработчики кликов на элементы спикеров
   speakerItems.forEach(item => {
     item.addEventListener('click', function() {
+      const speakerId = this.dataset.speakerId;
+      const isActive = this.classList.contains('active');
+      
+      // Если спикер уже активен, то снимаем выделение
+      if (isActive) {
+        clearSpeakerHighlighting();
+        return;
+      }
+      
       // Убираем класс active у всех спикеров
       speakerItems.forEach(s => s.classList.remove('active'));
       
       // Добавляем класс active текущему спикеру
       this.classList.add('active');
       
-      // Показываем сегменты выбранного спикера
-      const speakerId = this.dataset.speakerId;
-      showSpeakerSegments(speakerId);
+      // Получаем имя спикера
+      const speakerName = this.querySelector('.speaker-name').textContent;
+      
+      // Подсвечиваем сегменты выбранного спикера
+      highlightSpeakerSegments(speakerName, speakerId);
+    });
+  });
+  
+  // Добавляем обработчик для кнопки сброса выделения
+  const toggleButton = document.getElementById('toggle-speakers');
+  if (toggleButton) {
+    toggleButton.addEventListener('click', clearSpeakerHighlighting);
+  }
+  
+  // Добавляем слушатель прокрутки для фиксированных элементов
+  window.addEventListener('scroll', handleScroll);
+  
+  // Инициализируем обработчик для кнопки прокрутки наверх
+  initializeScrollToTop();
+}
+
+// Функция для очистки выделения спикеров
+function clearSpeakerHighlighting() {
+  // Снимаем выделение со всех спикеров
+  const speakerItems = document.querySelectorAll('.speaker-item');
+  speakerItems.forEach(item => {
+    item.classList.remove('active');
+  });
+  
+  // Снимаем выделение со всех сегментов
+  const segments = document.querySelectorAll('.transcript-segment');
+  segments.forEach(segment => {
+    segment.classList.remove('segment-highlighted');
+  });
+  
+  // Сбрасываем флаг прокрутки
+  window.hasScrolled = false;
+}
+
+// Функция для подсветки сегментов выбранного спикера
+function highlightSpeakerSegments(speakerName, speakerId) {
+  // Находим все сегменты транскрипта
+  const segments = document.querySelectorAll('.transcript-segment');
+  
+  // Сначала снимаем выделение со всех сегментов
+  segments.forEach(segment => {
+    segment.classList.remove('segment-highlighted');
+  });
+  
+  // Затем подсвечиваем только сегменты выбранного спикера
+  let foundSegments = false;
+  let firstSegment = null;
+  
+  segments.forEach(segment => {
+    if (segment.dataset.speakerId === speakerId) {
+      segment.classList.add('segment-highlighted');
+      
+      if (!foundSegments) {
+        firstSegment = segment;
+        foundSegments = true;
+      }
+    }
+  });
+  
+  // Прокручиваем до первого сегмента этого спикера (только если нашли сегменты)
+  if (foundSegments && firstSegment && !window.hasScrolled) {
+    firstSegment.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.hasScrolled = true;
+    
+    // Сбрасываем флаг прокрутки через небольшую задержку
+    setTimeout(() => {
+      window.hasScrolled = false;
+    }, 100);
+  }
+}
+
+// Функция для обработки прокрутки и фиксированных элементов
+function handleScroll() {
+  // Получаем высоту шапки
+  const header = document.querySelector('.fixed-header');
+  const headerHeight = header ? header.offsetHeight : 0;
+  
+  // Получаем контент и боковую панель спикеров
+  const content = document.querySelector('.transcript-content');
+  const sidebar = document.querySelector('.speakers-sidebar');
+  
+  if (!sidebar || !content) return;
+  
+  // Если доступна IntersectionObserver API, используем её для фиксации сайдбара
+  if ('IntersectionObserver' in window && !window.sidebarObserver) {
+    const sidebarObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) {
+            // Если сайдбар не виден, фиксируем его
+            sidebar.style.position = 'fixed';
+            sidebar.style.top = '0';
+            sidebar.style.right = '0';
+            sidebar.style.height = '100vh';
+          } else {
+            // Иначе возвращаем обычное позиционирование
+            sidebar.style.position = 'sticky';
+            sidebar.style.top = '0';
+            sidebar.style.height = '100%';
+          }
+        });
+      },
+      { 
+        threshold: 0,
+        rootMargin: `-${headerHeight}px 0px 0px 0px`
+      }
+    );
+    
+    sidebarObserver.observe(sidebar);
+    window.sidebarObserver = sidebarObserver;
+  }
+}
+
+// Функция для инициализации кнопки прокрутки наверх
+function initializeScrollToTop() {
+  const scrollToTopBtn = document.getElementById('scrollToTop');
+  const transcriptContent = document.querySelector('.transcript-content');
+  
+  if (!scrollToTopBtn || !transcriptContent) return;
+  
+  // Показываем кнопку при прокрутке вниз
+  transcriptContent.addEventListener('scroll', function() {
+    if (transcriptContent.scrollTop > 300) {
+      scrollToTopBtn.classList.add('visible');
+    } else {
+      scrollToTopBtn.classList.remove('visible');
+    }
+  });
+  
+  // Прокручиваем наверх при клике
+  scrollToTopBtn.addEventListener('click', function() {
+    transcriptContent.scrollTo({
+      top: 0,
+      behavior: 'smooth'
     });
   });
 }
 
-// Функция для отображения сегментов выбранного спикера
-function showSpeakerSegments(speakerId) {
-  // Скрываем все блоки с сегментами
-  const allSegments = document.querySelectorAll('.speaker-segments');
-  allSegments.forEach(segment => {
-    segment.style.display = 'none';
-  });
-  
-  // Показываем сегменты выбранного спикера
-  const selectedSegment = document.getElementById(`segments-${speakerId}`);
-  if (selectedSegment) {
-    selectedSegment.style.display = 'block';
-  }
-}
-
-// Вспомогательная функция для получения CSRF-токена
 function getCookie(name) {
   let cookieValue = null;
   if (document.cookie && document.cookie !== '') {
