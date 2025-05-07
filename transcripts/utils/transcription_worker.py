@@ -118,6 +118,7 @@ class TranscriptionWorker:
                 logger.error(f"Не удалось получить URL файла из S3: {s3_key}")
                 transcript.status = "error"
                 transcript.error_message = "Не удалось получить URL файла из S3"
+                transcript.processing_completed_at = timezone.now()
                 transcript.save()
                 return False
 
@@ -192,9 +193,8 @@ class TranscriptionWorker:
 
                 else:
                     transcript.status = "error"
-                    transcript.error_message = (
-                        "Ошибка при транскрибации через AssemblyAI"
-                    )
+                    transcript.error_message = "Ошибка при транскрибации через AssemblyAI"
+                    transcript.processing_completed_at = timezone.now()
                     transcript.save()
                     return False
 
@@ -202,6 +202,7 @@ class TranscriptionWorker:
                 logger.error(f"Ошибка при отправке в AssemblyAI: {str(e)}")
                 transcript.status = "error"
                 transcript.error_message = f"Ошибка при отправке в AssemblyAI: {str(e)}"
+                transcript.processing_completed_at = timezone.now()
                 transcript.save()
                 return False
 
@@ -214,6 +215,7 @@ class TranscriptionWorker:
             )
             transcript.status = "error"
             transcript.error_message = f"Непредвиденная ошибка: {str(e)}"
+            transcript.processing_completed_at = timezone.now()
             transcript.save()
             return False
 
