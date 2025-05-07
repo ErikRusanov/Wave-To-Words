@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import tempfile
+from pathlib import Path
 
 # Настройка логирования
 logger = logging.getLogger(__name__)
@@ -130,3 +131,76 @@ def get_audio_duration(file):
             logger.debug(f"Временный файл удален")
         except Exception as e:
             logger.warning(f"Не удалось удалить временный файл: {str(e)}")
+
+
+def extract_audio_from_file(
+    input_file_path, output_file_path=None, format="mp3", bitrate="128k"
+):
+    """
+    Извлекает аудио из видеофайла или конвертирует аудиофайл в оптимальный формат.
+
+    Args:
+        input_file_path (str): Путь к исходному файлу (видео или аудио)
+        output_file_path (str, optional): Путь для сохранения результата. Если None,
+                                         генерируется автоматически.
+        format (str, optional): Формат выходного аудио (mp3, wav, etc). По умолчанию mp3.
+        bitrate (str, optional): Битрейт для аудио. По умолчанию 128k.
+
+    Returns:
+        str: Путь к извлеченному/преобразованному аудиофайлу
+
+    Raises:
+        Exception: Если произошла ошибка при конвертации
+    """
+    logger.debug(f"Начало извлечения/преобразования аудио из файла: {input_file_path}")
+
+    # Если output_file_path не указан, создаем его на основе input_file_path
+    if output_file_path is None:
+        input_path = Path(input_file_path)
+        output_dir = input_path.parent
+        output_file_path = output_dir / f"{input_path.stem}.{format}"
+
+    # Создаем директорию для выходного файла, если она не существует
+    os.makedirs(os.path.dirname(os.path.abspath(output_file_path)), exist_ok=True)
+
+    try:
+        # Формируем команду ffmpeg для извлечения/конвертации аудио
+        cmd = [
+            "ffmpeg",
+            "-i",
+            input_file_path,  # Входной файл
+            "-vn",  # Исключаем видеопоток
+            "-acodec",
+            format,  # Кодек аудио
+            "-ab",
+            bitrate,  # Битрейт аудио
+            "-ar",
+            "44100",  # Частота дискретизации
+            "-y",  # Перезаписывать существующий файл
+            str(output_file_path),  # Выходной файл
+        ]
+
+        if format == "mp3":
+            # Для mp3 используем libmp3lame как кодек
+            cmd[5] = "libmp3lame"
+
+        logger.debug(f"Запуск команды ffmpeg: {' '.join(cmd)}")
+
+        # Запускаем процесс
+        process = subprocess.run(
+            cmd, stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True, check=False
+        )
+
+        # Проверяем результат
+        if process.returncode != 0:
+            logger.error(f"Ошибка при конвертации: {process.stderr}")
+            raise Exception(f"Не удалось конвертировать аудио: {process.stderr}")
+
+        logger.info(f"Аудио успешно извлечено/преобразовано: {output_file_path}")
+        return str(output_file_path)
+
+    except Exception as e:
+        logger.error(
+            f"Ошибка при извлечении/преобразовании аудио: {str(e)}", exc_info=True
+        )
+        raise

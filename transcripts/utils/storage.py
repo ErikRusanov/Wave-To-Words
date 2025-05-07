@@ -326,3 +326,65 @@ def delete_multiple_files_from_s3(s3_keys):
         )
         logger.error(error_msg, exc_info=True)
         return False, [{"Key": key, "Message": error_msg} for key in s3_keys]
+
+
+def download_file_from_s3(s3_key, local_file_path):
+    """
+    Скачивает файл из S3 хранилища
+
+    Args:
+        s3_key: Ключ файла в S3 хранилище
+        local_file_path: Путь для сохранения файла локально
+
+    Returns:
+        bool: Успешность скачивания
+
+    Raises:
+        ClientError: Ошибка при скачивании из S3
+    """
+    logger.debug(
+        f"Начало скачивания файла из S3 с ключом: {s3_key} в {local_file_path}"
+    )
+
+    try:
+        # Создаем директорию для сохранения файла, если она не существует
+        os.makedirs(os.path.dirname(os.path.abspath(local_file_path)), exist_ok=True)
+
+        # Настраиваем соединение с S3
+        logger.debug(
+            f"Настройка клиента S3: endpoint={settings.AWS_S3_ENDPOINT_URL}, region={settings.AWS_S3_REGION_NAME}"
+        )
+        s3_client = boto3.client(
+            "s3",
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+            endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+            region_name=settings.AWS_S3_REGION_NAME,
+            use_ssl=settings.AWS_S3_USE_SSL,
+        )
+        logger.debug("Клиент S3 настроен успешно")
+
+        # Скачиваем файл из S3
+        logger.debug(
+            f"Скачивание файла из S3 с ключом: {s3_key}, бакет: {settings.AWS_STORAGE_BUCKET_NAME}"
+        )
+        s3_client.download_file(
+            settings.AWS_STORAGE_BUCKET_NAME,
+            s3_key,
+            local_file_path,
+        )
+        logger.info(f"Файл с ключом '{s3_key}' успешно скачан из S3: {local_file_path}")
+        return True
+
+    except NoCredentialsError:
+        error_msg = "Неверные или отсутствующие учетные данные S3"
+        logger.error(error_msg)
+        return False
+    except ClientError as e:
+        error_msg = f"Ошибка S3 при скачивании файла: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return False
+    except Exception as e:
+        error_msg = f"Непредвиденная ошибка при скачивании файла из S3: {str(e)}"
+        logger.error(error_msg, exc_info=True)
+        return False
