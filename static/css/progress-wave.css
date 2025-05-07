@@ -13,20 +13,17 @@
 
 .progress-wave .idle {
   fill: #D5DBE5;
-  transition: fill 0.2s ease-in-out;
 }
 
 .progress-wave .running {
   fill: var(--color-info);
-  transition: fill 0.2s ease-in-out;
 }
 
 .progress-wave .finished {
   fill: var(--color-success);
-  transition: fill 0.2s ease-in-out;
 }
 
-/* Анимация волны */
+/* Анимация волны - оставляем, так как это часть функциональности */
 .progress-wave .wave-animation {
   animation: wave 2s infinite ease-in-out;
 }

@@ -13,7 +13,6 @@
   padding: 8px;
   border-radius: 50%;
   background: transparent;
-  transition: all 0.2s ease-in-out;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -176,18 +175,15 @@
 [data-theme="dark"] .btn-primary:hover {
   background-color: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(255, 140, 0, 0.3);
 }
 
 [data-theme="dark"] .btn-primary:focus {
-  box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.3);
+  outline: none;
 }
 
 [data-theme="dark"] .btn-primary:active {
   background-color: #D47800;
   border-color: #D47800;
-  transform: translateY(0);
 }
 
 [data-theme="dark"] .progress-bar {

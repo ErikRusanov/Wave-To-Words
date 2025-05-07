@@ -3,79 +3,18 @@
 {% block title %}{{ transcript.name }} - Wave to Words{% endblock %}
 
 {% block extra_head %}
-<style>
-  .transcript-container {
-    max-width: 800px;
-    margin: 2rem auto;
-    padding: 2rem;
-    background-color: var(--color-surface0);
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-  }
-  
-  .transcript-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.5rem;
-  }
-  
-  .transcript-title {
-    font-size: 1.75rem;
-    font-weight: 600;
-    margin: 0;
-    color: var(--color-text-high);
-  }
-  
-  .transcript-info {
-    margin-bottom: 1.5rem;
-  }
-  
-  .transcript-status {
-    display: inline-block;
-    padding: 0.5rem 1rem;
-    border-radius: 50px;
-    font-weight: 500;
-    margin-bottom: 1rem;
-    background-color: var(--color-info-light);
-    color: var(--color-info-dark);
-  }
-  
-  .delete-button {
-    color: var(--color-error);
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 1.25rem;
-    padding: 0.5rem;
-    border-radius: 4px;
-  }
-  
-  .delete-button:hover {
-    background-color: var(--color-danger-light);
-  }
-
-  .download-btn {
-    background-color: var(--color-primary);
-    border-color: var(--color-primary);
-  }
-
-  .download-btn:hover {
-    background-color: var(--color-primary-hover);
-    border-color: var(--color-primary-hover);
-  }
-</style>
+<link rel="stylesheet" href="/static/css/transcript-detail.css">
 {% endblock %}
 
 {% block content %}
 <div class="transcript-container">
   <div class="transcript-header">
     <h1 class="transcript-title">{{ transcript.name }}</h1>
-    <div>
+    <div class="actions-container">
       <a href="{{ download_url }}" class="btn btn-primary download-btn">
         <i class="bi bi-download"></i> Скачать файл
       </a>
-      <form method="post" action="{% url 'delete_transcript' transcript.id %}" style="display: inline;" onsubmit="return confirm('Вы уверены, что хотите удалить этот транскрипт?');">
+      <form method="post" action="{% url 'delete_transcript' transcript.id %}" class="delete-form" onsubmit="return confirm('Вы уверены, что хотите удалить этот транскрипт?');">
         {% csrf_token %}
         <button type="submit" class="delete-button" aria-label="Удалить транскрипт">
           <i class="bi bi-trash"></i>
@@ -86,7 +25,24 @@
 
   <div class="transcript-info">
     <div class="transcript-status">
-      Не запущено
+      <i class="bi bi-info-circle"></i> Не запущено
+    </div>
+    
+    <div class="transcript-metadata">
+      <div class="metadata-item">
+        <span class="metadata-label">Загружено</span>
+        <span class="metadata-value">{{ transcript.created_at|date:"d.m.Y" }}</span>
+      </div>
+      
+      <div class="metadata-item">
+        <span class="metadata-label">Размер файла</span>
+        <span class="metadata-value">{{ file_size|default:"Неизвестно" }}</span>
+      </div>
+      
+      <div class="metadata-item">
+        <span class="metadata-label">Формат</span>
+        <span class="metadata-value">{{ transcript.name|filesizeformat }}</span>
+      </div>
     </div>
   </div>
 </div>
@@ -94,7 +50,6 @@
 
 {% block extra_js %}
 <script>
-  // Hide the navbar for this page
   document.addEventListener('DOMContentLoaded', function() {
     const navbar = document.querySelector('nav.navbar');
     if (navbar) {

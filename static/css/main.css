@@ -84,7 +84,6 @@ h3 {
 
 .nav-link {
   color: var(--text-low);
-  transition: color 0.15s ease-in-out;
 }
 
 .nav-link:hover {
@@ -95,7 +94,6 @@ h3 {
 .btn {
   border-radius: var(--radius-md);
   padding: var(--spacing-3) var(--spacing-4);
-  transition: all 0.2s ease-in-out;
   font-weight: 500;
 }
 
@@ -107,8 +105,6 @@ h3 {
 .btn-primary:hover {
   background-color: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
-  transform: translateY(-2px);
-  box-shadow: var(--elevation-4);
 }
 
 .btn-primary:disabled,
@@ -116,8 +112,6 @@ h3 {
   background-color: rgba(var(--color-primary-rgb), 0.65);
   border-color: rgba(var(--color-primary-rgb), 0.65);
   cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
   opacity: 0.8;
 }
 
