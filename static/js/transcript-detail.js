@@ -19,19 +19,6 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Инициализируем переключатели для мобильной версии
   initializeMobileToggles();
-  
-  // Проверяем статус транскрипта, чтобы скрыть кнопку удаления, если нужно
-  const statusIndicator = document.querySelector('.status-indicator');
-  const deleteForm = document.querySelector('.delete-form');
-  
-  if (statusIndicator && deleteForm) {
-    // Проверяем наличие классов, указывающих на статус
-    if (statusIndicator.classList.contains('status-queued') || 
-        statusIndicator.classList.contains('status-processing')) {
-      // Скрываем кнопку удаления
-      deleteForm.style.display = 'none';
-    }
-  }
 });
 
 function initializeTranscriptionButton() {
@@ -54,12 +41,6 @@ function initializeTranscriptionButton() {
           // Обновляем UI: меняем статус и скрываем только кнопку "Превратить в текст", а не весь контейнер
           updateStatusUI('queued');
           startBtn.style.display = 'none';
-          
-          // Скрываем кнопку удаления, если она существует
-          const deleteForm = document.querySelector('.delete-form');
-          if (deleteForm) {
-            deleteForm.style.display = 'none';
-          }
         } else {
           throw new Error(data.error || 'Не удалось запустить транскрипцию');
         }
@@ -125,14 +106,6 @@ function updateStatusUI(newStatus) {
   }
   
   statusBar.innerHTML = `${statusIcon} ${statusText}`;
-  
-  // Также скрываем кнопку удаления, если статус queued или processing
-  if (newStatus === 'queued' || newStatus === 'processing') {
-    const deleteForm = document.querySelector('.delete-form');
-    if (deleteForm) {
-      deleteForm.style.display = 'none';
-    }
-  }
 }
 
 function updateTranscriptStatus(newStatus, transcriptId) {
