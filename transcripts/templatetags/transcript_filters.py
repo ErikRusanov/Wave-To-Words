@@ -29,7 +29,7 @@ def get_item(dictionary, key):
     """
     if dictionary is None:
         return None
-        
+
     return dictionary.get(key)
 
 
@@ -41,17 +41,17 @@ def format_timestamp(timestamp):
     """
     if not timestamp:
         return "00:00"
-    
+
     # If already in proper format, return it
-    if timestamp.count(':') >= 1:
+    if timestamp.count(":") >= 1:
         return timestamp
-        
+
     # Try to convert to int and format
     try:
         seconds = int(float(timestamp))
         minutes = seconds // 60
         remaining_seconds = seconds % 60
-        
+
         if minutes >= 60:
             hours = minutes // 60
             minutes = minutes % 60

@@ -11,26 +11,34 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            '--json-file',
+            "--json-file",
             type=str,
-            help='Путь к локальному JSON файлу для обработки без запроса к API',
+            help="Путь к локальному JSON файлу для обработки без запроса к API",
         )
 
     def handle(self, *args, **options):
         # Проверяем, указан ли путь к локальному JSON файлу
-        json_file = options.get('json_file')
-        
+        json_file = options.get("json_file")
+
         if json_file:
-            self.stdout.write(self.style.SUCCESS(f"Обработка локального JSON файла: {json_file}"))
-            
+            self.stdout.write(
+                self.style.SUCCESS(f"Обработка локального JSON файла: {json_file}")
+            )
+
             # Создаем воркер и обрабатываем локальный файл
             worker = TranscriptionWorker()
             success = worker.process_local_json(json_file)
-            
+
             if success:
-                self.stdout.write(self.style.SUCCESS(f"Локальный файл {json_file} успешно обработан"))
+                self.stdout.write(
+                    self.style.SUCCESS(f"Локальный файл {json_file} успешно обработан")
+                )
             else:
-                self.stdout.write(self.style.ERROR(f"Ошибка при обработке локального файла {json_file}"))
+                self.stdout.write(
+                    self.style.ERROR(
+                        f"Ошибка при обработке локального файла {json_file}"
+                    )
+                )
         else:
             self.stdout.write(self.style.SUCCESS("Запуск обработчика транскриптов..."))
 
@@ -49,8 +57,12 @@ class Command(BaseCommand):
                 results_dir = os.path.join(settings.BASE_DIR, "transcription_results")
                 if os.path.exists(results_dir):
                     # Получаем список файлов в директории
-                    json_files = [f for f in os.listdir(results_dir) if f.endswith(".json")]
-                    txt_files = [f for f in os.listdir(results_dir) if f.endswith(".txt")]
+                    json_files = [
+                        f for f in os.listdir(results_dir) if f.endswith(".json")
+                    ]
+                    txt_files = [
+                        f for f in os.listdir(results_dir) if f.endswith(".txt")
+                    ]
 
                     self.stdout.write(
                         self.style.SUCCESS(

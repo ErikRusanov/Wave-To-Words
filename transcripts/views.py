@@ -564,22 +564,22 @@ def transcript_detail(request, transcript_id):
             "file_size": file_size,
             "audio_duration": audio_duration,
         }
-        
+
         # Если статус транскрипта "Завершено", добавляем информацию о спикерах и транскрипте
         if transcript.status == "completed":
             # Получаем всех спикеров для данного транскрипта
             speakers = transcript.speakers.all()
-            
+
             # Изменяем структуру данных для более простого доступа в шаблоне
             speaker_data = []
-            
+
             # Создаем плоский список всех сегментов для нового интерфейса
             all_segments = []
-            
+
             # Для каждого спикера получаем его сегменты и сортируем их по времени начала
             for speaker in speakers:
-                segments = speaker.segments.all().order_by('start_seconds')
-                
+                segments = speaker.segments.all().order_by("start_seconds")
+
                 # Форматируем время начала и окончания для каждого сегмента
                 formatted_segments = []
                 for segment in segments:
@@ -587,38 +587,40 @@ def transcript_detail(request, transcript_id):
                     start_minutes = int(segment.start_seconds // 60)
                     start_seconds = int(segment.start_seconds % 60)
                     start_time = f"{start_minutes:02d}:{start_seconds:02d}"
-                    
+
                     # Форматируем время окончания
                     end_minutes = int(segment.end_seconds // 60)
                     end_seconds = int(segment.end_seconds % 60)
                     end_time = f"{end_minutes:02d}:{end_seconds:02d}"
-                    
+
                     segment_data = {
-                        'id': segment.id,
-                        'start_time': start_time,
-                        'end_time': end_time,
-                        'text': segment.text,
-                        'start_seconds': segment.start_seconds,
-                        'end_seconds': segment.end_seconds,
-                        'speaker': speaker
+                        "id": segment.id,
+                        "start_time": start_time,
+                        "end_time": end_time,
+                        "text": segment.text,
+                        "start_seconds": segment.start_seconds,
+                        "end_seconds": segment.end_seconds,
+                        "speaker": speaker,
                     }
-                    
+
                     formatted_segments.append(segment_data)
                     all_segments.append(segment_data)
-                
-                speaker_data.append({
-                    'id': speaker.id,
-                    'name': speaker.name,
-                    'segments': formatted_segments
-                })
-            
+
+                speaker_data.append(
+                    {
+                        "id": speaker.id,
+                        "name": speaker.name,
+                        "segments": formatted_segments,
+                    }
+                )
+
             # Сортируем все сегменты по времени начала
-            all_segments.sort(key=lambda x: x['start_seconds'])
-            
+            all_segments.sort(key=lambda x: x["start_seconds"])
+
             # Добавляем информацию о спикерах и сегментах в контекст
-            context['speakers'] = speakers
-            context['speaker_data'] = speaker_data
-            context['segments'] = all_segments
+            context["speakers"] = speakers
+            context["speaker_data"] = speaker_data
+            context["segments"] = all_segments
 
         return render(request, "transcript_detail.html", context)
     except Transcript.DoesNotExist:

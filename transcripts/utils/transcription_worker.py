@@ -10,7 +10,7 @@ import requests
 from django.conf import settings
 from django.utils import timezone
 
-from transcripts.models import Transcript, Speaker, TranscriptSegment
+from transcripts.models import Speaker, Transcript, TranscriptSegment
 from transcripts.utils.storage import get_s3_file_url
 
 logger = logging.getLogger("transcripts")
@@ -115,11 +115,11 @@ class TranscriptionWorker:
 
             # Загружаем JSON-файл
             logger.info(f"Загрузка JSON-файла: {json_file_path}")
-            with open(json_file_path, 'r', encoding='utf-8') as f:
+            with open(json_file_path, "r", encoding="utf-8") as f:
                 json_data = json.load(f)
 
             # Извлекаем ID транскрипта из JSON
-            transcript_id = json_data.get('transcript_id')
+            transcript_id = json_data.get("transcript_id")
             if not transcript_id:
                 logger.error(f"ID транскрипта не найден в JSON-файле: {json_file_path}")
                 return False
@@ -127,7 +127,9 @@ class TranscriptionWorker:
             # Находим соответствующий транскрипт в базе данных
             try:
                 transcript = Transcript.objects.get(id=uuid.UUID(transcript_id))
-                logger.info(f"Найден транскрипт в БД: {transcript.id} - {transcript.name}")
+                logger.info(
+                    f"Найден транскрипт в БД: {transcript.id} - {transcript.name}"
+                )
             except Transcript.DoesNotExist:
                 logger.error(f"Транскрипт с ID {transcript_id} не найден в базе данных")
                 return False
@@ -136,23 +138,34 @@ class TranscriptionWorker:
                 return False
 
             # Получаем результаты транскрипции из JSON
-            transcription_result = json_data.get('result')
+            transcription_result = json_data.get("result")
             if not transcription_result:
-                logger.error(f"Результаты транскрипции не найдены в JSON-файле: {json_file_path}")
+                logger.error(
+                    f"Результаты транскрипции не найдены в JSON-файле: {json_file_path}"
+                )
                 return False
 
             # Создаем Speaker и TranscriptSegment на основе данных из JSON
-            success = self._create_speakers_and_segments(transcript, transcription_result)
+            success = self._create_speakers_and_segments(
+                transcript, transcription_result
+            )
 
             if success:
-                logger.info(f"Локальный JSON-файл успешно обработан для транскрипта {transcript.id}")
+                logger.info(
+                    f"Локальный JSON-файл успешно обработан для транскрипта {transcript.id}"
+                )
                 return True
             else:
-                logger.error(f"Ошибка при обработке локального JSON-файла для транскрипта {transcript.id}")
+                logger.error(
+                    f"Ошибка при обработке локального JSON-файла для транскрипта {transcript.id}"
+                )
                 return False
 
         except Exception as e:
-            logger.error(f"Непредвиденная ошибка при обработке локального JSON-файла: {str(e)}", exc_info=True)
+            logger.error(
+                f"Непредвиденная ошибка при обработке локального JSON-файла: {str(e)}",
+                exc_info=True,
+            )
             return False
 
     def _create_speakers_and_segments(self, transcript, transcription_result):
@@ -168,21 +181,25 @@ class TranscriptionWorker:
         """
         try:
             # Получаем utterances из результата транскрипции
-            utterances = transcription_result.get('utterances', [])
+            utterances = transcription_result.get("utterances", [])
             if not utterances:
-                logger.warning(f"Utterances не найдены в результате транскрипции для {transcript.id}")
+                logger.warning(
+                    f"Utterances не найдены в результате транскрипции для {transcript.id}"
+                )
                 return False
 
             # Получаем информацию о словах для определения времени начала и окончания сегментов
-            words = transcription_result.get('words', [])
+            words = transcription_result.get("words", [])
             if not words:
-                logger.warning(f"Words не найдены в результате транскрипции для {transcript.id}")
+                logger.warning(
+                    f"Words не найдены в результате транскрипции для {transcript.id}"
+                )
                 return False
 
             # Извлекаем уникальных спикеров
             unique_speakers = set()
             for utterance in utterances:
-                speaker_id = utterance.get('speaker')
+                speaker_id = utterance.get("speaker")
                 if speaker_id:
                     unique_speakers.add(speaker_id)
 
@@ -192,57 +209,74 @@ class TranscriptionWorker:
             # Проверяем, есть ли уже спикеры для этого транскрипта, и удаляем их
             existing_speakers = Speaker.objects.filter(transcript=transcript)
             if existing_speakers.exists():
-                logger.info(f"Удаление существующих спикеров для транскрипта {transcript.id}")
+                logger.info(
+                    f"Удаление существующих спикеров для транскрипта {transcript.id}"
+                )
                 existing_speakers.delete()
 
             # Создаем спикеров в БД
-            logger.info(f"Создание {len(unique_speakers)} спикеров для транскрипта {transcript.id}")
+            logger.info(
+                f"Создание {len(unique_speakers)} спикеров для транскрипта {transcript.id}"
+            )
             for i, speaker_id in enumerate(sorted(unique_speakers), 1):
                 speaker = Speaker.objects.create(
-                    transcript=transcript,
-                    name=f"Спикер {i}"
+                    transcript=transcript, name=f"Спикер {i}"
                 )
                 speakers_map[speaker_id] = speaker
-                logger.info(f"Создан спикер: {speaker.name} для идентификатора {speaker_id}")
+                logger.info(
+                    f"Создан спикер: {speaker.name} для идентификатора {speaker_id}"
+                )
 
             # Удаляем существующие сегменты для этого транскрипта
-            existing_segments = TranscriptSegment.objects.filter(speaker__transcript=transcript)
+            existing_segments = TranscriptSegment.objects.filter(
+                speaker__transcript=transcript
+            )
             if existing_segments.exists():
-                logger.info(f"Удаление существующих сегментов для транскрипта {transcript.id}")
+                logger.info(
+                    f"Удаление существующих сегментов для транскрипта {transcript.id}"
+                )
                 existing_segments.delete()
 
             # Создаем сегменты для каждого utterance
             logger.info(f"Создание сегментов для транскрипта {transcript.id}")
             for utterance in utterances:
-                speaker_id = utterance.get('speaker')
-                text = utterance.get('text', '')
-                
+                speaker_id = utterance.get("speaker")
+                text = utterance.get("text", "")
+
                 if not speaker_id or not text:
                     continue
-                
+
                 # Находим соответствующего спикера
                 speaker = speakers_map.get(speaker_id)
                 if not speaker:
                     logger.warning(f"Спикер {speaker_id} не найден в словаре спикеров")
                     continue
-                
+
                 # Извлекаем время начала и окончания для этого utterance из слов
-                start_seconds, end_seconds = self._get_utterance_time_range(utterance, words)
-                
+                start_seconds, end_seconds = self._get_utterance_time_range(
+                    utterance, words
+                )
+
                 # Создаем сегмент
                 TranscriptSegment.objects.create(
                     speaker=speaker,
                     start_seconds=start_seconds,
                     end_seconds=end_seconds,
-                    text=text
+                    text=text,
                 )
-                logger.info(f"Создан сегмент для спикера {speaker.name}: {text[:30]}...")
-            
-            logger.info(f"Создание спикеров и сегментов завершено для транскрипта {transcript.id}")
+                logger.info(
+                    f"Создан сегмент для спикера {speaker.name}: {text[:30]}..."
+                )
+
+            logger.info(
+                f"Создание спикеров и сегментов завершено для транскрипта {transcript.id}"
+            )
             return True
-            
+
         except Exception as e:
-            logger.error(f"Ошибка при создании спикеров и сегментов: {str(e)}", exc_info=True)
+            logger.error(
+                f"Ошибка при создании спикеров и сегментов: {str(e)}", exc_info=True
+            )
             return False
 
     def _get_utterance_time_range(self, utterance, words):
@@ -257,18 +291,22 @@ class TranscriptionWorker:
             tuple: (start_seconds, end_seconds)
         """
         # Получаем значения start и end непосредственно из utterance и конвертируем в секунды
-        start_ms = utterance.get('start', 0)
-        end_ms = utterance.get('end', 0)
-        
+        start_ms = utterance.get("start", 0)
+        end_ms = utterance.get("end", 0)
+
         # Конвертируем миллисекунды в секунды
         start_seconds = start_ms / 1000
         end_seconds = end_ms / 1000
-        
-        speaker_id = utterance.get('speaker', '')
-        text = utterance.get('text', '')[:50]  # Берем первые 50 символов для логирования
-        
-        logger.info(f"Время для utterance спикера {speaker_id}: start={start_seconds:.2f}s, end={end_seconds:.2f}s. Текст: '{text}...'")
-        
+
+        speaker_id = utterance.get("speaker", "")
+        text = utterance.get("text", "")[
+            :50
+        ]  # Берем первые 50 символов для логирования
+
+        logger.info(
+            f"Время для utterance спикера {speaker_id}: start={start_seconds:.2f}s, end={end_seconds:.2f}s. Текст: '{text}...'"
+        )
+
         return start_seconds, end_seconds
 
     def _process_single_transcript(self, transcript):
@@ -372,7 +410,9 @@ class TranscriptionWorker:
 
                 else:
                     transcript.status = "error"
-                    transcript.error_message = "Ошибка при транскрибации через AssemblyAI"
+                    transcript.error_message = (
+                        "Ошибка при транскрибации через AssemblyAI"
+                    )
                     transcript.processing_completed_at = timezone.now()
                     transcript.save()
                     return False

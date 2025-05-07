@@ -88,7 +88,7 @@ class Command(BaseCommand):
 
         # Проверка и удаление неиспользуемых импортов с помощью autoflake
         self.stdout.write("Running autoflake to remove unused imports...")
-        
+
         # Вначале обрабатываем все файлы, кроме apps.py
         autoflake_cmd = [
             sys.executable,
@@ -118,14 +118,14 @@ class Command(BaseCommand):
         # Теперь обрабатываем apps.py файлы с защитой импортов сигналов
         for apps_file in apps_files:
             # Читаем содержимое файла
-            with open(apps_file, 'r', encoding='utf-8') as f:
+            with open(apps_file, "r", encoding="utf-8") as f:
                 content = f.read()
-            
+
             # Проверяем наличие импорта сигналов
             if "import transcripts.signals" in content:
                 self.stdout.write(f"Skipping signal import removal in {apps_file}")
                 continue
-            
+
             # Если импорта сигналов нет, обрабатываем файл обычным образом
             autoflake_cmd = [
                 sys.executable,
@@ -135,10 +135,10 @@ class Command(BaseCommand):
                 "--remove-unused-variables",
                 "--remove-duplicate-keys",
             ]
-            
+
             if not check_mode:
                 autoflake_cmd.append("--in-place")
-            
+
             autoflake_cmd.append(apps_file)
             self._run_command(autoflake_cmd)
 
