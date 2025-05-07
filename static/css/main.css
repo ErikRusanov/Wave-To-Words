@@ -6,7 +6,6 @@ body {
   line-height: var(--line-height-normal);
   font-size: var(--font-size-md);
   padding-top: 0;
-  padding-bottom: var(--spacing-6);
   margin: 0;
 }
 
