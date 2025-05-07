@@ -16,4 +16,9 @@ urlpatterns = [
         views.delete_transcript,
         name="delete_transcript",
     ),
+    path(
+        "<uuid:transcript_id>/start-transcription/",
+        views.start_transcription,
+        name="start_transcription",
+    ),
 ]

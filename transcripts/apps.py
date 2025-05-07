@@ -6,4 +6,5 @@ class TranscriptsConfig(AppConfig):
     name = "transcripts"
 
     def ready(self):
-        pass
+        # Импорт сигналов для их активации при запуске приложения
+        import transcripts.signals

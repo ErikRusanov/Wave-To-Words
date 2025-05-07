@@ -200,7 +200,8 @@
   border-color: var(--border-color);
 }
 
-[data-theme="dark"] .transcript-status {
+/* Удаляем этот стиль, так как он конфликтует с нашими кастомными стилями */
+/* [data-theme="dark"] .transcript-status {
   background-color: rgba(102, 169, 229, 0.15);
   color: #8BBDEC;
-} 
+} */ 

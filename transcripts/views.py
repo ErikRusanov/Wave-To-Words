@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse, StreamingHttpResponse
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 
 from .models import Transcript
 from .utils.audio import get_audio_duration
@@ -635,3 +635,41 @@ def handler500(request):
     Обработчик ошибки 500 (внутренняя ошибка сервера)
     """
     return render(request, "500.html", status=500)
+
+
+@login_required
+def start_transcription(request, transcript_id):
+    """
+    Изменение статуса транскрипта на "queued" для начала процесса транскрипции
+    """
+    try:
+        transcript = Transcript.objects.get(id=transcript_id)
+
+        # Проверяем, что пользователь имеет право изменять этот транскрипт
+        if request.user != transcript.user:
+            logger.warning(
+                f"Попытка несанкционированного изменения статуса транскрипта {transcript_id}"
+            )
+            raise PermissionDenied("У вас нет прав для изменения этого транскрипта")
+
+        # Изменяем статус только если текущий статус "waiting_for_transcription"
+        if transcript.status == "waiting_for_transcription":
+            transcript.status = "queued"
+            transcript.save()
+            logger.info(f"Статус транскрипта {transcript_id} изменен на 'queued'")
+        else:
+            logger.warning(
+                f"Попытка изменить статус транскрипта {transcript_id}, который не находится в статусе 'waiting_for_transcription'"
+            )
+
+        # Перенаправляем обратно на страницу деталей транскрипта
+        return redirect('transcript_detail', transcript_id=transcript_id)
+
+    except Transcript.DoesNotExist:
+        logger.warning(f"Транскрипт с ID {transcript_id} не найден при попытке изменения статуса")
+        raise Http404(f"Транскрипт с ID {transcript_id} не найден")
+    except Exception as e:
+        if isinstance(e, PermissionDenied):
+            raise
+        logger.error(f"Ошибка при изменении статуса транскрипта: {str(e)}", exc_info=True)
+        raise

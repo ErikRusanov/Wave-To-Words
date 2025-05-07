@@ -1,3 +1,29 @@
+:root {
+  --queued-color: #ff8c00;
+  --queued-color-rgb: 255, 140, 0;
+  --processing-color: #e6b800;
+  --processing-color-rgb: 230, 184, 0;
+  --completed-color: #52c41a;
+  --completed-color-rgb: 82, 196, 26;
+  --error-color: #f5222d;
+  --error-color-rgb: 245, 34, 45;
+  --waiting-color: #1890ff;
+  --waiting-color-rgb: 24, 144, 255;
+}
+
+html[data-theme="dark"] {
+  --queued-color: #ffa940;
+  --queued-color-rgb: 255, 169, 64;
+  --processing-color: #fadb14;
+  --processing-color-rgb: 250, 219, 20;
+  --completed-color: #73d13d;
+  --completed-color-rgb: 115, 209, 61;
+  --error-color: #ff4d4f;
+  --error-color-rgb: 255, 77, 79;
+  --waiting-color: #40a9ff;
+  --waiting-color-rgb: 64, 169, 255;
+}
+
 .transcript-container {
   max-width: 1000px;
   margin: 2rem auto;
@@ -29,7 +55,6 @@
   background-color: transparent;
   border-radius: 0;
   padding: 0;
-  margin-bottom: 1.5rem;
 }
 
 .transcript-info {
@@ -56,6 +81,36 @@
   color: var(--color-info-dark);
   font-size: 0.8rem;
   border: 1px solid rgba(102, 169, 229, 0.3);
+}
+
+.transcript-status.status-queued {
+  background-color: rgba(var(--queued-color-rgb), 0.15) !important;
+  color: var(--queued-color) !important;
+  border: 1px solid rgba(var(--queued-color-rgb), 0.3) !important;
+}
+
+.transcript-status.status-processing {
+  background-color: rgba(var(--processing-color-rgb), 0.15) !important;
+  color: var(--processing-color) !important;
+  border: 1px solid rgba(var(--processing-color-rgb), 0.3) !important;
+}
+
+.transcript-status.status-waiting {
+  background-color: rgba(var(--waiting-color-rgb), 0.15) !important;
+  color: var(--waiting-color) !important;
+  border: 1px solid rgba(var(--waiting-color-rgb), 0.3) !important;
+}
+
+.transcript-status.status-completed {
+  background-color: rgba(var(--completed-color-rgb), 0.15) !important;
+  color: var(--completed-color) !important;
+  border: 1px solid rgba(var(--completed-color-rgb), 0.3) !important;
+}
+
+.transcript-status.status-error {
+  background-color: rgba(var(--error-color-rgb), 0.15) !important;
+  color: var(--error-color) !important;
+  border: 1px solid rgba(var(--error-color-rgb), 0.3) !important;
 }
 
 .transcript-status i {
@@ -137,6 +192,28 @@
 .download-btn:hover {
   background-color: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
+}
+
+.convert-action {
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.convert-btn {
+  background-color: var(--color-success);
+  border-color: var(--color-success);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.5rem;
+  font-weight: 500;
+  font-size: 1rem;
+}
+
+.convert-btn:hover {
+  background-color: var(--color-success-hover, #0f9960);
+  border-color: var(--color-success-hover, #0f9960);
 }
 
 @media (max-width: 992px) {
