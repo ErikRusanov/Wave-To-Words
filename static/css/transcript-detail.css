@@ -536,6 +536,21 @@ html[data-theme="dark"] {
 }
 
 @media (max-width: 768px) {
+  /* Показываем переключатель метаданных */
+  .metadata-toggle {
+    display: flex;
+  }
+  
+  /* Скрываем метаданные по умолчанию на мобильных */
+  .file-metadata.collapsed {
+    display: none;
+  }
+  
+  /* Показываем мобильный переключатель списка спикеров */
+  .speakers-mobile-toggle {
+    display: flex;
+  }
+  
   .fixed-header {
     padding: var(--spacing-3);
     margin-top: var(--spacing-4);
@@ -553,17 +568,28 @@ html[data-theme="dark"] {
   .speakers-sidebar {
     width: 100%;
     height: auto;
-    max-height: 250px;
+    max-height: 0;
+    overflow: hidden;
     order: 1;
     border-bottom: none;
     border-left: none;
     border-radius: var(--radius-md) var(--radius-md) 0 0;
+    transition: max-height var(--transition-normal);
+  }
+  
+  /* Показываем список спикеров, когда он развернут */
+  .speakers-sidebar.expanded {
+    max-height: 250px;
+    overflow-y: auto;
   }
   
   .transcript-content {
     order: 2;
     border-right: none;
     border-radius: 0 0 var(--radius-md) var(--radius-md);
+    flex: 1;
+    /* Увеличиваем высоту контента, когда спикеры свернуты */
+    height: calc(100vh - 250px);
   }
   
   .metadata-row {
@@ -604,6 +630,7 @@ html[data-theme="dark"] {
   
   .speakers-header {
     padding: var(--spacing-3) var(--spacing-4);
+    display: none; /* Скрываем десктопный заголовок на мобильной версии */
   }
   
   .speakers-count {
@@ -651,6 +678,96 @@ html[data-theme="dark"] {
   .editable-title {
     font-size: var(--font-size-xl);
     max-width: 85%;
+  }
+}
+
+/* Additional media query for very narrow mobile screens */
+@media (max-width: 400px) {
+  .status-actions-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-3);
+  }
+
+  .actions-container {
+    flex-direction: column;
+    width: 100%;
+    gap: var(--spacing-2);
+  }
+
+  .btn-common {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .btn-common i {
+    margin-right: 0.3rem;
+  }
+  
+  .status-indicator {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .metadata-container {
+    flex-direction: column;
+    gap: var(--spacing-2);
+  }
+  
+  .metadata-item-common {
+    width: 100%;
+  }
+  
+  .editable-title {
+    max-width: 75%;
+    font-size: var(--font-size-lg);
+  }
+  
+  .delete-button {
+    top: var(--spacing-2);
+    right: var(--spacing-2);
+    width: 28px;
+    height: 28px;
+    font-size: 0.9rem;
+  }
+  
+  .metadata-toggle {
+    padding: var(--spacing-2) 0;
+  }
+  
+  .speakers-mobile-toggle {
+    padding: var(--spacing-2) var(--spacing-3);
+    font-size: var(--font-size-md);
+  }
+  
+  /* Еще больше увеличиваем пространство для контента */
+  .transcript-content {
+    height: calc(100vh - 200px);
+    padding: var(--spacing-3);
+  }
+  
+  /* Меньше высота для списка спикеров */
+  .speakers-sidebar.expanded {
+    max-height: 200px;
+  }
+  
+  /* Уменьшаем размер карточек спикеров */
+  .speakers-list {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  }
+  
+  /* Более компактная верстка сегментов текста */
+  .transcript-segment {
+    padding: var(--spacing-3);
+  }
+  
+  .segment-speaker {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .segment-time {
+    margin-top: var(--spacing-1);
   }
 }
 
@@ -713,4 +830,251 @@ a {
 
 a:hover {
   text-decoration: none;
+}
+
+/* Стили для переключателя метаданных */
+.metadata-toggle {
+  display: none; /* По умолчанию скрыт на десктопах */
+  padding: var(--spacing-3) 0;
+  color: var(--text-high);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+  margin-bottom: var(--spacing-3);
+  position: relative;
+  transition: background-color var(--transition-fast);
+}
+
+/* Убираем цветной градиентный бордер */
+.metadata-toggle::after {
+  display: none;
+}
+
+/* Небольшое изменение фона при активации */
+.metadata-toggle:active,
+.metadata-toggle.active {
+  background-color: rgba(0, 0, 0, 0.02);
+}
+
+/* Поддержка темной темы */
+html[data-theme="dark"] .metadata-toggle:active,
+html[data-theme="dark"] .metadata-toggle.active {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+.metadata-toggle-text {
+  display: flex;
+  align-items: center;
+}
+
+.metadata-toggle-text::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  background-color: var(--highlight-color);
+  margin-right: var(--spacing-2);
+  border-radius: var(--radius-pill);
+  opacity: 0.7;
+}
+
+.metadata-toggle i {
+  transition: transform var(--transition-fast);
+  color: var(--highlight-color);
+}
+
+.metadata-toggle.active i {
+  transform: rotate(180deg);
+}
+
+/* Стили для мобильного переключателя списка спикеров */
+.speakers-mobile-toggle {
+  display: none; /* По умолчанию скрыт на десктопах */
+  padding: var(--spacing-3) var(--spacing-4);
+  background-color: var(--surface0);
+  color: var(--text-high);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  width: 100%;
+  z-index: 10;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--font-size-lg);
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.05);
+  position: relative;
+  transition: background-color var(--transition-fast);
+}
+
+/* Убираем цветной градиентный бордер */
+.speakers-mobile-toggle::after {
+  display: none;
+}
+
+/* Небольшое изменение фона при активации */
+.speakers-mobile-toggle:active,
+.speakers-mobile-toggle.active {
+  background-color: rgba(0, 0, 0, 0.02);
+}
+
+/* Поддержка темной темы */
+html[data-theme="dark"] .speakers-mobile-toggle:active,
+html[data-theme="dark"] .speakers-mobile-toggle.active {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+.speakers-mobile-toggle i {
+  transition: transform var(--transition-fast);
+  color: var(--highlight-color);
+}
+
+.speakers-mobile-toggle.active i {
+  transform: rotate(180deg);
+}
+
+.speakers-mobile-toggle div {
+  display: flex;
+  align-items: center;
+}
+
+.speakers-mobile-toggle div::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  background-color: var(--highlight-color);
+  margin-right: var(--spacing-2);
+  border-radius: var(--radius-pill);
+  opacity: 0.7;
+}
+
+/* Модификации для мобильной версии */
+@media (max-width: 768px) {
+  .fixed-header {
+    padding: var(--spacing-3);
+    margin-top: var(--spacing-4);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--spacing-4);
+    position: relative;
+  }
+  
+  /* Показываем переключатель метаданных */
+  .metadata-toggle {
+    display: flex;
+  }
+  
+  /* Скрываем метаданные по умолчанию на мобильных */
+  .file-metadata.collapsed {
+    display: none;
+  }
+  
+  /* Показываем мобильный переключатель списка спикеров */
+  .speakers-mobile-toggle {
+    display: flex;
+  }
+  
+  .main-content {
+    flex-direction: column;
+    border-radius: var(--radius-md);
+    margin-top: 0;
+  }
+  
+  .speakers-sidebar {
+    width: 100%;
+    height: auto;
+    max-height: 0;
+    overflow: hidden;
+    order: 1;
+    border-bottom: none;
+    border-left: none;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    transition: max-height var(--transition-normal);
+  }
+  
+  /* Показываем список спикеров, когда он развернут */
+  .speakers-sidebar.expanded {
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  
+  .transcript-content {
+    order: 2;
+    border-right: none;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    flex: 1;
+    /* Увеличиваем высоту контента, когда спикеры свернуты */
+    height: calc(100vh - 250px);
+  }
+  
+  .metadata-row {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  
+  .metadata-item {
+    min-width: 120px;
+  }
+  
+  .speakers-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: var(--spacing-2);
+    padding: var(--spacing-3);
+  }
+  
+  .speaker-item {
+    flex-direction: column;
+    text-align: center;
+    padding: var(--spacing-3) var(--spacing-2);
+  }
+  
+  .speaker-avatar {
+    margin-right: 0;
+    margin-bottom: var(--spacing-2);
+  }
+  
+  .speaker-item.active {
+    background-color: rgba(var(--highlight-color-rgb), 0.12);
+  }
+  
+  .speaker-name {
+    max-width: 100%;
+    text-align: center;
+  }
+  
+  .speakers-header {
+    padding: var(--spacing-3) var(--spacing-4);
+    display: none; /* Скрываем десктопный заголовок на мобильной версии */
+  }
+  
+  .speakers-count {
+    height: 18px;
+    min-width: 18px;
+    font-size: calc(var(--font-size-xs) - 1px);
+    vertical-align: middle;
+    top: 0;
+  }
+  
+  .delete-button {
+    position: absolute;
+    top: var(--spacing-3);
+    right: var(--spacing-3);
+    font-size: 1.1rem;
+    width: 32px;
+    height: 32px;
+  }
+  
+  .btn-common {
+    height: 32px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+  }
+  
+  .btn-common i {
+    font-size: 0.85rem;
+  }
 } 

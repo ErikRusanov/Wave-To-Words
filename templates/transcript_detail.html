@@ -20,7 +20,13 @@
              aria-label="Название транскрипта">
     </div>
     
-    <div class="file-metadata">
+    <!-- Добавляем переключатель для метаданных -->
+    <div class="metadata-toggle" id="metadata-toggle">
+      <span class="metadata-toggle-text">Информация о файле</span>
+      <i class="bi bi-chevron-down"></i>
+    </div>
+    
+    <div class="file-metadata" id="file-metadata">
       <div class="metadata-container">
         <div class="metadata-item-common">
           <div class="metadata-icon"><i class="bi bi-calendar-date"></i></div>
@@ -95,6 +101,12 @@
 
   {% if transcript.status == "completed" and speakers %}
   <div class="main-content">
+    <!-- Переключатель для мобильной панели спикеров -->
+    <div class="speakers-mobile-toggle" id="speakers-mobile-toggle">
+      <div>Спикеры <span class="speakers-count">{{ speakers|length }}</span></div>
+      <i class="bi bi-chevron-down"></i>
+    </div>
+    
     <!-- Transcript content section (left side) -->
     <div class="transcript-content">
       <div class="transcript-segments-container">
@@ -138,31 +150,6 @@
 {% endblock %}
 
 {% block extra_js %}
+<!-- Вся функциональность (переключатели, работа со спикерами, прокрутка и т.д.) находится в transcript-detail.js -->
 <script src="/static/js/transcript-detail.js"></script>
-<script>
-  // Initialize scroll to top button
-  document.addEventListener('DOMContentLoaded', function() {
-    const scrollToTopBtn = document.getElementById('scrollToTop');
-    const transcriptContent = document.querySelector('.transcript-content');
-    
-    if (scrollToTopBtn && transcriptContent) {
-      // Show button when scrolling down
-      transcriptContent.addEventListener('scroll', function() {
-        if (transcriptContent.scrollTop > 300) {
-          scrollToTopBtn.classList.add('visible');
-        } else {
-          scrollToTopBtn.classList.remove('visible');
-        }
-      });
-      
-      // Scroll to top when clicked
-      scrollToTopBtn.addEventListener('click', function() {
-        transcriptContent.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        });
-      });
-    }
-  });
-</script>
 {% endblock %} 

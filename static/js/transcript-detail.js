@@ -17,6 +17,9 @@ document.addEventListener('DOMContentLoaded', function() {
   // Инициализируем функционал для отображения спикеров
   initializeSpeakerInteraction();
   
+  // Инициализируем переключатели для мобильной версии
+  initializeMobileToggles();
+  
   // Проверяем статус транскрипта, чтобы скрыть кнопку удаления, если нужно
   const statusIndicator = document.querySelector('.status-indicator');
   const deleteForm = document.querySelector('.delete-form');
@@ -421,4 +424,77 @@ function getCookie(name) {
     }
   }
   return cookieValue;
+}
+
+// Функция для инициализации переключателей мобильной версии
+function initializeMobileToggles() {
+  // Переключатель метаданных
+  const metadataToggle = document.getElementById('metadata-toggle');
+  const fileMetadata = document.getElementById('file-metadata');
+  
+  if (metadataToggle && fileMetadata) {
+    // Свертывание/развертывание метаданных
+    metadataToggle.addEventListener('click', function() {
+      fileMetadata.classList.toggle('collapsed');
+      metadataToggle.classList.toggle('active');
+      
+      // Меняем иконку
+      const icon = metadataToggle.querySelector('i');
+      if (fileMetadata.classList.contains('collapsed')) {
+        icon.classList.replace('bi-chevron-down', 'bi-chevron-up');
+      } else {
+        icon.classList.replace('bi-chevron-up', 'bi-chevron-down');
+      }
+    });
+    
+    // По умолчанию свертываем на мобильных устройствах
+    if (window.innerWidth <= 768) {
+      fileMetadata.classList.add('collapsed');
+      metadataToggle.classList.add('active');
+      const icon = metadataToggle.querySelector('i');
+      if (icon) {
+        icon.classList.replace('bi-chevron-down', 'bi-chevron-up');
+      }
+    }
+  }
+  
+  // Переключатель списка спикеров
+  const speakersMobileToggle = document.getElementById('speakers-mobile-toggle');
+  const speakersSidebar = document.querySelector('.speakers-sidebar');
+  
+  if (speakersMobileToggle && speakersSidebar) {
+    // Свертывание/развертывание списка спикеров
+    speakersMobileToggle.addEventListener('click', function() {
+      speakersSidebar.classList.toggle('expanded');
+      speakersMobileToggle.classList.toggle('active');
+      
+      // Меняем иконку
+      const icon = speakersMobileToggle.querySelector('i');
+      if (speakersSidebar.classList.contains('expanded')) {
+        icon.classList.replace('bi-chevron-down', 'bi-chevron-up');
+      } else {
+        icon.classList.replace('bi-chevron-up', 'bi-chevron-down');
+      }
+    });
+  }
+  
+  // Закрываем панель спикеров при выборе спикера на мобильных устройствах
+  const speakerItems = document.querySelectorAll('.speaker-item');
+  speakerItems.forEach(item => {
+    item.addEventListener('click', function() {
+      if (window.innerWidth <= 768 && speakersSidebar) {
+        // Даем небольшую задержку, чтобы успело сработать выделение спикера
+        setTimeout(() => {
+          speakersSidebar.classList.remove('expanded');
+          if (speakersMobileToggle) {
+            speakersMobileToggle.classList.remove('active');
+            const icon = speakersMobileToggle.querySelector('i');
+            if (icon) {
+              icon.classList.replace('bi-chevron-up', 'bi-chevron-down');
+            }
+          }
+        }, 300);
+      }
+    });
+  });
 } 
