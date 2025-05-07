@@ -39,7 +39,11 @@ class Command(BaseCommand):
             # Получаем транскрипт по ID или берем последний созданный
             if transcript_id.lower() == "latest":
                 # Берем последний транскрипт со статусом "processing"
-                transcript = Transcript.objects.filter(status="processing").order_by("-created_at").first()
+                transcript = (
+                    Transcript.objects.filter(status="processing")
+                    .order_by("-created_at")
+                    .first()
+                )
                 if not transcript:
                     raise CommandError("Не найдено обрабатываемых транскриптов")
             else:

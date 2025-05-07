@@ -1,11 +1,10 @@
 import concurrent.futures
+import json
 import logging
 import os
+import re
 import subprocess
 import tempfile
-import json
-from pathlib import Path
-import re
 
 from django.conf import settings
 
@@ -19,38 +18,37 @@ class FileChunkerError(Exception):
 def _get_audio_duration(file_path):
     """
     Получает длительность аудиофайла в секундах, используя FFmpeg.
-    
+
     Args:
         file_path (str): Путь к аудиофайлу
-        
+
     Returns:
         float: Длительность аудиофайла в секундах
     """
     try:
         cmd = [
             "ffprobe",
-            "-v", "error",
-            "-show_entries", "format=duration",
-            "-of", "json",
-            file_path
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "json",
+            file_path,
         ]
-        
+
         result = subprocess.run(
-            cmd,
-            stderr=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            text=True,
-            check=False
+            cmd, stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True, check=False
         )
-        
+
         if result.returncode != 0:
             logger.error(f"Ошибка при получении длительности файла: {result.stderr}")
             return None
-            
+
         output = json.loads(result.stdout)
         duration = float(output.get("format", {}).get("duration", 0))
         return duration
-        
+
     except Exception as e:
         logger.error(f"Ошибка при получении длительности файла: {str(e)}")
         return None
@@ -76,14 +74,14 @@ def _process_audio_chunk(chunk_info):
         # Определяем формат входного файла
         input_ext = os.path.splitext(input_file_path)[1].lower()
         # Если расширение файла не указано или это не аудио формат, используем mp3
-        if not input_ext or input_ext not in ['.mp3', '.wav', '.ogg', '.aac', '.m4a']:
-            output_format = 'mp3'
+        if not input_ext or input_ext not in [".mp3", ".wav", ".ogg", ".aac", ".m4a"]:
+            output_format = "mp3"
         else:
             output_format = input_ext[1:]  # Убираем точку в начале
-        
+
         # Получаем имя входного файла без расширения для формирования имени выходного файла
         input_filename = os.path.basename(os.path.splitext(input_file_path)[0])
-        
+
         # Формируем имя файла чанка с правильным расширением
         output_file_path = os.path.join(
             output_dir, f"{input_filename}_chunk{chunk_index:03d}.{output_format}"
@@ -95,59 +93,77 @@ def _process_audio_chunk(chunk_info):
         # Формируем команду FFmpeg для корректного разделения аудио
         cmd = [
             "ffmpeg",
-            "-y",                    # Перезаписывать файл если существует
-            "-ss", str(start_time),  # Начальное время
-            "-i", input_file_path,   # Входной файл
-            "-t", str(chunk_duration),  # Длительность чанка
-            "-acodec", "copy",       # Копировать аудио без перекодирования
-            output_file_path         # Выходной файл
+            "-y",  # Перезаписывать файл если существует
+            "-ss",
+            str(start_time),  # Начальное время
+            "-i",
+            input_file_path,  # Входной файл
+            "-t",
+            str(chunk_duration),  # Длительность чанка
+            "-acodec",
+            "copy",  # Копировать аудио без перекодирования
+            output_file_path,  # Выходной файл
         ]
 
         logger.debug(f"Запуск команды FFmpeg: {' '.join(cmd)}")
 
         # Запускаем FFmpeg для создания чанка
         process = subprocess.run(
-            cmd,
-            stderr=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            text=True,
-            check=False
+            cmd, stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True, check=False
         )
 
         if process.returncode != 0:
             logger.error(f"Ошибка при создании чанка {chunk_index}: {process.stderr}")
-            
+
             # Если произошла ошибка с копированием, попробуем перекодировать
-            if "Error initializing" in process.stderr or "Invalid argument" in process.stderr:
-                logger.info(f"Попытка перекодирования чанка {chunk_index} вместо копирования")
+            if (
+                "Error initializing" in process.stderr
+                or "Invalid argument" in process.stderr
+            ):
+                logger.info(
+                    f"Попытка перекодирования чанка {chunk_index} вместо копирования"
+                )
                 cmd = [
                     "ffmpeg",
-                    "-y",                    # Перезаписывать файл если существует
-                    "-ss", str(start_time),  # Начальное время
-                    "-i", input_file_path,   # Входной файл
-                    "-t", str(chunk_duration),  # Длительность чанка
-                    "-acodec", "libmp3lame" if output_format == 'mp3' else "pcm_s16le",  # Кодек для mp3 или wav
-                    "-ar", "44100",          # Частота дискретизации
-                    "-ab", "128k",           # Битрейт для аудио
-                    output_file_path         # Выходной файл
+                    "-y",  # Перезаписывать файл если существует
+                    "-ss",
+                    str(start_time),  # Начальное время
+                    "-i",
+                    input_file_path,  # Входной файл
+                    "-t",
+                    str(chunk_duration),  # Длительность чанка
+                    "-acodec",
+                    (
+                        "libmp3lame" if output_format == "mp3" else "pcm_s16le"
+                    ),  # Кодек для mp3 или wav
+                    "-ar",
+                    "44100",  # Частота дискретизации
+                    "-ab",
+                    "128k",  # Битрейт для аудио
+                    output_file_path,  # Выходной файл
                 ]
-                
+
                 logger.debug(f"Повторная попытка с перекодированием: {' '.join(cmd)}")
-                
+
                 process = subprocess.run(
                     cmd,
                     stderr=subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     text=True,
-                    check=False
+                    check=False,
                 )
-                
+
                 if process.returncode != 0:
-                    logger.error(f"Ошибка при перекодировании чанка {chunk_index}: {process.stderr}")
+                    logger.error(
+                        f"Ошибка при перекодировании чанка {chunk_index}: {process.stderr}"
+                    )
                     return None
 
         # Проверяем, что файл был создан и не пустой
-        if not os.path.exists(output_file_path) or os.path.getsize(output_file_path) == 0:
+        if (
+            not os.path.exists(output_file_path)
+            or os.path.getsize(output_file_path) == 0
+        ):
             logger.error(f"Не удалось создать чанк {chunk_index} или файл пустой")
             return None
 
@@ -204,7 +220,9 @@ def chunk_file(input_file, output_dir=None, chunk_size_mb=None, max_threads=None
         # Получаем длительность аудиофайла
         duration = _get_audio_duration(input_file)
         if duration is None or duration <= 0:
-            raise FileChunkerError(f"Не удалось определить длительность файла или файл пустой: {input_file}")
+            raise FileChunkerError(
+                f"Не удалось определить длительность файла или файл пустой: {input_file}"
+            )
 
         # Получаем размер файла для информационных целей
         file_size = os.path.getsize(input_file)
@@ -214,12 +232,14 @@ def chunk_file(input_file, output_dir=None, chunk_size_mb=None, max_threads=None
         # битрейт в бит/с * секунды = биты, делим на 8 для получения байтов, делим на 1024^2 для получения MB
         chunk_size_bytes = chunk_size_mb * 1024 * 1024
         chunk_duration = (chunk_size_bytes * 8) / bitrate  # в секундах
-        
+
         # Если расчетная длительность слишком маленькая, устанавливаем минимум в 5 секунд
         chunk_duration = max(5, chunk_duration)
-        
+
         # Вычисляем количество чанков
-        num_chunks = int(duration / chunk_duration) + (1 if duration % chunk_duration > 0 else 0)
+        num_chunks = int(duration / chunk_duration) + (
+            1 if duration % chunk_duration > 0 else 0
+        )
 
         logger.debug(
             f"Длительность файла: {duration:.2f} секунд, битрейт: {bitrate/1024:.2f} Kbps, "
@@ -235,14 +255,14 @@ def chunk_file(input_file, output_dir=None, chunk_size_mb=None, max_threads=None
                 this_chunk_duration = duration - start_time
             else:
                 this_chunk_duration = chunk_duration
-                
+
             chunk_infos.append(
                 {
                     "index": i,
                     "input_file": input_file,
                     "start_time": start_time,
                     "duration": this_chunk_duration,
-                    "output_dir": output_dir
+                    "output_dir": output_dir,
                 }
             )
 
@@ -270,7 +290,9 @@ def chunk_file(input_file, output_dir=None, chunk_size_mb=None, max_threads=None
                     )
 
         # Сортируем чанки по номеру
-        valid_chunk_files.sort(key=lambda x: int(re.search(r'_chunk(\d+)\.', x).group(1)))
+        valid_chunk_files.sort(
+            key=lambda x: int(re.search(r"_chunk(\d+)\.", x).group(1))
+        )
 
         if not valid_chunk_files:
             raise FileChunkerError("Не удалось создать ни одного валидного чанка")
