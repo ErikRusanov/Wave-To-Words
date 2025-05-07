@@ -17,8 +17,8 @@ urlpatterns = [
         name="delete_transcript",
     ),
     path(
-        "<uuid:transcript_id>/start-transcription/",
-        views.start_transcription,
-        name="start_transcription",
+        "<uuid:transcript_id>/update/",
+        views.update_transcript,
+        name="update_transcript",
     ),
 ]

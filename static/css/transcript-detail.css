@@ -51,6 +51,32 @@ html[data-theme="dark"] {
   max-width: 70%;
 }
 
+.editable-title {
+  font-size: 1.5rem;
+  font-weight: bold;
+  border: none;
+  background: transparent;
+  color: var(--text-high);
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem;
+  font-family: inherit;
+  transition: outline 0.2s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: 1px solid transparent;
+  max-width: 70%;
+  border-radius: 12px;
+}
+
+.editable-title:not(:focus):hover {
+  outline-color: var(--color-primary);
+}
+
+.editable-title:focus {
+  outline-color: var(--color-primary);
+}
+
 .transcript-info-wrapper {
   background-color: transparent;
   border-radius: 0;
@@ -232,6 +258,12 @@ html[data-theme="dark"] {
   .transcript-title {
     margin-bottom: 1rem;
     max-width: 100%;
+  }
+  
+  .editable-title {
+    margin-bottom: 1rem;
+    max-width: 100%;
+    font-size: 1.5rem;
   }
   
   .actions-container {

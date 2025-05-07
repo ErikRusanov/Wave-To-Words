@@ -10,7 +10,8 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse, StreamingHttpResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_http_methods
 
 from .models import Transcript
 from .utils.audio import get_audio_duration
@@ -551,7 +552,7 @@ def transcript_detail(request, transcript_id):
             hours = transcript.audio_duration_seconds // 3600
             minutes = (transcript.audio_duration_seconds % 3600) // 60
             seconds = transcript.audio_duration_seconds % 60
-            
+
             if hours > 0:
                 audio_duration = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
             else:
@@ -596,12 +597,12 @@ def delete_transcript(request, transcript_id):
                         "messages": [
                             {
                                 "tags": "danger",
-                                "message": "Невозможно удалить транскрипт в статусе обработки. Дождитесь завершения или возникновения ошибки.",
+                                "message": "Невозможно удалить транскрипт в статусе обработки. Дождитесь завершения",
                             }
                         ]
                     },
                 )
-                
+
             # Store the name for the confirmation message
             transcript_name = transcript.name
 
@@ -682,13 +683,104 @@ def start_transcription(request, transcript_id):
             )
 
         # Перенаправляем обратно на страницу деталей транскрипта
-        return redirect('transcript_detail', transcript_id=transcript_id)
+        return redirect("transcript_detail", transcript_id=transcript_id)
 
     except Transcript.DoesNotExist:
-        logger.warning(f"Транскрипт с ID {transcript_id} не найден при попытке изменения статуса")
+        logger.warning(
+            f"Транскрипт с ID {transcript_id} не найден при попытке изменения статуса"
+        )
         raise Http404(f"Транскрипт с ID {transcript_id} не найден")
     except Exception as e:
         if isinstance(e, PermissionDenied):
             raise
-        logger.error(f"Ошибка при изменении статуса транскрипта: {str(e)}", exc_info=True)
+        logger.error(
+            f"Ошибка при изменении статуса транскрипта: {str(e)}", exc_info=True
+        )
         raise
+
+
+@login_required
+@require_http_methods(["PATCH", "OPTIONS"])
+def update_transcript(request, transcript_id):
+    """
+    Обновление данных транскрипта (имя и др.)
+    """
+    # Обработка OPTIONS запроса для предварительной проверки CORS
+    if request.method == "OPTIONS":
+        response = JsonResponse({"status": "ok"})
+        response["Allow"] = "PATCH, OPTIONS"
+        return response
+
+    try:
+        # Получаем данные из тела запроса
+        data = json.loads(request.body)
+
+        # Получаем транскрипт
+        transcript = Transcript.objects.get(id=transcript_id)
+
+        # Проверяем, что пользователь имеет право изменять этот транскрипт
+        if request.user != transcript.user:
+            logger.warning(
+                f"Попытка несанкционированного изменения транскрипта {transcript_id}"
+            )
+            return JsonResponse(
+                {"error": "У вас нет прав для изменения этого транскрипта"}, status=403
+            )
+
+        # Обновляем имя, если оно предоставлено
+        if "name" in data:
+            transcript.name = data["name"]
+            logger.info(f"Имя транскрипта {transcript_id} изменено на '{data['name']}'")
+
+        # Обновляем статус, если он предоставлен и валиден
+        if "status" in data:
+            valid_statuses = [
+                "waiting_for_transcription",
+                "queued",
+                "processing",
+                "completed",
+                "error",
+            ]
+            if data["status"] in valid_statuses:
+                transcript.status = data["status"]
+                logger.info(
+                    f"Статус транскрипта {transcript_id} изменен на '{data['status']}'"
+                )
+            else:
+                logger.warning(
+                    f"Попытка установить недопустимый статус '{data['status']}' для транскрипта {transcript_id}"
+                )
+                return JsonResponse(
+                    {"error": f"Недопустимый статус: {data['status']}"}, status=400
+                )
+
+        # Сохраняем изменения
+        transcript.save()
+
+        # Возвращаем обновленные данные
+        return JsonResponse(
+            {
+                "id": str(transcript.id),
+                "name": transcript.name,
+                "status": transcript.status,
+                "success": True,
+            }
+        )
+
+    except Transcript.DoesNotExist:
+        logger.warning(
+            f"Транскрипт с ID {transcript_id} не найден при попытке обновления"
+        )
+        return JsonResponse(
+            {"error": f"Транскрипт с ID {transcript_id} не найден"}, status=404
+        )
+    except json.JSONDecodeError:
+        logger.warning(
+            f"Неверный формат JSON в запросе на обновление транскрипта {transcript_id}"
+        )
+        return JsonResponse({"error": "Неверный формат данных"}, status=400)
+    except Exception as e:
+        logger.error(f"Ошибка при обновлении транскрипта: {str(e)}", exc_info=True)
+        return JsonResponse(
+            {"error": f"Ошибка при обновлении транскрипта: {str(e)}"}, status=500
+        )
