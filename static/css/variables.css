@@ -1,9 +1,9 @@
 :root {
   /* Цвета */
-  --color-primary: #B83065;
-  --color-primary-rgb: 184, 48, 101;
-  --color-primary-hover: #A02659;
-  --color-primary-hover-rgb: 160, 38, 89;
+  --color-primary: #FF8C00;
+  --color-primary-rgb: 255, 140, 0;
+  --color-primary-hover: #E67E00;
+  --color-primary-hover-rgb: 230, 126, 0;
   --color-secondary: #298D73;
   --color-secondary-rgb: 41, 141, 115;
   --color-info: #66A9E5;
@@ -21,8 +21,8 @@
   --color-text-disabled: #9EA3AF;
   
   /* Цвета для статусов */
-  --color-primary-light: rgba(184, 48, 101, 0.15);
-  --color-primary-dark: #B83065;
+  --color-primary-light: rgba(255, 140, 0, 0.15);
+  --color-primary-dark: #FF8C00;
   --color-secondary-light: rgba(41, 141, 115, 0.15);
   --color-secondary-dark: #298D73;
   --color-info-light: rgba(102, 169, 229, 0.15);

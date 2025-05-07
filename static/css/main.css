@@ -285,6 +285,12 @@ h3 {
   color: #ffffff;
 }
 
+/* Специфичные стили для бейджей форматов файлов */
+.d-flex .badge.bg-primary {
+  background-color: var(--color-primary) !important;
+  color: white !important;
+}
+
 /* Отзывчивые изображения для темного режима */
 img.theme-aware {
   filter: var(--img-filter, none);

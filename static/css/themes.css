@@ -149,13 +149,47 @@
 
 /* Улучшаем стили для бейджей в темной теме */
 [data-theme="dark"] .badge.bg-primary {
-  background-color: rgba(184, 48, 101, 0.2) !important;
-  color: #D66793;
-  border: 1px solid rgba(184, 48, 101, 0.4);
+  background-color: rgba(255, 140, 0, 0.2) !important;
+  color: #FFB74D;
+  border: 1px solid rgba(255, 140, 0, 0.4);
+}
+
+/* Добавляем еще более специфичный селектор для бейджей форматов файлов */
+[data-theme="dark"] .d-flex .badge.bg-primary {
+  background-color: var(--color-primary) !important;
+  color: white !important;
 }
 
 [data-theme="dark"] .badge.bg-secondary {
   background-color: rgba(41, 141, 115, 0.2) !important;
   color: #53B89B;
   border: 1px solid rgba(41, 141, 115, 0.4);
+}
+
+/* Стили для кнопок в темной теме */
+[data-theme="dark"] .btn-primary {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .btn-primary:hover {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 140, 0, 0.3);
+}
+
+[data-theme="dark"] .btn-primary:focus {
+  box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.3);
+}
+
+[data-theme="dark"] .btn-primary:active {
+  background-color: #D47800;
+  border-color: #D47800;
+  transform: translateY(0);
+}
+
+[data-theme="dark"] .progress-bar {
+  background-color: var(--color-primary);
 } 
