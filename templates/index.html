@@ -5,27 +5,27 @@
 
 <div class="row justify-content-center">
   <div class="col-md-8 text-center">
-    <div class="upload-container">
+    <div class="content-container">
       <h1 class="display-4">Wave to Words</h1>
       <p class="body-lg mb-4">Готовы к магии? Загрузите волну — мы превратим её в слова</p>
 
       <div class="mb-5">
         <p class="mb-3">Поддерживаем множество форматов для вашего удобства:</p>
         <div class="d-flex justify-content-center flex-wrap">
-          <span class="badge bg-primary me-2 mb-2 p-2">MP3</span>
-          <span class="badge bg-primary me-2 mb-2 p-2">WAV</span>
-          <span class="badge bg-primary me-2 mb-2 p-2">MP4</span>
-          <span class="badge bg-primary me-2 mb-2 p-2">AVI</span>
-          <span class="badge bg-primary me-2 mb-2 p-2">MOV</span>
-          <span class="badge bg-primary me-2 mb-2 p-2">WMA</span>
-          <span class="badge bg-primary me-2 mb-2 p-2">OGG</span>
-          <span class="badge bg-primary me-2 mb-2 p-2">M4A</span>
-          <span class="badge bg-primary me-2 mb-2 p-2">и другие</span>
+          <span class="format-badge">MP3</span>
+          <span class="format-badge">WAV</span>
+          <span class="format-badge">MP4</span>
+          <span class="format-badge">AVI</span>
+          <span class="format-badge">MOV</span>
+          <span class="format-badge">WMA</span>
+          <span class="format-badge">OGG</span>
+          <span class="format-badge">M4A</span>
+          <span class="format-badge">и другие</span>
         </div>
       </div>
 
       <div class="d-grid gap-2 col-md-6 mx-auto">
-        <a href="{% url 'upload_file' %}" class="btn btn-lg btn-primary">Загрузить файл</a>
+        <a href="{% url 'upload_file' %}" class="btn-common btn-highlight btn-lg">Загрузить файл</a>
         {% if not user.is_authenticated %}
         <a href="{% url 'login' %}" class="btn btn-lg btn-outline-secondary">Войти в аккаунт</a>
         {% endif %}
@@ -33,5 +33,19 @@
     </div>
   </div>
 </div>
+
+<style>
+  .format-badge {
+    display: inline-block;
+    padding: var(--spacing-2) var(--spacing-3);
+    margin-right: var(--spacing-2);
+    margin-bottom: var(--spacing-2);
+    background-color: var(--color-primary);
+    color: white;
+    border-radius: var(--radius-pill);
+    font-weight: 500;
+    font-size: var(--font-size-sm);
+  }
+</style>
 
 {% endblock %}

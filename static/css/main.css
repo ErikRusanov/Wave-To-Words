@@ -3,46 +3,46 @@ body {
   font-family: Inter, sans-serif;
   color: var(--text-high);
   background-color: var(--surface1);
-  line-height: 1.5;
-  font-size: 16px;
+  line-height: var(--line-height-normal);
+  font-size: var(--font-size-md);
   padding-top: 0;
   padding-bottom: var(--spacing-6);
   margin: 0;
 }
 
 h1 {
-  font-size: 40px;
-  line-height: 48px;
+  font-size: var(--font-size-4xl);
+  line-height: 1.2;
   font-weight: 600;
   margin-bottom: var(--spacing-5);
   color: var(--text-high);
 }
 
 h2 {
-  font-size: 32px;
-  line-height: 40px;
+  font-size: var(--font-size-3xl);
+  line-height: 1.25;
   font-weight: 600;
   margin-bottom: var(--spacing-4);
   color: var(--text-high);
 }
 
 h3 {
-  font-size: 24px;
-  line-height: 32px;
+  font-size: var(--font-size-2xl);
+  line-height: 1.33;
   font-weight: 600;
   margin-bottom: var(--spacing-3);
   color: var(--text-high);
 }
 
 .body-lg {
-  font-size: 18px;
-  line-height: 28px;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-relaxed);
   color: var(--text-low);
 }
 
 .caption {
-  font-size: 13px;
-  line-height: 20px;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
   font-weight: 500;
   color: var(--text-low);
 }
@@ -123,7 +123,7 @@ h3 {
 /* Контейнеры */
 .upload-container {
   background-color: var(--surface0);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: var(--elevation-4);
   padding: var(--spacing-6);
   margin-bottom: var(--spacing-6);

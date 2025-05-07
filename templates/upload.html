@@ -5,21 +5,21 @@
 
 <style>
   .upload-container {
-    padding: 2rem;
-    border-radius: 10px;
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-    background-color: #fff;
-    margin-top: 2rem;
-    margin-bottom: 2rem;
+    padding: var(--spacing-6);
+    border-radius: var(--radius-md);
+    box-shadow: var(--elevation-4);
+    background-color: var(--surface0);
+    margin-top: var(--spacing-6);
+    margin-bottom: var(--spacing-6);
   }
 
   .upload-heading {
-    margin-bottom: 1.5rem;
-    color: #343a40;
+    margin-bottom: var(--spacing-5);
+    color: var(--text-high);
   }
 
   .file-input-container {
-    margin-bottom: 1.5rem;
+    margin-bottom: var(--spacing-5);
   }
 
   .progress {
@@ -55,7 +55,7 @@
   .loader {
     width: 20px;
     height: 20px;
-    margin-left: 10px;
+    margin-left: var(--spacing-3);
     border: 3px solid rgba(var(--color-primary-rgb), 0.2);
     border-radius: 50%;
     border-top-color: var(--color-primary);
@@ -64,36 +64,36 @@
 
   /* Дополнительный прогресс-бар для S3 */
   .s3-progress-container {
-    margin-top: 0.5rem;
-    margin-bottom: 0.5rem;
-    padding: 0.5rem;
-    font-size: 0.9rem;
+    margin-top: var(--spacing-2);
+    margin-bottom: var(--spacing-2);
+    padding: var(--spacing-2);
+    font-size: var(--font-size-sm);
     display: flex;
     align-items: center;
-    background-color: #f8f9fa;
-    border-radius: 0.5rem;
-    border: 1px solid #e9ecef;
+    background-color: var(--surface0);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
   }
 
   .s3-progress-text {
     min-width: 110px;
     font-weight: 500;
-    color: #495057;
+    color: var(--text-low);
   }
 
   .s3-progress {
     flex-grow: 1;
     height: 0.5rem;
-    background-color: #e9ecef;
-    border-radius: 0.25rem;
+    background-color: var(--border-color);
+    border-radius: var(--radius-sm);
     overflow: hidden;
-    margin: 0 10px;
+    margin: 0 var(--spacing-3);
   }
 
   .s3-progress-bar {
     height: 100%;
     background-color: var(--color-secondary);
-    transition: width 0.2s ease;
+    transition: width var(--transition-fast);
   }
 
   .s3-progress-value {
@@ -112,14 +112,14 @@
   /* Стили для бейджей форматов */
   .format-badge {
     display: inline-block;
-    padding: 0.4rem 0.8rem;
-    margin-right: 0.4rem;
-    margin-bottom: 0.5rem;
+    padding: var(--spacing-2) var(--spacing-3);
+    margin-right: var(--spacing-2);
+    margin-bottom: var(--spacing-2);
     background-color: var(--color-primary);
     color: white;
-    border-radius: 20px;
+    border-radius: var(--radius-pill);
     font-weight: 500;
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
   }
 </style>
 
@@ -129,7 +129,7 @@
 
 <div class="row justify-content-center">
   <div class="col-md-8">
-    <div class="upload-container">
+    <div class="content-container upload-container">
       <h2 class="upload-heading text-center">Превратите аудио в текст</h2>
       <p class="text-center body-lg mb-4">
         Готовы к магии? Загрузите волну — мы превратим её в слова
@@ -157,7 +157,7 @@
           <label for="file" class="form-label">Выберите свой файл:</label>
           <input
             type="file"
-            class="form-control"
+            class="form-control form-control-common"
             id="file"
             name="file"
             accept="audio/*,video/*"
@@ -166,9 +166,9 @@
           <small class="form-text text-muted">Поддерживаются MP3, WAV, MP4, AVI и другие</small>
         </div>
 
-        <div class="progress mb-2">
+        <div class="progress progress-common mb-2">
           <div
-            class="progress-bar"
+            class="progress-bar progress-bar-common"
             role="progressbar"
             style="width: 0%"
             aria-valuenow="0"
@@ -180,16 +180,16 @@
         </div>
 
         <div class="upload-status text-center mb-3" style="display: none">
-          <span id="uploadStatusText" class="text-muted">Обработка файла...</span>
+          <span id="uploadStatusText" class="text-low">Обработка файла...</span>
           <div class="loader"></div>
         </div>
 
         <div class="d-grid">
-          <button type="submit" class="btn btn-primary btn-lg">Загрузить файл</button>
+          <button type="submit" class="btn-common btn-highlight btn-lg">Загрузить файл</button>
         </div>
       </form>
 
-      <div id="transcriptDetails" class="transcript-details">
+      <div id="transcriptDetails" class="transcript-details content-container" style="display: none;">
         <h4>Информация о вашем файле</h4>
         <ul class="list-group">
           <li class="list-group-item">
@@ -202,13 +202,33 @@
           </li>
           <li class="list-group-item">
             <strong>Длительность:</strong>
-            <span id="duration"></span>
+            <span id="fileDuration"></span>
           </li>
           <li class="list-group-item">
             <strong>Статус:</strong>
-            <span id="status"></span>
+            <span id="fileStatus" class="status-indicator">Ожидание...</span>
           </li>
         </ul>
+        <div class="text-center mt-4 mb-2">
+          <div id="startProcessingContainer" style="display: none;">
+            <button
+              type="button"
+              id="startProcessingBtn"
+              class="btn-common btn-success"
+            >
+              <i class="bi bi-play-fill"></i> Начать транскрипцию
+            </button>
+          </div>
+          <div id="viewTranscriptContainer" style="display: none;">
+            <a
+              href="#"
+              id="viewTranscriptBtn"
+              class="btn-common btn-highlight"
+            >
+              <i class="bi bi-file-earmark-text"></i> Просмотреть транскрипт
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -217,5 +237,269 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="/static/js/upload-form.js"></script>
+<script>
+  // JavaScript для обработки загрузки файла
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("uploadForm");
+    const fileInput = document.getElementById("file");
+    const progressBar = document.querySelector(".progress-bar");
+    const progress = document.querySelector(".progress");
+    const errorMessage = document.getElementById("errorMessage");
+    const uploadStatus = document.querySelector(".upload-status");
+    const uploadStatusText = document.getElementById("uploadStatusText");
+    const transcriptDetails = document.getElementById("transcriptDetails");
+    
+    // Элементы для отображения информации о транскрипте
+    const fileName = document.getElementById("fileName");
+    const fileSize = document.getElementById("fileSize");
+    const fileDuration = document.getElementById("fileDuration");
+    const fileStatus = document.getElementById("fileStatus");
+    const startProcessingContainer = document.getElementById("startProcessingContainer");
+    const viewTranscriptContainer = document.getElementById("viewTranscriptContainer");
+    const startProcessingBtn = document.getElementById("startProcessingBtn");
+    const viewTranscriptBtn = document.getElementById("viewTranscriptBtn");
+    
+    // Генерируем уникальный ID для отслеживания загрузки
+    const clientUploadId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    let eventSource;
+    
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      
+      const file = fileInput.files[0];
+      if (!file) {
+        showError("Пожалуйста, выберите файл для загрузки");
+        return;
+      }
+      
+      // Проверка размера файла (максимум 2GB)
+      if (file.size > 2 * 1024 * 1024 * 1024) {
+        showError("Размер файла превышает 2GB. Пожалуйста, выберите файл меньшего размера.");
+        return;
+      }
+      
+      // Проверяем тип файла
+      const fileType = file.type;
+      if (!fileType.startsWith('audio/') && !fileType.startsWith('video/')) {
+        showError("Поддерживаются только аудио и видео файлы.");
+        return;
+      }
+      
+      // Скрываем ошибки и показываем прогресс
+      errorMessage.style.display = "none";
+      progress.style.display = "block";
+      uploadStatus.style.display = "flex";
+      uploadStatusText.textContent = "Загрузка файла...";
+      
+      // Создаем объект FormData для отправки файла
+      const formData = new FormData(form);
+      formData.append("client_upload_id", clientUploadId);
+      
+      // Fetch API
+      fetch(form.action, {
+        method: "POST",
+        body: formData,
+        credentials: "same-origin",
+      })
+        .then((response) => {
+          if (!response.ok) {
+            return response.json().then((data) => {
+              throw new Error(data.error || "Произошла ошибка при загрузке файла");
+            });
+          }
+          return response.json();
+        })
+        .then((data) => {
+          console.log("Успешный ответ:", data);
+          // Обновляем прогресс-бар до 80% (файл доставлен на сервер)
+          updateProgress(80);
+          
+          // Информация о транскрипте
+          updateTranscriptInfo(data);
+          
+          // Проверяем статус и обновляем UI
+          checkTranscriptStatus(data.upload_id, data.id);
+          
+          // Обработчик для запуска транскрипции
+          startProcessingBtn.addEventListener("click", function() {
+            startTranscription(data.id);
+          });
+          
+          // Обновляем ссылку на просмотр транскрипта
+          viewTranscriptBtn.href = data.redirect_url;
+        })
+        .catch((error) => {
+          console.error("Ошибка:", error);
+          showError(error.message);
+        });
+    });
+    
+    // Обновление прогресс-бара
+    function updateProgress(value) {
+      progressBar.style.width = value + "%";
+      progressBar.textContent = value + "%";
+      progressBar.setAttribute("aria-valuenow", value);
+    }
+    
+    // Отображение ошибки
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.style.display = "block";
+      progress.style.display = "none";
+      uploadStatus.style.display = "none";
+    }
+    
+    // Обновление информации о транскрипте
+    function updateTranscriptInfo(data) {
+      fileName.textContent = data.name;
+      
+      // Форматируем размер файла
+      const sizeMB = (data.file_size_bytes / (1024 * 1024)).toFixed(2);
+      fileSize.textContent = sizeMB + " МБ";
+      
+      // Форматируем длительность
+      const duration = data.audio_duration_seconds;
+      const hours = Math.floor(duration / 3600);
+      const minutes = Math.floor((duration % 3600) / 60);
+      const seconds = duration % 60;
+      
+      let durationText = "";
+      if (hours > 0) {
+        durationText = `${hours}:${minutes < 10 ? '0' : ''}${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+      } else {
+        durationText = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+      }
+      
+      fileDuration.textContent = durationText;
+      updateFileStatus(data.status);
+      
+      // Показываем блок с деталями
+      transcriptDetails.style.display = "block";
+    }
+    
+    // Обновление статуса файла
+    function updateFileStatus(status) {
+      fileStatus.className = "status-indicator";
+      
+      if (status === "waiting_for_transcription") {
+        fileStatus.classList.add("status-waiting");
+        fileStatus.innerHTML = '<i class="bi bi-pause-circle"></i> Не запущено';
+        startProcessingContainer.style.display = "block";
+        viewTranscriptContainer.style.display = "none";
+      } else if (status === "queued") {
+        fileStatus.classList.add("status-queued");
+        fileStatus.innerHTML = '<i class="bi bi-hourglass-split"></i> В очереди';
+        startProcessingContainer.style.display = "none";
+        viewTranscriptContainer.style.display = "none";
+      } else if (status === "processing") {
+        fileStatus.classList.add("status-processing");
+        fileStatus.innerHTML = '<i class="bi bi-gear-fill"></i> Обработка';
+        startProcessingContainer.style.display = "none";
+        viewTranscriptContainer.style.display = "none";
+      } else if (status === "completed") {
+        fileStatus.classList.add("status-completed");
+        fileStatus.innerHTML = '<i class="bi bi-check-circle"></i> Завершено';
+        startProcessingContainer.style.display = "none";
+        viewTranscriptContainer.style.display = "block";
+      } else if (status === "error") {
+        fileStatus.classList.add("status-error");
+        fileStatus.innerHTML = '<i class="bi bi-exclamation-triangle"></i> Ошибка';
+        startProcessingContainer.style.display = "block";
+        viewTranscriptContainer.style.display = "none";
+      }
+    }
+    
+    // Проверка статуса транскрипта
+    function checkTranscriptStatus(uploadId, transcriptId) {
+      // Если уже есть активное подключение, закрываем его
+      if (eventSource) {
+        eventSource.close();
+      }
+      
+      // Создаем новое SSE подключение
+      eventSource = new EventSource(`/upload-progress/${uploadId}/`);
+      
+      eventSource.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        console.log("Прогресс:", data);
+        
+        // Обновляем прогресс-бар
+        updateProgress(data.progress);
+        
+        // Обновляем текст статуса
+        uploadStatusText.textContent = data.message;
+        
+        // Если загрузка завершена, обновляем статус транскрипта
+        if (data.progress >= 100) {
+          updateFileStatus(data.status);
+          
+          // Закрываем SSE подключение
+          eventSource.close();
+        }
+      };
+      
+      eventSource.onerror = function(error) {
+        console.error("Ошибка SSE:", error);
+        eventSource.close();
+      };
+    }
+    
+    // Запуск транскрипции
+    function startTranscription(transcriptId) {
+      // Обновляем UI
+      startProcessingBtn.disabled = true;
+      startProcessingBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Запуск транскрипции...';
+      
+      // Отправляем запрос на изменение статуса
+      fetch(`/transcripts/${transcriptId}/update/`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCSRFToken()
+        },
+        body: JSON.stringify({
+          status: 'queued'
+        })
+      })
+      .then(response => {
+        if (!response.ok) {
+          return response.json().then(data => {
+            throw new Error(data.error || `Ошибка ${response.status}: ${response.statusText}`);
+          });
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.success) {
+          // Обновляем статус в UI
+          updateFileStatus('queued');
+        } else {
+          throw new Error(data.error || 'Не удалось запустить транскрипцию');
+        }
+      })
+      .catch(error => {
+        console.error('Ошибка:', error);
+        showError('Не удалось запустить транскрипцию: ' + error.message);
+        startProcessingBtn.disabled = false;
+        startProcessingBtn.innerHTML = '<i class="bi bi-play-fill"></i> Начать транскрипцию';
+      });
+    }
+    
+    // Получение CSRF токена из cookie
+    function getCSRFToken() {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, 'csrftoken='.length) === 'csrftoken=') {
+            cookieValue = decodeURIComponent(cookie.substring('csrftoken='.length));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+  });
+</script>
 {% endblock %}

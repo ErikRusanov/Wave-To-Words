@@ -14,9 +14,11 @@
   --color-error-rgb: 232, 81, 78;
   --color-success: #28A46F;
   --color-success-rgb: 40, 164, 111;
+  --color-success-hover: #1E8057;
   --color-surface0: #FFFFFF;
   --color-surface1: #F5F6F8;
   --color-text-high: #1A1A1A;
+  --color-text-medium: #717171;
   --color-text-low: #4A4A4A;
   --color-text-disabled: #9EA3AF;
   
@@ -50,6 +52,20 @@
   --status-error-text: var(--color-danger-dark);
   --danger-color: var(--color-error);
   --danger-hover-bg: var(--color-danger-light);
+
+  /* Цвета для стилей Wave to Words */
+  --queued-color: #ff8c00;
+  --queued-color-rgb: 255, 140, 0;
+  --processing-color: #e6b800;
+  --processing-color-rgb: 230, 184, 0;
+  --completed-color: #52c41a;
+  --completed-color-rgb: 82, 196, 26;
+  --error-color: #f5222d;
+  --error-color-rgb: 245, 34, 45;
+  --waiting-color: #1890ff;
+  --waiting-color-rgb: 24, 144, 255;
+  --highlight-color: #ff9900;
+  --highlight-color-rgb: 255, 153, 0;
   
   /* Радиусы */
   --radius-none: 0;
@@ -57,10 +73,14 @@
   --radius-md: 10px;
   --radius-lg: 16px;
   --radius-xl: 24px;
+  --radius-pill: 9999px;
   
   /* Тени */
-  --elevation-4: 0 1px 2px rgba(0, 0, 0, .05);
-  --elevation-12: 0 6px 20px rgba(0, 0, 0, .12);
+  --elevation-4: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --elevation-8: 0 2px 4px rgba(0, 0, 0, 0.08);
+  --elevation-12: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --elevation-16: 0 6px 10px rgba(0, 0, 0, 0.12);
+  --elevation-24: 0 8px 16px rgba(0, 0, 0, 0.15);
   
   /* Отступы */
   --spacing-1: 4px;
@@ -75,4 +95,25 @@
   
   /* Цвета темы */
   --card-bg: var(--color-surface0);
+  --border-color: #D2D6DB;
+  --border-color-light: rgba(210, 214, 219, 0.5);
+  
+  /* Анимации и переходы */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+  --transition-slow: 0.4s ease;
+  
+  /* Типографика */
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+  --font-size-4xl: 2.25rem;
+  
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
 } 

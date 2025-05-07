@@ -10,7 +10,7 @@
 {% block content %}
 <div class="transcript-page-container">
   <!-- Fixed header with file information -->
-  <div class="fixed-header">
+  <div class="fixed-header content-container">
     <div class="file-title-section">
       <input type="text" 
              class="editable-title" 
@@ -21,8 +21,8 @@
     </div>
     
     <div class="file-metadata">
-      <div class="metadata-row">
-        <div class="metadata-item">
+      <div class="metadata-container">
+        <div class="metadata-item-common">
           <div class="metadata-icon"><i class="bi bi-calendar-date"></i></div>
           <div class="metadata-content">
             <span class="metadata-label">Дата загрузки</span>
@@ -30,7 +30,7 @@
           </div>
         </div>
         
-        <div class="metadata-item">
+        <div class="metadata-item-common">
           <div class="metadata-icon"><i class="bi bi-file-earmark"></i></div>
           <div class="metadata-content">
             <span class="metadata-label">Размер файла</span>
@@ -38,7 +38,7 @@
           </div>
         </div>
         
-        <div class="metadata-item">
+        <div class="metadata-item-common">
           <div class="metadata-icon"><i class="bi bi-clock"></i></div>
           <div class="metadata-content">
             <span class="metadata-label">Длительность</span>
@@ -48,7 +48,7 @@
       </div>
       
       <div class="status-actions-row">
-        <div class="transcript-status 
+        <div class="status-indicator 
           {% if transcript.status == 'waiting_for_transcription' %}status-waiting{% endif %}
           {% if transcript.status == 'queued' %}status-queued{% endif %}
           {% if transcript.status == 'processing' %}status-processing{% endif %}
@@ -70,7 +70,7 @@
         </div>
         
         <div class="actions-container">
-          <a target="_blank" href="{{ download_url }}" class="btn btn-primary download-btn">
+          <a target="_blank" href="{{ download_url }}" class="btn-common btn-highlight">
             <i class="bi bi-download"></i> Скачать файл
           </a>
           {% if transcript.status == "waiting_for_transcription" or transcript.status == "completed" or transcript.status == "error" %}
@@ -83,7 +83,7 @@
           {% endif %}
           
           {% if transcript.status == "waiting_for_transcription" %}
-          <button type="button" class="btn btn-success convert-btn" id="start-transcription-btn">
+          <button type="button" class="btn-common btn-success" id="start-transcription-btn">
             <i class="bi bi-file-earmark-text"></i> Превратить в текст
           </button>
           {% endif %}

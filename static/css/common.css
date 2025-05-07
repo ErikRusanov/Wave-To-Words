@@ -1,0 +1,194 @@
+/* Common components styling */
+
+/* Card styling */
+.card-common {
+  background-color: var(--surface0);
+  border-radius: var(--radius-md);
+  border: none;
+  box-shadow: var(--elevation-4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+}
+
+.card-common:hover {
+  box-shadow: var(--elevation-12);
+}
+
+/* Status indicators */
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  font-size: 0.9rem;
+  border: none;
+  box-shadow: var(--elevation-4);
+}
+
+.status-indicator i {
+  margin-right: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.status-indicator.status-queued {
+  background-color: rgba(var(--queued-color-rgb), 0.12);
+  color: var(--queued-color);
+}
+
+.status-indicator.status-processing {
+  background-color: rgba(var(--processing-color-rgb), 0.12);
+  color: var(--processing-color);
+}
+
+.status-indicator.status-waiting {
+  background-color: rgba(var(--waiting-color-rgb), 0.12);
+  color: var(--waiting-color);
+}
+
+.status-indicator.status-completed {
+  background-color: rgba(var(--completed-color-rgb), 0.12);
+  color: var(--completed-color);
+}
+
+.status-indicator.status-error {
+  background-color: rgba(var(--error-color-rgb), 0.12);
+  color: var(--error-color);
+}
+
+/* Button styling */
+.btn-common {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.2rem;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+  box-shadow: var(--elevation-4);
+}
+
+.btn-common:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-12);
+}
+
+.btn-common.btn-highlight {
+  background-color: var(--highlight-color);
+  border-color: var(--highlight-color);
+  color: white;
+}
+
+.btn-common.btn-highlight:hover {
+  background-color: rgba(var(--highlight-color-rgb), 0.9);
+  border-color: rgba(var(--highlight-color-rgb), 0.9);
+}
+
+.btn-common.btn-success {
+  background-color: var(--color-success);
+  border-color: var(--color-success);
+  color: white;
+}
+
+.btn-common.btn-success:hover {
+  background-color: var(--color-success-hover, #0f9960);
+  border-color: var(--color-success-hover, #0f9960);
+}
+
+/* Metadata styling */
+.metadata-container {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.metadata-item-common {
+  display: flex;
+  align-items: center;
+  background-color: transparent;
+  padding: 0.5rem 0;
+  min-width: 160px;
+}
+
+.metadata-icon {
+  color: var(--text-medium);
+  font-size: 1rem;
+  margin-right: 0.75rem;
+  opacity: 0.7;
+}
+
+.metadata-icon i {
+  font-size: 1.1rem;
+}
+
+.metadata-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.metadata-label {
+  font-size: 0.65rem;
+  color: var(--text-low);
+  margin-bottom: 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.metadata-value {
+  font-weight: 500;
+  color: var(--text-high);
+  font-size: 0.9rem;
+}
+
+/* Container styling */
+.content-container {
+  background-color: var(--surface0);
+  padding: 1rem 1.5rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-4);
+  margin-bottom: 1.5rem;
+}
+
+/* Progress bar */
+.progress-common {
+  height: 0.5rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--border-color);
+  overflow: hidden;
+}
+
+.progress-bar-common {
+  height: 100%;
+  background-color: var(--color-primary);
+  transition: width 0.3s ease;
+}
+
+/* Text formatting utilities */
+.text-high {
+  color: var(--text-high);
+}
+
+.text-medium {
+  color: var(--text-medium);
+}
+
+.text-low {
+  color: var(--text-low);
+}
+
+/* Form elements */
+.form-control-common {
+  padding: var(--spacing-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background-color: var(--surface0);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control-common:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(var(--color-primary-rgb), 0.25);
+  outline: none;
+} 
