@@ -73,14 +73,6 @@
           <a target="_blank" href="{{ download_url }}" class="btn-common btn-highlight">
             <i class="bi bi-download"></i> Скачать файл
           </a>
-          {% if transcript.status == "waiting_for_transcription" or transcript.status == "completed" or transcript.status == "error" %}
-          <form method="post" action="{% url 'delete_transcript' transcript.id %}" class="delete-form" onsubmit="return confirm('Вы уверены, что хотите удалить этот транскрипт?');">
-            {% csrf_token %}
-            <button type="submit" class="delete-button" aria-label="Удалить транскрипт">
-              <i class="bi bi-trash"></i>
-            </button>
-          </form>
-          {% endif %}
           
           {% if transcript.status == "waiting_for_transcription" %}
           <button type="button" class="btn-common btn-success" id="start-transcription-btn">
@@ -90,6 +82,15 @@
         </div>
       </div>
     </div>
+    
+    {% if transcript.status == "waiting_for_transcription" or transcript.status == "completed" or transcript.status == "error" %}
+    <form method="post" action="{% url 'delete_transcript' transcript.id %}" class="delete-form" onsubmit="return confirm('Вы уверены, что хотите удалить этот транскрипт?');">
+      {% csrf_token %}
+      <button type="submit" class="delete-button" aria-label="Удалить транскрипт">
+        <i class="bi bi-trash"></i>
+      </button>
+    </form>
+    {% endif %}
   </div>
 
   {% if transcript.status == "completed" and speakers %}
