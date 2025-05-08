@@ -8,6 +8,7 @@ class UserAdmin(BaseUserAdmin):
     list_display = (
         "email",
         "name",
+        "minutes_left",
         "is_staff",
         "is_superuser",
         "created_at",
@@ -16,7 +17,7 @@ class UserAdmin(BaseUserAdmin):
     list_filter = ("is_staff", "is_superuser", "is_active")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Personal Info", {"fields": ("name",)}),
+        ("Personal Info", {"fields": ("name", "minutes_left")}),
         (
             "Permissions",
             {
@@ -35,7 +36,7 @@ class UserAdmin(BaseUserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("email", "name", "password1", "password2"),
+                "fields": ("email", "name", "minutes_left", "password1", "password2"),
             },
         ),
     )
