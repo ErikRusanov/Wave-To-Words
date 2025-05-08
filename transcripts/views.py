@@ -13,7 +13,7 @@ from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
-from .models import Speaker, Transcript
+from .models import Speaker, Transcript, TranscriptSegment
 from .utils.audio import extract_audio_from_file, get_audio_duration
 from .utils.export import export_to_docx
 from .utils.storage import check_s3_connection, generate_s3_key, upload_file_to_s3
@@ -1045,4 +1045,72 @@ def update_speaker(request, speaker_id):
         response = JsonResponse(
             {"error": f"Ошибка при обновлении спикера: {str(e)}"}, status=500
         )
+        return response
+
+
+@require_http_methods(["PATCH", "OPTIONS"])
+def update_segment(request, segment_id):
+    """
+    Обновление текста сегмента транскрипта
+    """
+    # Обработка OPTIONS запроса для предварительной проверки CORS
+    if request.method == "OPTIONS":
+        response = JsonResponse({"status": "ok"})
+        response["Allow"] = "PATCH, OPTIONS"
+        # Добавляем CORS заголовки
+        response["Access-Control-Allow-Origin"] = "*"
+        response["Access-Control-Allow-Methods"] = "PATCH, OPTIONS"
+        response["Access-Control-Allow-Headers"] = "Content-Type, X-CSRFToken"
+        return response
+
+    try:
+        # Получаем данные из тела запроса
+        data = json.loads(request.body)
+
+        # Получаем сегмент
+        segment = TranscriptSegment.objects.get(id=segment_id)
+
+        # Обновляем текст, если он предоставлен
+        if "text" in data:
+            old_text = segment.text
+            segment.text = data["text"]
+            # Логируем только первые 50 символов текста для краткости
+            logger.info(
+                f"Текст сегмента {segment_id} изменен с '{old_text[:50]}...' на '{data['text'][:50]}...'"
+            )
+            segment.save()
+
+            response = JsonResponse(
+                {"id": str(segment.id), "text": segment.text, "success": True}
+            )
+            # Добавляем CORS заголовки в ответ
+            response["Access-Control-Allow-Origin"] = "*"
+            return response
+        else:
+            response = JsonResponse(
+                {"error": "Текст сегмента не предоставлен"}, status=400
+            )
+            response["Access-Control-Allow-Origin"] = "*"
+            return response
+
+    except TranscriptSegment.DoesNotExist:
+        logger.warning(f"Сегмент с ID {segment_id} не найден при попытке обновления")
+        response = JsonResponse(
+            {"error": f"Сегмент с ID {segment_id} не найден"}, status=404
+        )
+        response["Access-Control-Allow-Origin"] = "*"
+        return response
+    except json.JSONDecodeError:
+        logger.warning(
+            f"Неверный формат JSON в запросе на обновление сегмента {segment_id}"
+        )
+        response = JsonResponse({"error": "Неверный формат данных"}, status=400)
+        response["Access-Control-Allow-Origin"] = "*"
+        return response
+    except Exception as e:
+        logger.error(f"Ошибка при обновлении сегмента: {str(e)}", exc_info=True)
+        response = JsonResponse(
+            {"error": f"Ошибка при обновлении сегмента: {str(e)}"}, status=500
+        )
+        response["Access-Control-Allow-Origin"] = "*"
         return response

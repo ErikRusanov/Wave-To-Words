@@ -102,13 +102,22 @@
     <div class="transcript-content">
       <div class="transcript-segments-container">
         {% for segment in segments %}
-          <div class="transcript-segment" data-speaker-id="{{ segment.speaker.id }}">
+          <div class="transcript-segment" data-speaker-id="{{ segment.speaker.id }}" data-segment-id="{{ segment.id }}">
             <div class="segment-speaker">
               <div class="segment-speaker-name">{{ segment.speaker.name }}</div>
               <div class="segment-time">{{ segment.start_time|format_timestamp }} - {{ segment.end_time|format_timestamp }}</div>
             </div>
             <div class="segment-text">
-              <p>{{ segment.text }}</p>
+              <div class="segment-text-container">
+                <p class="segment-text-content">{{ segment.text }}</p>
+                <textarea class="segment-text-input" style="display: none;">{{ segment.text }}</textarea>
+                <button class="edit-segment-btn" aria-label="Редактировать текст">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="save-segment-btn" style="display: none;" aria-label="Сохранить текст">
+                  <i class="bi bi-check"></i>
+                </button>
+              </div>
             </div>
           </div>
         {% endfor %}

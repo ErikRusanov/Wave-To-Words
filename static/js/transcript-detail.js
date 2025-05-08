@@ -22,6 +22,9 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Инициализируем функционал для редактирования имён спикеров
   initializeSpeakerEditing();
+  
+  // Инициализируем функционал для редактирования текста сегментов
+  initializeSegmentEditing();
 });
 
 function initializeTranscriptionButton() {
@@ -655,4 +658,158 @@ function initializeSpeakerEditing() {
       });
     }
   });
+}
+
+// Функция для инициализации редактирования текста сегментов
+function initializeSegmentEditing() {
+  const segments = document.querySelectorAll('.transcript-segment');
+  
+  segments.forEach(segment => {
+    const segmentId = segment.dataset.segmentId;
+    const textContent = segment.querySelector('.segment-text-content');
+    const textInput = segment.querySelector('.segment-text-input');
+    const editBtn = segment.querySelector('.edit-segment-btn');
+    const saveBtn = segment.querySelector('.save-segment-btn');
+    
+    if (!textContent || !textInput || !editBtn || !saveBtn) return;
+    
+    // Оригинальный текст сегмента
+    let originalText = textContent.textContent;
+    
+    // Обработчик нажатия на кнопку редактирования
+    editBtn.addEventListener('click', function(e) {
+      e.stopPropagation(); // Предотвращаем другие действия
+      enterEditMode();
+    });
+    
+    // Обработчик нажатия на кнопку сохранения
+    saveBtn.addEventListener('click', function(e) {
+      e.stopPropagation(); // Предотвращаем другие действия
+      saveSegmentText();
+    });
+    
+    // Обработчик нажатия клавиш в поле ввода
+    textInput.addEventListener('keydown', function(e) {
+      // Для Escape отменяем изменения
+      if (e.key === 'Escape') {
+        exitEditMode(true); // Отменяем изменения
+      }
+      
+      // Для Ctrl+Enter или Command+Enter сохраняем изменения
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        saveSegmentText();
+      }
+    });
+    
+    // Обработчик ввода для автоматического изменения высоты
+    textInput.addEventListener('input', function() {
+      autoResizeTextarea(this);
+    });
+    
+    // Функция для входа в режим редактирования
+    function enterEditMode() {
+      // Сохраняем текущий текст
+      originalText = textContent.textContent;
+      
+      // Показываем поле ввода и кнопку сохранения
+      textContent.style.display = 'none';
+      textInput.style.display = 'block';
+      editBtn.style.display = 'none';
+      saveBtn.style.display = 'flex';
+      
+      // Устанавливаем значение поля ввода и фокус
+      textInput.value = originalText;
+      
+      // Автоматически регулируем высоту текстового поля
+      autoResizeTextarea(textInput);
+      
+      textInput.focus();
+      
+      // Ставим курсор в конец текста
+      textInput.setSelectionRange(textInput.value.length, textInput.value.length);
+    }
+    
+    // Функция для выхода из режима редактирования
+    function exitEditMode(revert = false) {
+      // Если нужно отменить изменения
+      if (revert) {
+        textInput.value = originalText;
+      }
+      
+      // Скрываем поле ввода и кнопку сохранения
+      textContent.style.display = '';
+      textInput.style.display = 'none';
+      editBtn.style.display = ''; // Возвращаем в исходное состояние (отображение будет контролироваться CSS)
+      saveBtn.style.display = 'none';
+    }
+    
+    // Функция для сохранения текста сегмента
+    function saveSegmentText() {
+      const newText = textInput.value.trim();
+      
+      // Проверяем, изменился ли текст и не пустой ли он
+      if (newText !== originalText && newText !== '') {
+        // Отправляем запрос на обновление текста сегмента
+        updateSegmentText(segmentId, newText);
+      } else if (newText === '') {
+        // Если поле пустое, возвращаем исходное значение
+        textInput.value = originalText;
+      }
+      
+      exitEditMode();
+    }
+    
+    // Функция для обновления текста сегмента на сервере
+    function updateSegmentText(segmentId, newText) {
+      // Получаем CSRF-токен
+      const csrftoken = getCookie('csrftoken');
+      
+      // Отправляем PATCH-запрос на обновление текста
+      fetch(`/transcripts/segments/${segmentId}/update/`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrftoken
+        },
+        body: JSON.stringify({
+          text: newText
+        })
+      })
+      .then(response => {
+        if (!response.ok) {
+          return response.json().then(data => {
+            throw new Error(data.error || `Ошибка ${response.status}: ${response.statusText}`);
+          });
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.success) {
+          // Обновляем текст на странице
+          textContent.textContent = newText;
+          
+          // Запоминаем новый исходный текст
+          originalText = newText;
+        } else {
+          throw new Error(data.error || 'Произошла ошибка при обновлении');
+        }
+      })
+      .catch(error => {
+        console.error('Ошибка:', error);
+        // Возвращаем исходный текст в случае ошибки
+        textContent.textContent = originalText;
+        alert('Не удалось обновить текст сегмента: ' + error.message);
+      });
+    }
+  });
+}
+
+// Функция для автоматического изменения высоты текстового поля
+function autoResizeTextarea(textarea) {
+  // Сбрасываем высоту, чтобы получить правильное значение scrollHeight
+  textarea.style.height = 'auto';
+  
+  // Устанавливаем высоту равной scrollHeight + небольшой запас
+  textarea.style.height = (textarea.scrollHeight) + 'px';
 } 
