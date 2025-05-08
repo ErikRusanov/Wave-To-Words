@@ -76,7 +76,7 @@
         </div>
         
         <div class="actions-container">
-          {% if transcript.status != "waiting_for_transcription" %}
+          {% if transcript.status == "completed" %}
           <button type="button" class="btn-common btn-highlight" id="export-btn">
             <i class="bi bi-box-arrow-up"></i> Экспорт
           </button>
@@ -175,7 +175,7 @@
         <div class="export-tab-content" id="source-file-tab">
           <p>Скачать аудиофайл:</p>
           <div class="export-options">
-            <a href="{{ download_url }}" class="btn-common btn-highlight btn-full-width">
+            <a target="_blank" href="{{ download_url }}" class="btn-common btn-highlight btn-full-width">
               <i class="bi bi-download"></i> Скачать
             </a>
           </div>
