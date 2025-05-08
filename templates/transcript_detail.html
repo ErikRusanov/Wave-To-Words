@@ -182,6 +182,13 @@
     var btn = document.getElementById('export-btn');
     var closeBtn = document.getElementById('close-modal');
     var tabs = document.querySelectorAll('.export-tab');
+    var modalContent = document.querySelector('.export-modal-content');
+    var isMobile = window.innerWidth <= 480;
+    
+    // Обновляем состояние isMobile при изменении размера окна
+    window.addEventListener('resize', function() {
+      isMobile = window.innerWidth <= 480;
+    });
     
     if (modal) {
       // Скрываем модальное окно изначально
@@ -192,32 +199,54 @@
         btn.onclick = function() {
           modal.style.display = 'flex';
           document.body.style.overflow = 'hidden';
+          
+          // Добавляем класс для анимации на мобильных устройствах
+          if (isMobile && modalContent) {
+            modalContent.style.transform = 'translateY(0)';
+          }
         }
       }
       
       // Закрытие модального окна
       if (closeBtn) {
         closeBtn.onclick = function() {
-          modal.style.display = 'none';
-          document.body.style.overflow = '';
+          closeModal();
         }
       }
       
       // Закрытие по клику вне модального окна
       window.onclick = function(event) {
         if (event.target == modal) {
-          modal.style.display = 'none';
-          document.body.style.overflow = '';
+          closeModal();
         }
       }
       
       // Закрытие по клавише Escape
       document.addEventListener('keydown', function(event) {
         if (event.key === 'Escape' && modal.style.display === 'flex') {
+          closeModal();
+        }
+      });
+      
+      // Функция закрытия модального окна с анимацией
+      function closeModal() {
+        if (isMobile && modalContent) {
+          // На мобильных устройствах сначала анимируем закрытие
+          modalContent.style.transform = 'translateY(100%)';
+          
+          // Затем скрываем модальное окно
+          setTimeout(function() {
+            modal.style.display = 'none';
+            document.body.style.overflow = '';
+            // Сбрасываем трансформацию после закрытия
+            modalContent.style.transform = '';
+          }, 300);
+        } else {
+          // На десктопах сразу скрываем
           modal.style.display = 'none';
           document.body.style.overflow = '';
         }
-      });
+      }
       
       // Переключение табов
       tabs.forEach(function(tab) {
@@ -244,6 +273,50 @@
           }
         }
       });
+      
+      // Добавляем свайп вниз для закрытия на мобильных устройствах
+      if (modalContent) {
+        var touchStartY = 0;
+        var touchMoveY = 0;
+        var isDragging = false;
+        
+        modalContent.addEventListener('touchstart', function(e) {
+          // Начинаем отслеживать только при свайпе от верхней части модалки
+          if (e.touches[0].clientY - modalContent.getBoundingClientRect().top < 50) {
+            touchStartY = e.touches[0].clientY;
+            isDragging = true;
+          }
+        });
+        
+        modalContent.addEventListener('touchmove', function(e) {
+          if (!isDragging) return;
+          
+          touchMoveY = e.touches[0].clientY;
+          var deltaY = touchMoveY - touchStartY;
+          
+          // Разрешаем свайп только вниз
+          if (deltaY > 0) {
+            e.preventDefault();
+            modalContent.style.transform = 'translateY(' + deltaY + 'px)';
+          }
+        });
+        
+        modalContent.addEventListener('touchend', function() {
+          if (!isDragging) return;
+          
+          var deltaY = touchMoveY - touchStartY;
+          
+          // Если свайп достаточно большой, закрываем модальное окно
+          if (deltaY > 100) {
+            closeModal();
+          } else {
+            // Иначе возвращаем на место
+            modalContent.style.transform = '';
+          }
+          
+          isDragging = false;
+        });
+      }
     }
   });
 </script>
