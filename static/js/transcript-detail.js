@@ -19,6 +19,8 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Инициализируем переключатели для мобильной версии
   initializeMobileToggles();
+  
+  // Модальное окно экспорта инициализируется через инлайновый скрипт
 });
 
 function initializeTranscriptionButton() {

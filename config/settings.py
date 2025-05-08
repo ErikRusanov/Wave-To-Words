@@ -273,4 +273,6 @@ ASSEMBLYAI_SETTINGS = {
 }
 
 # Telegram Support Configuration
-TELEGRAM_SUPPORT_URL = os.getenv("TELEGRAM_SUPPORT_URL", "https://t.me/wave2words_support")
+TELEGRAM_SUPPORT_URL = os.getenv(
+    "TELEGRAM_SUPPORT_URL", "https://t.me/wave2words_support"
+)

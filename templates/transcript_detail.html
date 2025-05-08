@@ -76,9 +76,9 @@
         </div>
         
         <div class="actions-container">
-          <a target="_blank" href="{{ download_url }}" class="btn-common btn-highlight">
-            <i class="bi bi-download"></i> Скачать файл
-          </a>
+          <button type="button" class="btn-common btn-highlight" id="export-btn">
+            <i class="bi bi-box-arrow-up"></i> Экспорт
+          </button>
           
           {% if transcript.status == "waiting_for_transcription" %}
           <button type="button" class="btn-common btn-success" id="start-transcription-btn">
@@ -137,10 +137,114 @@
     </div>
   </div>
   {% endif %}
+  
+  <!-- Модальное окно для экспорта -->
+  <div id="export-modal" class="export-modal" style="display: none;">
+    <div class="export-modal-content card-common">
+      <div class="export-modal-header">
+        <h3 class="export-modal-title">Экспорт</h3>
+        <button type="button" class="close-modal" id="close-modal">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="export-modal-tabs">
+        <div class="export-tab active" data-tab="source-file">Исходный файл</div>
+        <div class="export-tab" data-tab="transcript">Транскрипт</div>
+      </div>
+      <div class="export-modal-body">
+        <div class="export-tab-content active" id="source-file-tab">
+          <p>Скачать оригинальный аудиофайл:</p>
+          <a href="{{ download_url }}" class="btn-common btn-highlight btn-full-width">
+            <i class="bi bi-download"></i> Скачать исходный файл
+          </a>
+        </div>
+        <div class="export-tab-content" id="transcript-tab">
+          <p>Опции экспорта транскрипта:</p>
+          <!-- Здесь будут опции экспорта транскрипта -->
+          <div class="export-options">
+            <p>Функциональность находится в разработке</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <!-- Вся функциональность (переключатели, работа со спикерами, прокрутка и т.д.) находится в transcript-detail.js -->
 <script src="/static/js/transcript-detail.js"></script>
+<!-- Дополнительный скрипт для модального окна -->
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Модальное окно
+    var modal = document.getElementById('export-modal');
+    var btn = document.getElementById('export-btn');
+    var closeBtn = document.getElementById('close-modal');
+    var tabs = document.querySelectorAll('.export-tab');
+    
+    if (modal) {
+      // Скрываем модальное окно изначально
+      modal.style.display = 'none';
+      
+      // Открытие модального окна
+      if (btn) {
+        btn.onclick = function() {
+          modal.style.display = 'flex';
+          document.body.style.overflow = 'hidden';
+        }
+      }
+      
+      // Закрытие модального окна
+      if (closeBtn) {
+        closeBtn.onclick = function() {
+          modal.style.display = 'none';
+          document.body.style.overflow = '';
+        }
+      }
+      
+      // Закрытие по клику вне модального окна
+      window.onclick = function(event) {
+        if (event.target == modal) {
+          modal.style.display = 'none';
+          document.body.style.overflow = '';
+        }
+      }
+      
+      // Закрытие по клавише Escape
+      document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && modal.style.display === 'flex') {
+          modal.style.display = 'none';
+          document.body.style.overflow = '';
+        }
+      });
+      
+      // Переключение табов
+      tabs.forEach(function(tab) {
+        tab.onclick = function() {
+          // Удаляем активные классы
+          tabs.forEach(function(t) {
+            t.classList.remove('active');
+          });
+          
+          // Добавляем активный класс текущему табу
+          this.classList.add('active');
+          
+          // Скрываем все контенты
+          var tabContents = document.querySelectorAll('.export-tab-content');
+          tabContents.forEach(function(content) {
+            content.classList.remove('active');
+          });
+          
+          // Показываем нужный контент
+          var tabId = this.getAttribute('data-tab');
+          var activeContent = document.getElementById(tabId + '-tab');
+          if (activeContent) {
+            activeContent.classList.add('active');
+          }
+        }
+      });
+    }
+  });
+</script>
 {% endblock %} 
