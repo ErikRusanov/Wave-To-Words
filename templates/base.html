@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/static/css/progress-wave.css">
     <link rel="stylesheet" href="/static/css/themes.css">
     <link rel="stylesheet" href="/static/css/header.css">
+    <link rel="stylesheet" href="/static/css/telegram-support.css">
     {% block extra_head %}{% endblock %}
     <style>
       body {
@@ -104,6 +105,14 @@
       </div>
       {% endblock %}
     </div>
+
+    <!-- Telegram Support Button -->
+    <a href="{{ settings.TELEGRAM_SUPPORT_URL }}" target="_blank" rel="noopener noreferrer" class="telegram-support-btn" title="Поддержка в Telegram">
+      <svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 48C37.2548 48 48 37.2548 48 24C48 10.7452 37.2548 0 24 0C10.7452 0 0 10.7452 0 24C0 37.2548 10.7452 48 24 48Z" fill="white"/>
+        <path d="M10.7548 23.7429L34.0572 14.1715C35.2785 13.6929 36.3644 14.3858 35.9358 16.3286L35.9372 16.3272L32.0287 34.36C31.6787 35.9472 30.7787 36.3115 29.4587 35.5715L23.5301 31.1429L20.6644 33.8929C20.2787 34.2786 19.9558 34.6015 19.2072 34.6015L19.7215 28.5715L31.2216 18.2358C31.8073 17.7286 31.0859 17.4429 30.3073 17.9501L16.0358 26.8643L10.1644 24.9858C8.61438 24.4786 8.57867 23.4715 10.7548 23.7429Z" fill="#FF8C00"/>
+      </svg>
+    </a>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/theme-toggle.js"></script>

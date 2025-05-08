@@ -79,6 +79,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "config.context_processors.settings_context",
             ],
         },
     },
@@ -270,3 +271,6 @@ ASSEMBLYAI_SETTINGS = {
     "FORMAT_TEXT": os.getenv("ASSEMBLYAI_FORMAT_TEXT", "True")
     == "True",  # Форматировать текст
 }
+
+# Telegram Support Configuration
+TELEGRAM_SUPPORT_URL = os.getenv("TELEGRAM_SUPPORT_URL", "https://t.me/wave2words_support")
