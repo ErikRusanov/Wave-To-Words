@@ -526,6 +526,16 @@ html[data-theme="dark"] {
     padding: 0;
   }
 
+  .status-indicator {
+    width: 100%;
+    justify-content: center;
+  }
+
+  #export-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
   .fixed-header {
     padding: var(--spacing-3);
     margin-top: var(--spacing-4);
@@ -668,10 +678,7 @@ html[data-theme="dark"] {
     margin-right: 0.3rem;
   }
   
-  .status-indicator {
-    width: 100%;
-    justify-content: center;
-  }
+
   
   .metadata-container {
     flex-direction: column;
@@ -1133,26 +1140,67 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
 
 .export-modal-tabs {
   display: flex;
-  border-bottom: 1px solid var(--border-color);
-  background-color: var(--surface1);
+  background-color: var(--surface0);
+  padding: 0 var(--spacing-4);
+  position: relative;
+}
+
+.export-modal-tabs::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background-color: var(--border-color);
+  opacity: 0.5;
 }
 
 .export-tab {
-  padding: var(--spacing-3) var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-2);
+  margin: 0 var(--spacing-2);
   cursor: pointer;
   color: var(--text-medium);
-  font-weight: 500;
-  transition: color 0.2s, border-color 0.2s;
-  border-bottom: 2px solid transparent;
+  font-weight: 600;
+  font-size: var(--font-size-md);
+  transition: color 0.2s ease;
+  border-bottom: none !important;
+  position: relative;
+  text-align: center;
+  overflow: hidden;
 }
 
 .export-tab:hover {
-  color: var(--text-high);
+  color: var(--color-primary);
 }
 
 .export-tab.active {
   color: var(--color-primary);
-  border-bottom: 2px solid var(--color-primary);
+}
+
+.export-tab::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  height: 3px;
+  background-color: var(--color-primary);
+  transition: width 0.3s ease, left 0.3s ease;
+  border-radius: 3px 3px 0 0;
+  opacity: 0;
+}
+
+.export-tab:hover::after {
+  width: 30%;
+  left: 35%;
+  opacity: 0.5;
+}
+
+.export-tab.active::after {
+  width: 100%;
+  left: 0;
+  opacity: 1;
 }
 
 .export-modal-body {
@@ -1161,10 +1209,15 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
 
 .export-tab-content {
   display: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .export-tab-content.active {
   display: block;
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .export-tab-content p {
@@ -1240,14 +1293,16 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
     position: sticky;
     top: 56px; /* Высота хедера */
     z-index: 1;
-    background-color: var(--surface1);
+    background-color: var(--surface0);
+    padding: 0;
   }
   
   .export-tab {
     flex: 1;
     text-align: center;
-    padding: 14px 0;
+    padding: 14px 4px;
     font-size: 15px;
+    margin: 0;
   }
   
   .export-modal-body {
@@ -1259,5 +1314,10 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
   .btn-full-width {
     padding: 14px;
     border-radius: var(--radius-md);
+  }
+  
+  .export-tab.active::after {
+    height: 3px;
+    opacity: 1;
   }
 } 
