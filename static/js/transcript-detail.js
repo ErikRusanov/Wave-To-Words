@@ -819,20 +819,6 @@ function updateStatusUI(newStatus, oldStatus) {
   
   if (!statusIndicator || !container) return;
   
-  // Если текущее содержимое уже соответствует запрашиваемому статусу, не обновляем UI заново
-  const hasProcessingAnimation = mainContent && mainContent.querySelector('.processing-animation');
-  const hasQueuedAnimation = mainContent && mainContent.querySelector('.queued-animation');
-  
-  if (newStatus === 'processing' && hasProcessingAnimation) {
-    console.log('UI уже показывает анимацию обработки, пропускаем обновление');
-    return;
-  }
-  
-  if (newStatus === 'queued' && hasQueuedAnimation) {
-    console.log('UI уже показывает анимацию очереди, пропускаем обновление');
-    return;
-  }
-  
   // Обновляем класс индикатора статуса
   statusIndicator.classList.remove('status-waiting', 'status-queued', 'status-processing', 'status-completed', 'status-error');
   
@@ -875,7 +861,7 @@ function updateStatusUI(newStatus, oldStatus) {
   
   // Если статус изменился на 'processing' или 'queued', показываем соответствующую анимацию
   if ((newStatus === 'processing' || newStatus === 'queued') && mainContent) {
-    // Удаляем текущее содержимое
+    // Очищаем текущее содержимое
     mainContent.innerHTML = '';
     
     // Создаем и добавляем соответствующую анимацию
@@ -905,6 +891,12 @@ function updateStatusUI(newStatus, oldStatus) {
     animationContainer.appendChild(animationSubtext);
     
     mainContent.appendChild(animationContainer);
+    
+    // Скрываем кнопку "Превратить в текст", так как она больше не нужна
+    const startTranscriptionBtn = document.getElementById('start-transcription-btn');
+    if (startTranscriptionBtn) {
+      startTranscriptionBtn.style.display = 'none';
+    }
   }
   
   // Если статус изменился на 'completed', перезагружаем страницу для отображения результатов
@@ -1190,16 +1182,9 @@ function initializeTranscriptionModal() {
       document.getElementById('processing-content').style.display = 'block';
       document.getElementById('error-content').style.display = 'none';
       
-      // Сразу обновляем статус на "В очереди" и показываем анимацию
-      // Это позволит пользователю видеть изменения мгновенно
+      // Сначала обновляем UI, чтобы показать пользователю изменения мгновенно
       currentTranscriptStatus = 'queued';
       updateStatusUI('queued');
-      
-      // Скрываем кнопку "Превратить в текст", так как она больше не нужна
-      const startTranscriptionBtn = document.getElementById('start-transcription-btn');
-      if (startTranscriptionBtn) {
-        startTranscriptionBtn.style.display = 'none';
-      }
       
       // Запускаем транскрипцию
       fetch(`/transcripts/${transcriptId}/deduct-minutes/`, {
@@ -1219,7 +1204,7 @@ function initializeTranscriptionModal() {
       })
       .then(data => {
         if (data.success) {
-          // Закрываем модальное окно
+          // Закрываем модальное окно после успешного запроса
           closeModal();
           
           // Подключаемся к SSE для получения обновлений о статусе
@@ -1235,6 +1220,7 @@ function initializeTranscriptionModal() {
         currentTranscriptStatus = 'waiting_for_transcription';
         updateStatusUI('waiting_for_transcription');
         
+        const startTranscriptionBtn = document.getElementById('start-transcription-btn');
         if (startTranscriptionBtn) {
           startTranscriptionBtn.style.display = 'inline-flex';
         }

@@ -1782,4 +1782,23 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
   background-size: 200% 100%;
   border-radius: 4px;
   animation: progress-animation 1.5s infinite linear;
+}
+
+/* Desktop-specific styles for main content to center the animation */
+@media (min-width: 769px) {
+  .main-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .main-content .status-animation-container {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    height: 70vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 } 

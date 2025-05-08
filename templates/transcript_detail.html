@@ -5,65 +5,6 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/css/transcript-detail.css">
-<style>
-  /* Animations for Processing and Queued states */
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-  
-  @keyframes pulse {
-    0% { transform: scale(1); opacity: 0.7; }
-    50% { transform: scale(1.1); opacity: 1; }
-    100% { transform: scale(1); opacity: 0.7; }
-  }
-  
-  .status-animation-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    padding: 3rem;
-    text-align: center;
-  }
-  
-  .animation-icon {
-    font-size: 4rem;
-    margin-bottom: 1.5rem;
-  }
-  
-  .processing-animation .animation-icon {
-    color: var(--processing-color);
-    animation: spin 2s linear infinite;
-  }
-  
-  .queued-animation .animation-icon {
-    color: var(--queued-color);
-    animation: pulse 2s ease-in-out infinite;
-  }
-  
-  .animation-text {
-    font-size: 1.5rem;
-    font-weight: 500;
-    margin-bottom: 1rem;
-  }
-  
-  .animation-subtext {
-    font-size: 1rem;
-    color: var(--text-medium);
-    max-width: 400px;
-    margin: 0 auto;
-  }
-  
-  .processing-animation .animation-text {
-    color: var(--processing-color);
-  }
-  
-  .queued-animation .animation-text {
-    color: var(--queued-color);
-  }
-</style>
 {% endblock %}
 
 {% block content %}
@@ -151,93 +92,99 @@
     </div>
   </div>
 
-  {% if transcript.status == "completed" and speakers %}
+  <!-- Главный контент страницы - всегда присутствует и может обновляться динамически -->
   <div class="main-content">
-    <!-- Переключатель для мобильной панели спикеров -->
-    <div class="speakers-mobile-toggle" id="speakers-mobile-toggle">
-      <div>Спикеры <span class="speakers-count">{{ speakers|length }}</span></div>
-      <i class="bi bi-chevron-down"></i>
-    </div>
-    
-    <!-- Transcript content section (left side) -->
-    <div class="transcript-content">
-      <div class="transcript-segments-container">
-        {% for segment in segments %}
-          <div class="transcript-segment" data-speaker-id="{{ segment.speaker.id }}" data-segment-id="{{ segment.id }}">
-            <div class="segment-speaker">
-              <div class="segment-speaker-name">{{ segment.speaker.name }}</div>
-              <div class="segment-time">{{ segment.start_time|format_timestamp }} - {{ segment.end_time|format_timestamp }}</div>
+    {% if transcript.status == "completed" and speakers %}
+      <!-- Переключатель для мобильной панели спикеров -->
+      <div class="speakers-mobile-toggle" id="speakers-mobile-toggle">
+        <div>Спикеры <span class="speakers-count">{{ speakers|length }}</span></div>
+        <i class="bi bi-chevron-down"></i>
+      </div>
+      
+      <!-- Transcript content section (left side) -->
+      <div class="transcript-content">
+        <div class="transcript-segments-container">
+          {% for segment in segments %}
+            <div class="transcript-segment" data-speaker-id="{{ segment.speaker.id }}" data-segment-id="{{ segment.id }}">
+              <div class="segment-speaker">
+                <div class="segment-speaker-name">{{ segment.speaker.name }}</div>
+                <div class="segment-time">{{ segment.start_time|format_timestamp }} - {{ segment.end_time|format_timestamp }}</div>
+              </div>
+              <div class="segment-text">
+                <div class="segment-text-container">
+                  <p class="segment-text-content">{{ segment.text }}</p>
+                  <textarea class="segment-text-input" style="display: none;">{{ segment.text }}</textarea>
+                  <button class="edit-segment-btn" aria-label="Редактировать текст">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button class="save-segment-btn" style="display: none;" aria-label="Сохранить текст">
+                    <i class="bi bi-check"></i>
+                  </button>
+                </div>
+              </div>
             </div>
-            <div class="segment-text">
-              <div class="segment-text-container">
-                <p class="segment-text-content">{{ segment.text }}</p>
-                <textarea class="segment-text-input" style="display: none;">{{ segment.text }}</textarea>
-                <button class="edit-segment-btn" aria-label="Редактировать текст">
+          {% endfor %}
+        </div>
+      </div>
+      
+      <!-- Fixed speakers list (right side) -->
+      <div class="speakers-sidebar">
+        <div class="speakers-header">
+          <div>Спикеры <span class="speakers-count">{{ speakers|length }}</span></div>
+          <div class="toggle-all-speakers" id="toggle-speakers">Сбросить</div>
+        </div>
+        <div class="speakers-list">
+          {% for speaker in speakers %}
+            <div class="speaker-item" data-speaker-id="{{ speaker.id }}">
+              <div class="speaker-avatar">{{ speaker.name|first }}</div>
+              <div class="speaker-name-container">
+                <span class="speaker-name">{{ speaker.name }}</span>
+                <input type="text" class="speaker-name-input" value="{{ speaker.name }}" style="display: none;">
+                <button class="edit-speaker-btn" aria-label="Редактировать имя">
                   <i class="bi bi-pencil"></i>
                 </button>
-                <button class="save-segment-btn" style="display: none;" aria-label="Сохранить текст">
+                <button class="save-speaker-btn" style="display: none;" aria-label="Сохранить имя">
                   <i class="bi bi-check"></i>
                 </button>
               </div>
             </div>
-          </div>
-        {% endfor %}
+          {% endfor %}
+        </div>
       </div>
-    </div>
-    
-    <!-- Fixed speakers list (right side) -->
-    <div class="speakers-sidebar">
-      <div class="speakers-header">
-        <div>Спикеры <span class="speakers-count">{{ speakers|length }}</span></div>
-        <div class="toggle-all-speakers" id="toggle-speakers">Сбросить</div>
+      
+      <!-- Scroll to top button -->
+      <div class="scroll-to-top" id="scrollToTop">
+        <i class="bi bi-arrow-up"></i>
       </div>
-      <div class="speakers-list">
-        {% for speaker in speakers %}
-          <div class="speaker-item" data-speaker-id="{{ speaker.id }}">
-            <div class="speaker-avatar">{{ speaker.name|first }}</div>
-            <div class="speaker-name-container">
-              <span class="speaker-name">{{ speaker.name }}</span>
-              <input type="text" class="speaker-name-input" value="{{ speaker.name }}" style="display: none;">
-              <button class="edit-speaker-btn" aria-label="Редактировать имя">
-                <i class="bi bi-pencil"></i>
-              </button>
-              <button class="save-speaker-btn" style="display: none;" aria-label="Сохранить имя">
-                <i class="bi bi-check"></i>
-              </button>
-            </div>
-          </div>
-        {% endfor %}
+    {% elif transcript.status == "processing" %}
+      <!-- Animation for processing state -->
+      <div class="status-animation-container processing-animation">
+        <div class="animation-icon">
+          <i class="bi bi-gear-wide-connected"></i>
+        </div>
+        <div class="animation-text">Обработка аудио...</div>
+        <div class="animation-subtext">Наши цифровые уши внимательно слушают аудио и превращают его в текст. Это может занять некоторое время.</div>
       </div>
-    </div>
-    
-    <!-- Scroll to top button -->
-    <div class="scroll-to-top" id="scrollToTop">
-      <i class="bi bi-arrow-up"></i>
-    </div>
+    {% elif transcript.status == "queued" %}
+      <!-- Animation for queued state -->
+      <div class="status-animation-container queued-animation">
+        <div class="animation-icon">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+        <div class="animation-text">В очереди на обработку</div>
+        <div class="animation-subtext">Ваш файл в очереди на обработку. Как только появится возможность, мы начнем преобразование в текст.</div>
+      </div>
+    {% elif transcript.status == "waiting_for_transcription" %}
+      <!-- Placeholder content for when transcript is waiting to be started -->
+      <div class="status-animation-container">
+        <div class="animation-icon">
+          <i class="bi bi-file-earmark-text"></i>
+        </div>
+        <div class="animation-text">Ваш файл готов к транскрибации</div>
+        <div class="animation-subtext">Нажмите кнопку "Превратить в текст", чтобы начать обработку аудио.</div>
+      </div>
+    {% endif %}
   </div>
-  {% elif transcript.status == "processing" %}
-  <!-- Animation for processing state -->
-  <div class="main-content">
-    <div class="status-animation-container processing-animation">
-      <div class="animation-icon">
-        <i class="bi bi-gear-wide-connected"></i>
-      </div>
-      <div class="animation-text">Обработка аудио...</div>
-      <div class="animation-subtext">Наши цифровые уши внимательно слушают аудио и превращают его в текст. Это может занять некоторое время.</div>
-    </div>
-  </div>
-  {% elif transcript.status == "queued" %}
-  <!-- Animation for queued state -->
-  <div class="main-content">
-    <div class="status-animation-container queued-animation">
-      <div class="animation-icon">
-        <i class="bi bi-hourglass-split"></i>
-      </div>
-      <div class="animation-text">В очереди на обработку</div>
-      <div class="animation-subtext">Ваш файл в очереди на обработку. Как только появится возможность, мы начнем преобразование в текст.</div>
-    </div>
-  </div>
-  {% endif %}
   
   <!-- Модальное окно для экспорта -->
   <div id="export-modal" class="export-modal" style="display: none;">

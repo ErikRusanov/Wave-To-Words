@@ -320,7 +320,7 @@ class TranscriptionWorker:
             bool: True в случае успеха, False в случае ошибки
         """
         transcript_id = transcript.id
-        transcript_name = transcript.name
+        transcript.name
         s3_key = transcript.s3_key
 
         try:

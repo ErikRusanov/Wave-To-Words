@@ -1,8 +1,7 @@
 import os
-import time
-import threading
 import signal
 import sys
+import time
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
@@ -12,19 +11,21 @@ from transcripts.utils.transcription_worker import TranscriptionWorker
 
 class Command(BaseCommand):
     help = "Запуск обработчика транскриптов из очереди в фоновом режиме"
-    
+
     # Флаг для контроля работы демона
     running = True
-    
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Обработка сигналов для корректного завершения работы
         signal.signal(signal.SIGINT, self.handle_signal)
         signal.signal(signal.SIGTERM, self.handle_signal)
-    
+
     def handle_signal(self, sig, frame):
         """Обработчик сигналов для корректного завершения работы"""
-        self.stdout.write(self.style.WARNING('Получен сигнал остановки, завершение работы...'))
+        self.stdout.write(
+            self.style.WARNING("Получен сигнал остановки, завершение работы...")
+        )
         self.running = False
 
     def add_arguments(self, parser):
@@ -64,7 +65,7 @@ class Command(BaseCommand):
             sys.exit(1)
 
         # Отвязываемся от родительского окружения
-        os.chdir('/')
+        os.chdir("/")
         os.setsid()
         os.umask(0)
 
@@ -79,40 +80,46 @@ class Command(BaseCommand):
             sys.exit(1)
 
         # Перенаправляем стандартные дескрипторы в /dev/null
-        with open('/dev/null', 'r') as dev_null:
+        with open("/dev/null", "r") as dev_null:
             os.dup2(dev_null.fileno(), sys.stdin.fileno())
-        with open('/dev/null', 'a+') as dev_null:
+        with open("/dev/null", "a+") as dev_null:
             os.dup2(dev_null.fileno(), sys.stdout.fileno())
             os.dup2(dev_null.fileno(), sys.stderr.fileno())
 
         # Записываем PID процесса в файл
-        pid_file = os.path.join(settings.BASE_DIR, 'transcription_worker.pid')
-        with open(pid_file, 'w') as f:
+        pid_file = os.path.join(settings.BASE_DIR, "transcription_worker.pid")
+        with open(pid_file, "w") as f:
             f.write(str(os.getpid()))
 
     def worker_loop(self, interval, max_workers):
         """Основной цикл обработки очереди транскриптов"""
         worker = TranscriptionWorker(batch_size=max_workers, max_workers=max_workers)
-        
+
         while self.running:
             try:
                 processed_count = worker.process_transcripts()
-                
+
                 if processed_count == 0:
-                    self.stdout.write(self.style.WARNING("Нет транскриптов в очереди, ожидание..."))
+                    self.stdout.write(
+                        self.style.WARNING("Нет транскриптов в очереди, ожидание...")
+                    )
                 else:
                     self.stdout.write(
-                        self.style.SUCCESS(f"Обработано {processed_count} транскрипт(ов)")
+                        self.style.SUCCESS(
+                            f"Обработано {processed_count} транскрипт(ов)"
+                        )
                     )
-                
+
                 # Ждем указанный интервал перед следующей проверкой очереди
                 for _ in range(interval):
                     if not self.running:
                         break
                     time.sleep(1)
-                    
+
             except Exception as e:
-                self.stderr.write(self.style.ERROR(f"Ошибка в цикле обработки: {str(e)}"))
+                self.stderr.write(
+                    self.style.ERROR(f"Ошибка в цикле обработки: {str(e)}")
+                )
                 # Ждем перед повторной попыткой в случае ошибки
                 time.sleep(10)
 
@@ -144,15 +151,31 @@ class Command(BaseCommand):
                 )
         else:
             if daemon_mode:
-                self.stdout.write(self.style.SUCCESS(f"Запуск обработчика транскриптов в фоновом режиме..."))
-                self.stdout.write(self.style.SUCCESS(f"Интервал проверки очереди: {interval} сек, максимальное количество параллельных задач: {max_workers}"))
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"Запуск обработчика транскриптов в фоновом режиме..."
+                    )
+                )
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"Интервал проверки очереди: {interval} сек, максимальное количество параллельных задач: {max_workers}"
+                    )
+                )
                 self.daemonize()
                 # После daemonize stdout уже перенаправлен, вывод будет только в логи
                 self.worker_loop(interval, max_workers)
             else:
-                self.stdout.write(self.style.SUCCESS(f"Запуск обработчика транскриптов в интерактивном режиме..."))
-                self.stdout.write(self.style.SUCCESS(f"Интервал проверки очереди: {interval} сек, максимальное количество параллельных задач: {max_workers}"))
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"Запуск обработчика транскриптов в интерактивном режиме..."
+                    )
+                )
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"Интервал проверки очереди: {interval} сек, максимальное количество параллельных задач: {max_workers}"
+                    )
+                )
                 self.stdout.write(self.style.SUCCESS(f"Для остановки нажмите Ctrl+C"))
-                
+
                 # Запускаем основной цикл обработки
                 self.worker_loop(interval, max_workers)
