@@ -175,7 +175,9 @@ def extract_audio_from_file(
             "-ab",
             bitrate,  # Битрейт аудио
             "-ar",
-            "44100",  # Частота дискретизации
+            "32000",  # Частота дискретизации, достаточная для распознавания
+            "-ac",
+            "1",  # Моно аудио вместо стерео - разумная оптимизация без потери качества для распознавания
             "-y",  # Перезаписывать существующий файл
             str(output_file_path),  # Выходной файл
         ]
@@ -183,6 +185,14 @@ def extract_audio_from_file(
         if format == "mp3":
             # Для mp3 используем libmp3lame как кодек
             cmd[5] = "libmp3lame"
+            # Добавляем опции для качества распознавания
+            cmd.insert(6, "-q:a")
+            cmd.insert(
+                7, "4"
+            )  # Среднее качество (0-высшее, 9-низшее), хорошо для распознавания
+            # Используем joint stereo для незначительного сжатия без существенных потерь
+            cmd.insert(8, "-joint_stereo")
+            cmd.insert(9, "1")
 
         logger.debug(f"Запуск команды ffmpeg: {' '.join(cmd)}")
 
@@ -197,6 +207,18 @@ def extract_audio_from_file(
             raise Exception(f"Не удалось конвертировать аудио: {process.stderr}")
 
         logger.info(f"Аудио успешно извлечено/преобразовано: {output_file_path}")
+
+        # Вывод информации о размере файла для логирования
+        try:
+            output_size = os.path.getsize(output_file_path)
+            input_size = os.path.getsize(input_file_path)
+            compression_ratio = input_size / output_size if output_size > 0 else 0
+            logger.info(
+                f"Исходный размер: {input_size/1024/1024:.2f} МБ, Размер после сжатия: {output_size/1024/1024:.2f} МБ, Степень сжатия: {compression_ratio:.2f}x"
+            )
+        except Exception as e:
+            logger.warning(f"Не удалось получить информацию о размере файлов: {str(e)}")
+
         return str(output_file_path)
 
     except Exception as e:

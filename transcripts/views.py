@@ -14,7 +14,8 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
 from .models import Transcript
-from .utils.audio import get_audio_duration
+from .utils.audio import extract_audio_from_file, get_audio_duration
+from .utils.export import export_to_docx
 from .utils.storage import check_s3_connection, generate_s3_key, upload_file_to_s3
 
 # Настройка логирования
@@ -169,15 +170,18 @@ def update_upload_progress(upload_id, s3_progress, total_progress, message=None)
     if upload_id not in active_uploads:
         active_uploads[upload_id] = {}
 
+    # Масштабируем прогресс S3 от 80% до 100%
+    scaled_progress = 80 + (s3_progress * 0.2)  # от 80% до 100%
+
     active_uploads[upload_id].update(
         {
             "s3_progress": s3_progress,
-            "total_progress": total_progress,
+            "total_progress": scaled_progress,
             "message": message or f"Загрузка в хранилище: {s3_progress}%",
         }
     )
     logger.debug(
-        f"Прогресс загрузки {upload_id}: S3={s3_progress}%, Общий={total_progress}%"
+        f"Прогресс загрузки {upload_id}: S3={s3_progress}%, Общий={scaled_progress:.1f}%"
     )
 
 
@@ -212,8 +216,95 @@ def process_file_in_background(
     try:
         logger.debug(f"Начало фоновой загрузки файла в S3 с ID: {upload_id}")
 
-        # Открываем временный файл для загрузки в S3
-        with open(temp_file_path, "rb") as file_obj:
+        # Обновляем статус для клиента
+        active_uploads[upload_id].update(
+            {
+                "s3_progress": 0,
+                "total_progress": 50,
+                "message": "Извлекаем аудио...",
+            }
+        )
+
+        # Извлекаем аудио из видео или оптимизируем аудио
+        audio_extension = ".mp3"  # По умолчанию используем формат mp3
+        audio_file_path = os.path.join(
+            os.path.dirname(temp_file_path),
+            f"{os.path.splitext(os.path.basename(temp_file_path))[0]}_audio{audio_extension}",
+        )
+
+        logger.debug(f"Извлечение аудио из файла: {temp_file_path} в {audio_file_path}")
+
+        # Обновляем прогресс до 60%
+        active_uploads[upload_id].update(
+            {"total_progress": 60, "message": "Оптимизация аудио для распознавания..."}
+        )
+
+        # Имитируем прогресс во время извлечения аудио
+        # Запускаем фоновый поток для обновления прогресса
+        extraction_completed = [
+            False
+        ]  # Используем список для изменения значения из потока
+
+        def update_extraction_progress():
+            current = 60
+            while not extraction_completed[0] and current < 75:
+                time.sleep(0.5)  # Обновление каждые 0.5 секунд
+                current += 1
+                active_uploads[upload_id].update(
+                    {
+                        "total_progress": current,
+                        "message": "Оптимизация аудио для распознавания...",
+                    }
+                )
+
+        # Запускаем поток для обновления прогресса
+        progress_thread = threading.Thread(target=update_extraction_progress)
+        progress_thread.daemon = True
+        progress_thread.start()
+
+        try:
+            # Выполняем извлечение аудио
+            extracted_file_path = extract_audio_from_file(
+                temp_file_path,
+                audio_file_path,
+                format="mp3",
+                bitrate="96k",  # Достаточный битрейт для хорошего качества распознавания
+            )
+
+            # Отмечаем, что извлечение завершено
+            extraction_completed[0] = True
+
+            # Получаем размер исходного и сжатого файла для логов
+            try:
+                original_size = os.path.getsize(temp_file_path) / (1024 * 1024)
+                compressed_size = os.path.getsize(extracted_file_path) / (1024 * 1024)
+                compression_ratio = (
+                    original_size / compressed_size if compressed_size > 0 else 0
+                )
+                logger.info(
+                    f"Аудио преобразовано: с {original_size:.2f} МБ до {compressed_size:.2f} МБ (сжатие {compression_ratio:.2f}x)"
+                )
+            except Exception as e:
+                logger.warning(f"Не удалось рассчитать степень сжатия: {str(e)}")
+
+            logger.info(f"Аудио успешно извлечено: {extracted_file_path}")
+
+            # Обновление сообщения до финального 80% перед загрузкой в S3
+            active_uploads[upload_id].update(
+                {
+                    "s3_progress": 0,
+                    "total_progress": 80,
+                    "message": f"Аудио подготовлено, загрузка в хранилище...",
+                }
+            )
+        except Exception as e:
+            # Отмечаем, что извлечение завершено с ошибкой
+            extraction_completed[0] = True
+            logger.error(f"Ошибка при извлечении аудио: {str(e)}")
+            raise
+
+        # Открываем извлеченный аудиофайл для загрузки в S3
+        with open(extracted_file_path, "rb") as file_obj:
             # Создаем объект, похожий на InMemoryUploadedFile из Django
             class FileWrapper:
                 def __init__(self, file_obj, name, content_type, size):
@@ -228,9 +319,17 @@ def process_file_in_background(
                 def seek(self, *args, **kwargs):
                     return self.file.seek(*args, **kwargs)
 
+            # Получаем размер извлеченного файла
+            file_obj.seek(0, os.SEEK_END)
+            extracted_file_size = file_obj.tell()
+            file_obj.seek(0)
+
             # Оборачиваем файловый объект
             wrapped_file = FileWrapper(
-                file_obj, original_filename, content_type, file_size
+                file_obj,
+                os.path.basename(extracted_file_path),
+                "audio/mpeg",  # Для MP3 формата
+                extracted_file_size,
             )
 
             # Загружаем файл в S3
@@ -243,11 +342,15 @@ def process_file_in_background(
 
         logger.info(f"Файл успешно загружен в S3 с ID: {upload_id}")
 
-        # Очищаем временный файл
+        # Очищаем временные файлы
         try:
             if os.path.exists(temp_file_path):
                 os.unlink(temp_file_path)
                 logger.debug(f"Временный файл {temp_file_path} удален")
+
+            if os.path.exists(extracted_file_path):
+                os.unlink(extracted_file_path)
+                logger.debug(f"Извлеченный аудиофайл {extracted_file_path} удален")
 
             # Удаляем запись о временном файле
             if upload_id in temp_files:
@@ -280,6 +383,19 @@ def process_file_in_background(
             if os.path.exists(temp_file_path):
                 os.unlink(temp_file_path)
                 logger.debug(f"Временный файл {temp_file_path} удален после ошибки")
+
+            # Проверяем существование извлеченного аудиофайла
+            audio_extension = ".mp3"
+            audio_file_path = os.path.join(
+                os.path.dirname(temp_file_path),
+                f"{os.path.splitext(os.path.basename(temp_file_path))[0]}_audio{audio_extension}",
+            )
+
+            if os.path.exists(audio_file_path):
+                os.unlink(audio_file_path)
+                logger.debug(
+                    f"Извлеченный аудиофайл {audio_file_path} удален после ошибки"
+                )
 
             # Удаляем запись о временном файле
             if upload_id in temp_files:
@@ -363,7 +479,7 @@ def upload_file(request):
         # Инициализируем запись о прогрессе
         active_uploads[upload_id] = {
             "s3_progress": 0,
-            "total_progress": 80,  # Начинаем с 80%, т.к. файл уже загружен на сервер
+            "total_progress": 20,  # Начинаем с 20%, остальные этапы: определение длительности (до 50), оптимизация аудио (50-80), загрузка в хранилище (80-100)
             "message": "Определение длительности файла...",
         }
 
@@ -371,24 +487,20 @@ def upload_file(request):
         temp_file_path = None
 
         try:
-            # Определяем длительность файла
-            logger.debug("Определение длительности файла")
-            try:
-                audio_duration_seconds = get_audio_duration(file)
-                logger.info(
-                    f"Определена длительность файла: {audio_duration_seconds} сек"
-                )
-            except Exception as e:
-                logger.warning(
-                    f"Не удалось точно определить длительность файла. Ошибка: {str(e)}"
-                )
-                # Используем приблизительную оценку на основе размера файла
-                audio_duration_seconds = max(
-                    60, min(file.size / (1024 * 1024) * 60, 10800)
-                )
-                logger.info(
-                    f"Используем приблизительную длительность: {audio_duration_seconds} сек"
-                )
+            # Определяем длительность аудио
+            logger.debug(f"Получение длительности аудио для файла {file.name}")
+            file.seek(0)  # Возвращаем указатель файла на начало
+            audio_duration = get_audio_duration(file)
+            logger.info(f"Определена длительность аудио: {audio_duration} секунд")
+
+            # Обновляем прогресс после определения длительности
+            active_uploads[upload_id].update(
+                {
+                    "s3_progress": 0,  # Еще не начали загрузку в S3
+                    "total_progress": 50,  # Определили длительность, переходим к оптимизации аудио
+                    "message": "Файл обработан, начинаем оптимизацию...",
+                }
+            )
 
             # Сбрасываем указатель на начало файла после определения длительности
             file.seek(0)
@@ -402,7 +514,7 @@ def upload_file(request):
                 name=file.name,
                 s3_key=s3_key,
                 file_size_bytes=file.size,
-                audio_duration_seconds=int(audio_duration_seconds),
+                audio_duration_seconds=int(audio_duration),
                 status="waiting_for_transcription",  # Явно указываем статус
             )
             logger.info(
@@ -841,3 +953,34 @@ def update_transcript(request, transcript_id):
         return JsonResponse(
             {"error": f"Ошибка при обновлении транскрипта: {str(e)}"}, status=500
         )
+
+
+def export_transcript_docx(request, transcript_id):
+    """
+    Экспортирует транскрипт в формат .docx и возвращает его для скачивания
+    """
+    try:
+        # Получаем транскрипт
+        transcript = Transcript.objects.get(id=transcript_id)
+
+        # Проверяем, завершена ли обработка транскрипта
+        if transcript.status != "completed":
+            logger.warning(
+                f"Попытка экспорта незавершенного транскрипта {transcript_id}"
+            )
+            return JsonResponse(
+                {"error": "Нельзя экспортировать незавершенный транскрипт"}, status=400
+            )
+
+        # Генерируем документ и возвращаем его для скачивания
+        logger.info(f"Экспорт транскрипта {transcript_id} в формат .docx")
+        return export_to_docx(transcript_id)
+
+    except Transcript.DoesNotExist:
+        logger.warning(
+            f"Транскрипт с ID {transcript_id} не найден при попытке экспорта"
+        )
+        raise Http404(f"Транскрипт с ID {transcript_id} не найден")
+    except Exception as e:
+        logger.error(f"Ошибка при экспорте транскрипта: {str(e)}", exc_info=True)
+        return JsonResponse({"error": "Произошла ошибка при экспорте"}, status=500)

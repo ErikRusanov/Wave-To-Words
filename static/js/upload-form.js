@@ -322,6 +322,24 @@ document.addEventListener("DOMContentLoaded", function () {
     progressValue.style.width = percent + "%";
     progressValue.textContent = percent + "%";
     progressValue.setAttribute("aria-valuenow", percent);
+    
+    // Обновляем также процентное значение в элементе с классом progress-percentage, если он существует
+    const progressPercentage = document.querySelector(".progress-percentage");
+    if (progressPercentage) {
+      progressPercentage.textContent = percent + "%";
+    }
+    
+    // Обновляем надпись этапа загрузки в зависимости от прогресса
+    const progressLabel = document.querySelector(".progress-label");
+    if (progressLabel) {
+      if (percent < 50) {
+        progressLabel.textContent = "Загрузка файла";
+      } else if (percent >= 50 && percent < 80) {
+        progressLabel.textContent = "Подготовка аудио";
+      } else {
+        progressLabel.textContent = "Загрузка в хранилище";
+      }
+    }
   }
 
   // Функция для отображения ошибок

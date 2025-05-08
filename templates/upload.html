@@ -250,8 +250,22 @@
         // Обновляем прогресс-бар
         updateProgress(data.progress);
         
-        // Обновляем текст статуса
-        uploadStatusText.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> ${data.message}`;
+        // Определяем иконку на основе сообщения
+        let icon = '<i class="bi bi-arrow-repeat spin"></i>';
+        if (data.message.includes("длительност")) {
+          icon = '<i class="bi bi-stopwatch"></i>';
+        } else if (data.message.includes("Извлекаем") || data.message.includes("извлечени")) {
+          icon = '<i class="bi bi-file-earmark-music"></i>';
+        } else if (data.message.includes("Оптимизация") || data.message.includes("оптимизаци") || data.message.includes("подготовлен")) {
+          icon = '<i class="bi bi-music-note-beamed"></i>';
+        } else if (data.message.includes("хранилище")) {
+          icon = '<i class="bi bi-cloud-arrow-up"></i>';
+        } else if (data.message.includes("Готово") || data.message.includes("ожидает")) {
+          icon = '<i class="bi bi-check-circle"></i>';
+        }
+        
+        // Обновляем текст статуса с соответствующей иконкой
+        uploadStatusText.innerHTML = `${icon} ${data.message}`;
         
         // Если загрузка завершена, выполняем редирект
         if (data.progress >= 100) {

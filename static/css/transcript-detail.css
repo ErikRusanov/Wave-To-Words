@@ -485,12 +485,14 @@ html[data-theme="dark"] {
 }
 
 .btn-common.btn-highlight {
-  background-color: rgba(var(--highlight-color-rgb), 0.12);
+  background-color: #2D2D2D;
   color: var(--highlight-color);
+  border: none;
+  border-radius: 8px;
 }
 
 .btn-common.btn-highlight:hover, .btn-common.btn-highlight:focus {
-  background-color: rgba(var(--highlight-color-rgb), 0.2);
+  background-color: #373737;
 }
 
 .btn-common.btn-success {
@@ -500,6 +502,16 @@ html[data-theme="dark"] {
 
 .btn-common.btn-success:hover, .btn-common.btn-success:focus {
   background-color: rgba(var(--color-success-rgb), 0.2);
+}
+
+.btn-common.btn-primary {
+  background-color: transparent;
+  color: var(--highlight-color);
+  border: 1px solid var(--highlight-color);
+}
+
+.btn-common.btn-primary:hover, .btn-common.btn-primary:focus {
+  background-color: rgba(var(--highlight-color-rgb), 0.1);
 }
 
 /* Responsive styles */
@@ -652,6 +664,7 @@ html[data-theme="dark"] {
   .editable-title {
     font-size: var(--font-size-xl);
     max-width: 85%;
+    margin-left: 4px;
   }
 }
 
@@ -1227,21 +1240,21 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
 
 .btn-full-width {
   width: 100%;
-  margin-top: var(--spacing-3);
+  margin-top: 0;
   padding: var(--spacing-3);
   justify-content: center;
   font-weight: 500;
   font-size: 15px;
-  border-radius: var(--radius-md);
+  border-radius: 8px;
 }
 
 .export-options {
   margin-top: var(--spacing-3);
-  padding: var(--spacing-3);
-  background-color: var(--surface1);
-  border-radius: var(--radius-sm);
+  background-color: #2D2D2D;
+  border-radius: 8px;
   color: var(--text-medium);
   text-align: center;
+  padding: 0;
 }
 
 /* Адаптивные стили для модального окна на мобильных устройствах */

@@ -153,16 +153,20 @@
       </div>
       <div class="export-modal-body">
         <div class="export-tab-content" id="source-file-tab">
-          <p>Скачать оригинальный медиафайл:</p>
-          <a href="{{ download_url }}" class="btn-common btn-highlight btn-full-width">
-            <i class="bi bi-download"></i> Скачать исходный файл
-          </a>
+          <p>Скачать аудиофайл:</p>
+          <div class="export-options">
+            <a href="{{ download_url }}" class="btn-common btn-highlight btn-full-width">
+              <i class="bi bi-download"></i> Скачать
+            </a>
+          </div>
         </div>
         <div class="export-tab-content active" id="transcript-tab">
           <p>Опции экспорта транскрипта:</p>
           <!-- Здесь будут опции экспорта транскрипта -->
           <div class="export-options">
-            <p>Функциональность находится в разработке</p>
+            <a href="{% url 'export_transcript_docx' transcript.id %}" class="btn-common btn-highlight btn-full-width" id="export-docx-btn">
+              <i class="bi bi-file-earmark-word"></i> Экспорт в документ Word (.docx)
+            </a>
           </div>
         </div>
       </div>

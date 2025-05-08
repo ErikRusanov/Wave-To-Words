@@ -21,4 +21,9 @@ urlpatterns = [
         views.update_transcript,
         name="update_transcript",
     ),
+    path(
+        "<uuid:transcript_id>/export/docx/",
+        views.export_transcript_docx,
+        name="export_transcript_docx",
+    ),
 ]
