@@ -104,28 +104,6 @@ class Command(BaseCommand):
                     self.stdout.write(
                         self.style.SUCCESS(f"Обработано {processed_count} транскрипт(ов)")
                     )
-                    
-                    # Выводим информацию о директории с результатами транскрипции
-                    results_dir = os.path.join(settings.BASE_DIR, "transcription_results")
-                    if os.path.exists(results_dir):
-                        # Получаем список файлов в директории
-                        json_files = [
-                            f for f in os.listdir(results_dir) if f.endswith(".json")
-                        ]
-                        txt_files = [
-                            f for f in os.listdir(results_dir) if f.endswith(".txt")
-                        ]
-
-                        self.stdout.write(
-                            self.style.SUCCESS(
-                                f"Результаты сохранены в директории: {results_dir}"
-                            )
-                        )
-                        self.stdout.write(
-                            self.style.SUCCESS(
-                                f"JSON файлов: {len(json_files)}, TXT файлов: {len(txt_files)}"
-                            )
-                        )
                 
                 # Ждем указанный интервал перед следующей проверкой очереди
                 for _ in range(interval):

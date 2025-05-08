@@ -389,11 +389,6 @@ class TranscriptionWorker:
                     transcript.metadata = json.dumps(metadata)
                     transcript.save()
 
-                    # Сохраняем полный результат транскрипции в JSON-файл
-                    self._save_transcription_result_to_json(
-                        transcript_id, transcript_name, transcription_result
-                    )
-
                     # Создаем записи Speaker и TranscriptSegment на основе данных транскрипции
                     self._create_speakers_and_segments(transcript, transcription_result)
 
@@ -538,74 +533,3 @@ class TranscriptionWorker:
                 f"Транскрибация в процессе: {transcript_id}, статус: {polling_response_json['status']}"
             )
             time.sleep(10)  # Проверяем статус каждые 10 секунд
-
-    def _save_transcription_result_to_json(
-        self, transcript_id, transcript_name, transcription_result
-    ):
-        """
-        Сохраняет полный результат транскрипции в JSON-файл.
-
-        Args:
-            transcript_id: ID транскрипта
-            transcript_name: Название транскрипта
-            transcription_result: Полный результат транскрипции от AssemblyAI
-        """
-        try:
-            # Создаем директорию для результатов транскрипции, если она не существует
-            results_dir = os.path.join(settings.BASE_DIR, "transcription_results")
-            os.makedirs(results_dir, exist_ok=True)
-
-            # Формируем имя файла на основе ID и названия транскрипта
-            safe_name = "".join(
-                [c if c.isalnum() or c in ["-", "_"] else "_" for c in transcript_name]
-            )
-            file_name = f"{transcript_id}_{safe_name}.json"
-            file_path = os.path.join(results_dir, file_name)
-
-            # Дополняем результат информацией о транскрипте для удобства
-            result_with_info = {
-                "transcript_id": str(transcript_id),
-                "transcript_name": transcript_name,
-                "processed_at": timezone.now().isoformat(),
-                "result": transcription_result,
-            }
-
-            # Сохраняем результат в JSON-файл
-            with open(file_path, "w", encoding="utf-8") as f:
-                json.dump(result_with_info, f, ensure_ascii=False, indent=2)
-
-            logger.info(f"Результат транскрипции сохранен в файл: {file_path}")
-
-            # Создаем текстовый файл с только текстом для удобства
-            text_file_path = os.path.join(
-                results_dir, f"{transcript_id}_{safe_name}.txt"
-            )
-            with open(text_file_path, "w", encoding="utf-8") as f:
-                # Заголовок с информацией
-                f.write(f"Транскрипт: {transcript_name}\n")
-                f.write(f"ID: {transcript_id}\n")
-                f.write(
-                    f"Дата обработки: {timezone.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-                )
-                f.write(
-                    f"Язык: {transcription_result.get('language_code', 'не определен')}\n\n"
-                )
-
-                # Если есть utterances с информацией о говорящих, выводим структурированный текст
-                utterances = transcription_result.get("utterances", [])
-                if utterances:
-                    for i, utterance in enumerate(utterances):
-                        speaker = utterance.get("speaker", "Unknown")
-                        text = utterance.get("text", "")
-                        f.write(f"Говорящий {speaker}: {text}\n\n")
-                else:
-                    # Иначе просто текст транскрипции
-                    f.write(transcription_result.get("text", ""))
-
-            logger.info(f"Текст транскрипции сохранен в файл: {text_file_path}")
-
-        except Exception as e:
-            logger.error(
-                f"Ошибка при сохранении результата транскрипции в JSON: {str(e)}"
-            )
-            # Продолжаем выполнение, так как это не критичная ошибка
