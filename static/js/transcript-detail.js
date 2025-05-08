@@ -19,6 +19,9 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Инициализируем переключатели для мобильной версии
   initializeMobileToggles();
+  
+  // Инициализируем функционал для редактирования имён спикеров
+  initializeSpeakerEditing();
 });
 
 function initializeTranscriptionButton() {
@@ -497,5 +500,159 @@ function initializeMobileToggles() {
         }, 300);
       }
     });
+  });
+}
+
+// Функция для инициализации редактирования имён спикеров
+function initializeSpeakerEditing() {
+  const speakerItems = document.querySelectorAll('.speaker-item');
+  
+  speakerItems.forEach(item => {
+    const speakerId = item.dataset.speakerId;
+    const nameSpan = item.querySelector('.speaker-name');
+    const nameInput = item.querySelector('.speaker-name-input');
+    const editBtn = item.querySelector('.edit-speaker-btn');
+    const saveBtn = item.querySelector('.save-speaker-btn');
+    const speakerAvatar = item.querySelector('.speaker-avatar');
+    
+    if (!nameSpan || !nameInput || !editBtn || !saveBtn || !speakerAvatar) return;
+    
+    // Оригинальное имя спикера
+    let originalName = nameSpan.textContent;
+    
+    // Обработчик нажатия на кнопку редактирования
+    editBtn.addEventListener('click', function(e) {
+      e.stopPropagation(); // Предотвращаем выделение спикера
+      enterEditMode();
+    });
+    
+    // Обработчик нажатия на кнопку сохранения
+    saveBtn.addEventListener('click', function(e) {
+      e.stopPropagation(); // Предотвращаем выделение спикера
+      saveSpeakerName();
+    });
+    
+    // Обработчик нажатия клавиши Enter в поле ввода
+    nameInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveSpeakerName();
+      } else if (e.key === 'Escape') {
+        exitEditMode(true); // Отменяем изменения
+      }
+    });
+    
+    // Обработчик потери фокуса полем ввода
+    nameInput.addEventListener('blur', function() {
+      saveSpeakerName();
+    });
+    
+    // Функция для входа в режим редактирования
+    function enterEditMode() {
+      // Сохраняем текущее имя
+      originalName = nameSpan.textContent;
+      
+      // Показываем поле ввода и кнопку сохранения
+      nameSpan.style.display = 'none';
+      nameInput.style.display = 'block';
+      editBtn.style.display = 'none';
+      saveBtn.style.display = 'flex';
+      
+      // Устанавливаем значение поля ввода и фокус
+      nameInput.value = originalName;
+      nameInput.focus();
+      nameInput.select();
+    }
+    
+    // Функция для выхода из режима редактирования
+    function exitEditMode(revert = false) {
+      // Если нужно отменить изменения
+      if (revert) {
+        nameInput.value = originalName;
+      }
+      
+      // Скрываем поле ввода и кнопку сохранения
+      nameSpan.style.display = 'inline';
+      nameInput.style.display = 'none';
+      editBtn.style.display = ''; // Возвращаем в исходное состояние (отображение будет контролироваться CSS)
+      saveBtn.style.display = 'none';
+    }
+    
+    // Функция для сохранения имени спикера
+    function saveSpeakerName() {
+      const newName = nameInput.value.trim();
+      
+      // Проверяем, изменилось ли имя и не пустое ли оно
+      if (newName !== originalName && newName !== '') {
+        // Отправляем запрос на обновление имени спикера
+        updateSpeakerName(speakerId, newName);
+      } else if (newName === '') {
+        // Если поле пустое, возвращаем исходное значение
+        nameInput.value = originalName;
+      }
+      
+      exitEditMode();
+    }
+    
+    // Функция для обновления имени спикера на сервере
+    function updateSpeakerName(speakerId, newName) {
+      // Получаем CSRF-токен
+      const csrftoken = getCookie('csrftoken');
+      
+      // Отправляем PATCH-запрос на обновление имени
+      fetch(`/transcripts/speakers/${speakerId}/update/`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrftoken
+        },
+        body: JSON.stringify({
+          name: newName
+        })
+      })
+      .then(response => {
+        if (!response.ok) {
+          return response.json().then(data => {
+            throw new Error(data.error || `Ошибка ${response.status}: ${response.statusText}`);
+          });
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.success) {
+          // Обновляем имя в списке спикеров
+          nameSpan.textContent = newName;
+          
+          // Обновляем аватар (первую букву)
+          speakerAvatar.textContent = newName.charAt(0);
+          
+          // Обновляем имя во всех сегментах этого спикера
+          updateSegmentsSpeakerName(speakerId, newName);
+          
+          // Запоминаем новое исходное имя
+          originalName = newName;
+        } else {
+          throw new Error(data.error || 'Произошла ошибка при обновлении');
+        }
+      })
+      .catch(error => {
+        console.error('Ошибка:', error);
+        // Возвращаем исходное имя в случае ошибки
+        nameSpan.textContent = originalName;
+        alert('Не удалось обновить имя спикера: ' + error.message);
+      });
+    }
+    
+    // Функция для обновления имени спикера во всех сегментах
+    function updateSegmentsSpeakerName(speakerId, newName) {
+      const segments = document.querySelectorAll(`.transcript-segment[data-speaker-id="${speakerId}"]`);
+      
+      segments.forEach(segment => {
+        const speakerNameElement = segment.querySelector('.segment-speaker-name');
+        if (speakerNameElement) {
+          speakerNameElement.textContent = newName;
+        }
+      });
+    }
   });
 } 

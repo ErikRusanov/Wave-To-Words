@@ -406,10 +406,19 @@ html[data-theme="dark"] {
   transform: none;
 }
 
+.speaker-name-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  overflow: hidden;
+}
+
 .speaker-name {
   font-weight: 500;
   color: var(--text-high);
   font-size: var(--font-size-md);
+  flex: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1332,5 +1341,81 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
   .export-tab.active::after {
     height: 3px;
     opacity: 1;
+  }
+}
+
+/* Styles for speaker name editing */
+.speaker-name-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.speaker-name {
+  font-weight: 500;
+  color: var(--text-high);
+  font-size: var(--font-size-md);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.speaker-name-input {
+  width: 100%;
+  background-color: var(--surface0);
+  border: 1px solid rgba(var(--highlight-color-rgb), 0.5);
+  color: var(--text-high);
+  font-size: var(--font-size-md);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.speaker-name-input:focus {
+  border-color: var(--highlight-color);
+}
+
+.edit-speaker-btn,
+.save-speaker-btn {
+  display: none;
+  background: none;
+  border: none;
+  padding: 6px;
+  margin-left: 12px;
+  color: var(--text-medium);
+  cursor: pointer;
+  font-size: 16px;
+  border-radius: var(--radius-sm);
+  opacity: 0.7;
+  transition: color 0.2s, opacity 0.2s;
+  min-width: 32px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+}
+
+.speaker-item:hover .edit-speaker-btn {
+  display: flex;
+}
+
+.edit-speaker-btn:hover,
+.save-speaker-btn:hover {
+  color: var(--highlight-color);
+  opacity: 1;
+  background-color: rgba(var(--highlight-color-rgb), 0.1);
+}
+
+/* Media query for mobile */
+@media (max-width: 768px) {
+  .edit-speaker-btn {
+    display: flex;
+    opacity: 0.8;
+    margin-left: 8px;
+  }
+  
+  .speaker-name-container {
+    justify-content: center;
   }
 } 

@@ -22,6 +22,11 @@ urlpatterns = [
         name="update_transcript",
     ),
     path(
+        "speakers/<uuid:speaker_id>/update/",
+        views.update_speaker,
+        name="update_speaker",
+    ),
+    path(
         "<uuid:transcript_id>/export/docx/",
         views.export_transcript_docx,
         name="export_transcript_docx",

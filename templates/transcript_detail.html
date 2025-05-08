@@ -125,7 +125,16 @@
         {% for speaker in speakers %}
           <div class="speaker-item" data-speaker-id="{{ speaker.id }}">
             <div class="speaker-avatar">{{ speaker.name|first }}</div>
-            <div class="speaker-name">{{ speaker.name }}</div>
+            <div class="speaker-name-container">
+              <span class="speaker-name">{{ speaker.name }}</span>
+              <input type="text" class="speaker-name-input" value="{{ speaker.name }}" style="display: none;">
+              <button class="edit-speaker-btn" aria-label="Редактировать имя">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button class="save-speaker-btn" style="display: none;" aria-label="Сохранить имя">
+                <i class="bi bi-check"></i>
+              </button>
+            </div>
           </div>
         {% endfor %}
       </div>
