@@ -1705,85 +1705,6 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
   }
 }
 
-/* CSS анимации для статусов "Обработка" и "В очереди" */
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes pulse {
-  0% { transform: scale(1); opacity: 0.7; }
-  50% { transform: scale(1.1); opacity: 1; }
-  100% { transform: scale(1); opacity: 0.7; }
-}
-
-.status-animation-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 3rem;
-  text-align: center;
-}
-
-.animation-icon {
-  font-size: 4rem;
-  margin-bottom: 1.5rem;
-}
-
-.processing-animation .animation-icon {
-  color: var(--processing-color);
-  animation: spin 2s linear infinite;
-}
-
-.queued-animation .animation-icon {
-  color: var(--queued-color);
-  animation: pulse 2s ease-in-out infinite;
-}
-
-.animation-text {
-  font-size: 1.5rem;
-  font-weight: 500;
-  margin-bottom: 1rem;
-}
-
-.animation-subtext {
-  font-size: 1rem;
-  color: var(--text-medium);
-  max-width: 400px;
-  margin: 0 auto;
-}
-
-.processing-animation .animation-text {
-  color: var(--processing-color);
-}
-
-.queued-animation .animation-text {
-  color: var(--queued-color);
-}
-
-/* Прогрессбар */
-@keyframes progress-animation {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.progress-common {
-  background-color: rgba(var(--color-primary-rgb), 0.1);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.progress-bar-common {
-  height: 100%;
-  background: linear-gradient(90deg, var(--color-primary), var(--highlight-color), var(--color-primary));
-  background-size: 200% 100%;
-  border-radius: 4px;
-  animation: progress-animation 1.5s infinite linear;
-}
-
 /* Desktop-specific styles for main content to center the animation */
 @media (min-width: 769px) {
   .main-content {
@@ -1792,13 +1713,16 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
     align-items: center;
   }
   
-  .main-content .status-animation-container {
+  .main-content .status-animation-container,
+  .main-content > div:only-child {
     width: 100%;
     max-width: 600px;
     margin: 0 auto;
     height: 70vh;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    text-align: center;
   }
 } 
