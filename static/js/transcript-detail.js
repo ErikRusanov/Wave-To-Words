@@ -11,9 +11,6 @@ document.addEventListener('DOMContentLoaded', function() {
   // Инициализируем обработчик изменения заголовка
   initializeEditableTitle();
   
-  // Инициализируем обработчик для кнопки старта транскрипции
-  initializeTranscriptionButton();
-  
   // Инициализируем функционал для отображения спикеров
   initializeSpeakerInteraction();
   
@@ -28,126 +25,10 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Ensure speakers sidebar is correctly displayed on desktop
   ensureSpeakersSidebarDisplay();
+  
+  // Инициализируем модальные окна
+  initializeModals();
 });
-
-function initializeTranscriptionButton() {
-  const startBtn = document.getElementById('start-transcription-btn');
-  if (!startBtn) return;
-  
-  startBtn.addEventListener('click', function() {
-    // Меняем вид кнопки
-    startBtn.disabled = true;
-    startBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Запуск транскрипции...';
-    
-    // Получаем ID транскрипта
-    const titleInput = document.getElementById('transcript-title');
-    const transcriptId = titleInput.dataset.transcriptId;
-    
-    // Отправляем запрос на изменение статуса
-    updateTranscriptStatus('queued', transcriptId)
-      .then(data => {
-        if (data.success) {
-          // Обновляем UI: меняем статус и скрываем только кнопку "Превратить в текст", а не весь контейнер
-          updateStatusUI('queued');
-          startBtn.style.display = 'none';
-        } else {
-          throw new Error(data.error || 'Не удалось запустить транскрипцию');
-        }
-      })
-      .catch(error => {
-        console.error('Ошибка:', error);
-        // Возвращаем кнопку в исходное состояние
-        startBtn.disabled = false;
-        startBtn.innerHTML = '<i class="bi bi-file-earmark-text"></i> Превратить в текст';
-        alert('Не удалось запустить транскрипцию: ' + error.message);
-      });
-  });
-}
-
-function updateStatusUI(newStatus) {
-  const statusBar = document.querySelector('.status-indicator');
-  if (!statusBar) return;
-  
-  // Удаляем все классы статусов
-  statusBar.classList.remove(
-    'status-waiting', 
-    'status-queued', 
-    'status-processing', 
-    'status-completed', 
-    'status-error'
-  );
-  
-  // Добавляем класс нового статуса
-  if (newStatus === 'waiting_for_transcription') {
-    statusBar.classList.add('status-waiting');
-  } else {
-    statusBar.classList.add(`status-${newStatus}`);
-  }
-  
-  // Обновляем текст статуса
-  let statusText = '';
-  let statusIcon = '';
-  
-  switch(newStatus) {
-    case 'waiting_for_transcription':
-      statusText = 'Не запущено';
-      statusIcon = '<i class="bi bi-pause-circle"></i>';
-      break;
-    case 'queued':
-      statusText = 'В очереди';
-      statusIcon = '<i class="bi bi-hourglass-split"></i>';
-      break;
-    case 'processing':
-      statusText = 'Обработка';
-      statusIcon = '<i class="bi bi-gear-fill"></i>';
-      break;
-    case 'completed':
-      statusText = 'Завершено';
-      statusIcon = '<i class="bi bi-check-circle"></i>';
-      break;
-    case 'error':
-      statusText = 'Ошибка';
-      statusIcon = '<i class="bi bi-exclamation-triangle"></i>';
-      break;
-    default:
-      statusText = newStatus;
-      statusIcon = '<i class="bi bi-info-circle"></i>';
-  }
-  
-  statusBar.innerHTML = `${statusIcon} ${statusText}`;
-}
-
-function updateTranscriptStatus(newStatus, transcriptId) {
-  // Получаем CSRF-токен из куки
-  const csrftoken = getCookie('csrftoken');
-  
-  // Отправляем PATCH-запрос на обновление статуса
-  return fetch(`/transcripts/${transcriptId}/update/`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRFToken': csrftoken
-    },
-    body: JSON.stringify({
-      status: newStatus
-    })
-  })
-  .then(response => {
-    if (!response.ok) {
-      // Преобразуем ответ в JSON, даже если это ошибка
-      return response.json().then(data => {
-        throw new Error(data.error || `Ошибка ${response.status}: ${response.statusText}`);
-      }).catch(e => {
-        // Если ошибка не в формате JSON, используем статус и текст статуса
-        if (e instanceof SyntaxError) {
-          throw new Error(`Ошибка ${response.status}: ${response.statusText}`);
-        }
-        throw e;
-      });
-    }
-    return response.json();
-  });
-}
 
 function initializeEditableTitle() {
   const titleInput = document.getElementById('transcript-title');
@@ -918,4 +799,415 @@ function ensureSpeakersSidebarDisplay() {
     speakersSidebar.style.opacity = '1';
     speakersSidebar.style.display = 'flex';
   }
+}
+
+function updateStatusUI(newStatus) {
+  const statusBar = document.querySelector('.status-indicator');
+  if (!statusBar) return;
+  
+  // Удаляем все классы статусов
+  statusBar.classList.remove(
+    'status-waiting', 
+    'status-queued', 
+    'status-processing', 
+    'status-completed', 
+    'status-error'
+  );
+  
+  // Добавляем класс нового статуса
+  if (newStatus === 'waiting_for_transcription') {
+    statusBar.classList.add('status-waiting');
+  } else {
+    statusBar.classList.add(`status-${newStatus}`);
+  }
+  
+  // Обновляем текст статуса
+  let statusText = '';
+  let statusIcon = '';
+  
+  switch(newStatus) {
+    case 'waiting_for_transcription':
+      statusText = 'Не запущено';
+      statusIcon = '<i class="bi bi-pause-circle"></i>';
+      break;
+    case 'queued':
+      statusText = 'В очереди';
+      statusIcon = '<i class="bi bi-hourglass-split"></i>';
+      break;
+    case 'processing':
+      statusText = 'Обработка';
+      statusIcon = '<i class="bi bi-gear-fill"></i>';
+      break;
+    case 'completed':
+      statusText = 'Завершено';
+      statusIcon = '<i class="bi bi-check-circle"></i>';
+      break;
+    case 'error':
+      statusText = 'Ошибка';
+      statusIcon = '<i class="bi bi-exclamation-triangle"></i>';
+      break;
+    default:
+      statusText = newStatus;
+      statusIcon = '<i class="bi bi-info-circle"></i>';
+  }
+  
+  statusBar.innerHTML = `${statusIcon} ${statusText}`;
+}
+
+// Функция для инициализации модальных окон
+function initializeModals() {
+  // Инициализируем модальное окно экспорта
+  initializeExportModal();
+  
+  // Инициализируем модальное окно для транскрипции
+  initializeTranscriptionModal();
+
+  // Добавляем стили для прогресс-бара
+  addProgressBarStyles();
+}
+
+// Функция для инициализации модального окна экспорта
+function initializeExportModal() {
+  const modal = document.getElementById('export-modal');
+  const btn = document.getElementById('export-btn');
+  const closeBtn = document.getElementById('close-modal');
+  const tabs = document.querySelectorAll('.export-tab');
+  const modalContent = document.querySelector('.export-modal-content');
+  let isMobile = window.innerWidth <= 480;
+  
+  /* Обновляем состояние isMobile при изменении размера окна */
+  window.addEventListener('resize', function() {
+    isMobile = window.innerWidth <= 480;
+  });
+  
+  if (modal) {
+    /* Скрываем модальное окно изначально */
+    modal.style.display = 'none';
+    
+    /* Открытие модального окна */
+    if (btn) {
+      btn.onclick = function() {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        
+        /* Добавляем класс для анимации на мобильных устройствах */
+        if (isMobile && modalContent) {
+          modalContent.style.transform = 'translateY(0)';
+        }
+      }
+    }
+    
+    /* Закрытие модального окна */
+    if (closeBtn) {
+      closeBtn.onclick = function() {
+        closeModal();
+      }
+    }
+    
+    /* Закрытие по клику вне модального окна */
+    window.onclick = function(event) {
+      if (event.target == modal) {
+        closeModal();
+      }
+    }
+    
+    /* Закрытие по клавише Escape */
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && modal.style.display === 'flex') {
+        closeModal();
+      }
+    });
+    
+    /* Функция закрытия модального окна с анимацией */
+    function closeModal() {
+      if (isMobile && modalContent) {
+        /* На мобильных устройствах сначала анимируем закрытие */
+        modalContent.style.transform = 'translateY(100%)';
+        
+        /* Затем скрываем модальное окно */
+        setTimeout(function() {
+          modal.style.display = 'none';
+          document.body.style.overflow = '';
+          /* Сбрасываем трансформацию после закрытия */
+          modalContent.style.transform = '';
+        }, 300);
+      } else {
+        /* На десктопах сразу скрываем */
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+      }
+    }
+    
+    /* Переключение табов */
+    tabs.forEach(function(tab) {
+      tab.onclick = function() {
+        /* Удаляем активные классы */
+        tabs.forEach(function(t) {
+          t.classList.remove('active');
+        });
+        
+        /* Добавляем активный класс текущему табу */
+        this.classList.add('active');
+        
+        /* Скрываем все контенты */
+        var tabContents = document.querySelectorAll('.export-tab-content');
+        tabContents.forEach(function(content) {
+          content.classList.remove('active');
+        });
+        
+        /* Показываем нужный контент */
+        var tabId = this.getAttribute('data-tab');
+        var activeContent = document.getElementById(tabId + '-tab');
+        if (activeContent) {
+          activeContent.classList.add('active');
+        }
+      }
+    });
+    
+    /* Добавляем свайп вниз для закрытия на мобильных устройствах */
+    if (modalContent) {
+      var touchStartY = 0;
+      var touchMoveY = 0;
+      var isDragging = false;
+      
+      modalContent.addEventListener('touchstart', function(e) {
+        /* Начинаем отслеживать только при свайпе от верхней части модалки */
+        if (e.touches[0].clientY - modalContent.getBoundingClientRect().top < 50) {
+          touchStartY = e.touches[0].clientY;
+          isDragging = true;
+        }
+      });
+      
+      modalContent.addEventListener('touchmove', function(e) {
+        if (!isDragging) return;
+        
+        touchMoveY = e.touches[0].clientY;
+        var deltaY = touchMoveY - touchStartY;
+        
+        /* Разрешаем свайп только вниз */
+        if (deltaY > 0) {
+          e.preventDefault();
+          modalContent.style.transform = 'translateY(' + deltaY + 'px)';
+        }
+      });
+      
+      modalContent.addEventListener('touchend', function() {
+        if (!isDragging) return;
+        
+        var deltaY = touchMoveY - touchStartY;
+        
+        /* Если свайп достаточно большой, закрываем модальное окно */
+        if (deltaY > 100) {
+          closeModal();
+        } else {
+          /* Иначе возвращаем на место */
+          modalContent.style.transform = '';
+        }
+        
+        isDragging = false;
+      });
+    }
+  }
+}
+
+// Функция для инициализации модального окна транскрипции
+function initializeTranscriptionModal() {
+  const transcriptionModal = document.getElementById('transcription-modal');
+  const startTranscriptionBtn = document.getElementById('start-transcription-btn');
+  const closeTranscriptionBtn = document.getElementById('close-transcription-modal');
+  const transcriptionModalContent = transcriptionModal ? transcriptionModal.querySelector('.export-modal-content') : null;
+  let isMobile = window.innerWidth <= 480;
+  
+  /* Обновляем состояние isMobile при изменении размера окна */
+  window.addEventListener('resize', function() {
+    isMobile = window.innerWidth <= 480;
+  });
+  
+  /* Функция закрытия модального окна транскрипции */
+  function closeTranscriptionModal() {
+    if (isMobile && transcriptionModalContent) {
+      /* На мобильных устройствах сначала анимируем закрытие */
+      transcriptionModalContent.style.transform = 'translateY(100%)';
+      
+      /* Затем скрываем модальное окно */
+      setTimeout(function() {
+        transcriptionModal.style.display = 'none';
+        document.body.style.overflow = '';
+        /* Сбрасываем трансформацию после закрытия */
+        transcriptionModalContent.style.transform = '';
+      }, 300);
+    } else {
+      /* На десктопах сразу скрываем */
+      transcriptionModal.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+  }
+
+  /* Показ модального окна для запуска транскрипции */
+  if (startTranscriptionBtn && transcriptionModal) {
+    startTranscriptionBtn.addEventListener('click', function() {
+      /* Проверяем, авторизован ли пользователь */
+      const container = document.querySelector('.transcript-page-container');
+      const isAuthenticated = container.getAttribute('data-is-authenticated') === 'true';
+      
+      /* Если пользователь не авторизован, перенаправляем на страницу логина */
+      if (!isAuthenticated) {
+        const loginUrl = startTranscriptionBtn.getAttribute('data-login-url');
+        window.location.href = loginUrl;
+        return;
+      }
+      
+      /* Получаем ID транскрипта */
+      const titleInput = document.getElementById('transcript-title');
+      const transcriptId = titleInput.dataset.transcriptId;
+      
+      /* Проверяем баланс минут пользователя */
+      fetch(`/transcripts/${transcriptId}/check-minutes/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        /* Показываем модальное окно */
+        transcriptionModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        
+        /* Анимация на мобильных устройствах */
+        if (isMobile && transcriptionModalContent) {
+          transcriptionModalContent.style.transform = 'translateY(0)';
+        }
+        
+        /* Скрываем все контенты и показываем нужный */
+        document.getElementById('transcription-confirmation-content').style.display = 'block';
+        document.getElementById('insufficient-minutes-content').style.display = 'none';
+        document.getElementById('processing-content').style.display = 'none';
+        document.getElementById('error-content').style.display = 'none';
+        
+        if (data.success) {
+          /* Если минут достаточно, показываем информацию о списании */
+          document.getElementById('required-minutes').textContent = data.required_minutes;
+          document.getElementById('minutes-left').textContent = data.minutes_left;
+        } else {
+          /* Если минут недостаточно, показываем сообщение об ошибке */
+          document.getElementById('transcription-confirmation-content').style.display = 'none';
+          document.getElementById('insufficient-minutes-content').style.display = 'block';
+          /* Устанавливаем количество требуемых минут */
+          document.getElementById('required-minutes-insufficient').textContent = data.required_minutes;
+        }
+      })
+      .catch(error => {
+        console.error('Ошибка:', error);
+        /* Показываем сообщение об ошибке */
+        transcriptionModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        
+        document.getElementById('transcription-confirmation-content').style.display = 'none';
+        document.getElementById('insufficient-minutes-content').style.display = 'none';
+        document.getElementById('processing-content').style.display = 'none';
+        document.getElementById('error-content').style.display = 'block';
+        document.getElementById('error-message').textContent = 'Не удалось проверить баланс минут.';
+        
+        if (isMobile && transcriptionModalContent) {
+          transcriptionModalContent.style.transform = 'translateY(0)';
+        }
+      });
+    });
+  }
+  
+  /* Закрытие модального окна транскрипции */
+  if (closeTranscriptionBtn) {
+    closeTranscriptionBtn.addEventListener('click', closeTranscriptionModal);
+  }
+  
+  /* Закрытие по клику вне модального окна */
+  if (transcriptionModal) {
+    transcriptionModal.addEventListener('click', function(event) {
+      if (event.target === transcriptionModal) {
+        closeTranscriptionModal();
+      }
+    });
+  }
+  
+  /* Обработчики для кнопок в модальном окне транскрипции */
+  const confirmTranscriptionBtn = document.getElementById('confirm-transcription-btn');
+  const cancelTranscriptionBtn = document.getElementById('cancel-transcription-btn');
+  const closeErrorBtn = document.getElementById('close-error-btn');
+  
+  if (confirmTranscriptionBtn) {
+    confirmTranscriptionBtn.addEventListener('click', function() {
+      /* Получаем ID транскрипта */
+      const titleInput = document.getElementById('transcript-title');
+      const transcriptId = titleInput.dataset.transcriptId;
+      
+      /* Показываем индикатор загрузки */
+      document.getElementById('transcription-confirmation-content').style.display = 'none';
+      document.getElementById('processing-content').style.display = 'block';
+      
+      /* Отправляем запрос на списание минут и запуск транскрипции */
+      fetch(`/transcripts/${transcriptId}/deduct-minutes/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          /* Закрываем модальное окно */
+          closeTranscriptionModal();
+          
+          /* Обновляем UI: меняем статус и скрываем кнопку "Превратить в текст" */
+          updateStatusUI('queued');
+          if (startTranscriptionBtn) {
+            startTranscriptionBtn.style.display = 'none';
+          }
+        } else {
+          /* Показываем сообщение об ошибке */
+          document.getElementById('processing-content').style.display = 'none';
+          document.getElementById('error-content').style.display = 'block';
+          document.getElementById('error-message').textContent = data.error || 'Не удалось запустить транскрипцию.';
+        }
+      })
+      .catch(error => {
+        console.error('Ошибка:', error);
+        /* Показываем сообщение об ошибке */
+        document.getElementById('processing-content').style.display = 'none';
+        document.getElementById('error-content').style.display = 'block';
+        document.getElementById('error-message').textContent = 'Не удалось запустить транскрипцию.';
+      });
+    });
+  }
+  
+  if (cancelTranscriptionBtn) {
+    cancelTranscriptionBtn.addEventListener('click', closeTranscriptionModal);
+  }
+  
+  if (closeErrorBtn) {
+    closeErrorBtn.addEventListener('click', closeTranscriptionModal);
+  }
+}
+
+// Функция для добавления стилей прогресс-бара
+function addProgressBarStyles() {
+  const style = document.createElement('style');
+  style.innerHTML = `
+    @keyframes progress-animation {
+      0% {
+        background-position: 0% 0%;
+      }
+      100% {
+        background-position: 100% 0%;
+      }
+    }
+    
+    .progress-bar-common {
+      background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.15) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.15) 50%, rgba(255, 255, 255, 0.15) 75%, transparent 75%, transparent);
+      background-size: 1rem 1rem;
+    }
+  `;
+  document.head.appendChild(style);
 } 

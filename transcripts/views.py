@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse, StreamingHttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
 from .models import Speaker, Transcript, TranscriptSegment
@@ -211,7 +211,7 @@ def process_file_in_background(
     user_email,
 ):
     """
-    Фоновая обработка загрузки файла в S3
+    Функция обработки файла в фоновом режиме
     """
     try:
         logger.debug(f"Начало фоновой загрузки файла в S3 с ID: {upload_id}")
@@ -417,6 +417,29 @@ def process_file_in_background(
             transcript.status = "error"
             transcript.save()
             logger.info(f"Статус записи в БД {transcript_id} обновлен на 'error'")
+
+            # Находим пользователя и возвращаем ему минуты
+            from django.contrib.auth import get_user_model
+
+            User = get_user_model()
+
+            try:
+                user = User.objects.get(email=user_email)
+                audio_duration_minutes = transcript.audio_duration_seconds / 60
+                refund_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+
+                user.minutes_left += refund_minutes
+                user.save()
+                logger.info(
+                    f"Автоматически возвращено {refund_minutes} минут пользователю {user_email} из-за ошибки транскрипции"
+                )
+            except User.DoesNotExist:
+                logger.error(
+                    f"Не удалось найти пользователя {user_email} для возврата минут"
+                )
+            except Exception as refund_error:
+                logger.error(f"Ошибка при возврате минут: {str(refund_error)}")
+
         except Exception as db_error:
             logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
 
@@ -827,52 +850,10 @@ def handler500(request):
 
 
 @login_required
-def start_transcription(request, transcript_id):
-    """
-    Изменение статуса транскрипта на "queued" для начала процесса транскрипции
-    """
-    try:
-        transcript = Transcript.objects.get(id=transcript_id)
-
-        # Проверяем, что пользователь имеет право изменять этот транскрипт
-        if request.user != transcript.user:
-            logger.warning(
-                f"Попытка несанкционированного изменения статуса транскрипта {transcript_id}"
-            )
-            raise PermissionDenied("У вас нет прав для изменения этого транскрипта")
-
-        # Изменяем статус только если текущий статус "waiting_for_transcription"
-        if transcript.status == "waiting_for_transcription":
-            transcript.status = "queued"
-            transcript.save()
-            logger.info(f"Статус транскрипта {transcript_id} изменен на 'queued'")
-        else:
-            logger.warning(
-                f"Попытка изменить статус транскрипта {transcript_id}, который не находится в статусе 'waiting_for_transcription'"
-            )
-
-        # Перенаправляем обратно на страницу деталей транскрипта
-        return redirect("transcript_detail", transcript_id=transcript_id)
-
-    except Transcript.DoesNotExist:
-        logger.warning(
-            f"Транскрипт с ID {transcript_id} не найден при попытке изменения статуса"
-        )
-        raise Http404(f"Транскрипт с ID {transcript_id} не найден")
-    except Exception as e:
-        if isinstance(e, PermissionDenied):
-            raise
-        logger.error(
-            f"Ошибка при изменении статуса транскрипта: {str(e)}", exc_info=True
-        )
-        raise
-
-
-@login_required
 @require_http_methods(["PATCH", "OPTIONS"])
 def update_transcript(request, transcript_id):
     """
-    Обновление данных транскрипта (имя и др.)
+    Обновление данных транскрипта
     """
     # Обработка OPTIONS запроса для предварительной проверки CORS
     if request.method == "OPTIONS":
@@ -1114,3 +1095,182 @@ def update_segment(request, segment_id):
         )
         response["Access-Control-Allow-Origin"] = "*"
         return response
+
+
+@login_required
+@require_http_methods(["POST"])
+def check_minutes_balance(request, transcript_id):
+    """
+    Проверяет, достаточно ли минут у пользователя для транскрибации файла
+    """
+    try:
+        transcript = Transcript.objects.get(id=transcript_id)
+
+        # Проверяем, что пользователь имеет право транскрибировать этот файл
+        if request.user != transcript.user:
+            logger.warning(
+                f"Попытка несанкционированного доступа к транскрипту {transcript_id}"
+            )
+            return JsonResponse(
+                {"error": "У вас нет прав для этого действия"}, status=403
+            )
+
+        # Получаем количество секунд в файле и переводим в минуты
+        audio_duration_minutes = transcript.audio_duration_seconds / 60
+        required_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+
+        # Проверяем баланс пользователя
+        user = request.user
+        minutes_left = user.minutes_left
+
+        if minutes_left < required_minutes:
+            # Недостаточно минут
+            return JsonResponse(
+                {
+                    "success": False,
+                    "minutes_left": minutes_left,
+                    "required_minutes": required_minutes,
+                    "error": "Недостаточно минут на счете",
+                }
+            )
+
+        # Минут достаточно
+        return JsonResponse(
+            {
+                "success": True,
+                "minutes_left": minutes_left,
+                "required_minutes": required_minutes,
+            }
+        )
+
+    except Transcript.DoesNotExist:
+        logger.warning(
+            f"Транскрипт с ID {transcript_id} не найден при проверке баланса минут"
+        )
+        return JsonResponse(
+            {"error": f"Транскрипт с ID {transcript_id} не найден"}, status=404
+        )
+    except Exception as e:
+        logger.error(f"Ошибка при проверке баланса минут: {str(e)}", exc_info=True)
+        return JsonResponse(
+            {"error": "Произошла ошибка при проверке баланса минут"}, status=500
+        )
+
+
+@login_required
+@require_http_methods(["POST"])
+def deduct_minutes(request, transcript_id):
+    """
+    Списывает минуты у пользователя и запускает транскрипцию
+    """
+    try:
+        transcript = Transcript.objects.get(id=transcript_id)
+
+        # Проверяем, что пользователь имеет право изменять этот транскрипт
+        if request.user != transcript.user:
+            logger.warning(
+                f"Попытка несанкционированного доступа к транскрипту {transcript_id}"
+            )
+            return JsonResponse(
+                {"error": "У вас нет прав для этого действия"}, status=403
+            )
+
+        # Получаем количество секунд в файле и переводим в минуты
+        audio_duration_minutes = transcript.audio_duration_seconds / 60
+        required_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+
+        # Проверяем баланс пользователя
+        user = request.user
+        minutes_left = user.minutes_left
+
+        if minutes_left < required_minutes:
+            # Недостаточно минут
+            return JsonResponse(
+                {"success": False, "error": "Недостаточно минут на счете"}, status=400
+            )
+
+        # Списываем минуты
+        user.minutes_left -= required_minutes
+        user.save()
+        logger.info(f"Списано {required_minutes} минут у пользователя {user.email}")
+
+        # Меняем статус транскрипта на "queued"
+        transcript.status = "queued"
+        transcript.save()
+        logger.info(f"Статус транскрипта {transcript_id} изменен на 'queued'")
+
+        return JsonResponse(
+            {
+                "success": True,
+                "minutes_left": user.minutes_left,
+                "deducted_minutes": required_minutes,
+            }
+        )
+
+    except Transcript.DoesNotExist:
+        logger.warning(f"Транскрипт с ID {transcript_id} не найден при списании минут")
+        return JsonResponse(
+            {"error": f"Транскрипт с ID {transcript_id} не найден"}, status=404
+        )
+    except Exception as e:
+        logger.error(f"Ошибка при списании минут: {str(e)}", exc_info=True)
+        return JsonResponse(
+            {"error": "Произошла ошибка при списании минут"}, status=500
+        )
+
+
+@login_required
+@require_http_methods(["POST"])
+def refund_minutes(request, transcript_id):
+    """
+    Возвращает минуты пользователю при ошибке транскрипции
+    """
+    try:
+        transcript = Transcript.objects.get(id=transcript_id)
+
+        # Проверяем, что пользователь имеет право на возврат
+        if request.user != transcript.user:
+            logger.warning(
+                f"Попытка несанкционированного доступа к транскрипту {transcript_id}"
+            )
+            return JsonResponse(
+                {"error": "У вас нет прав для этого действия"}, status=403
+            )
+
+        # Проверяем, что транскрипт завершился с ошибкой
+        if transcript.status != "error":
+            logger.warning(
+                f"Попытка вернуть минуты для транскрипта {transcript_id}, который не в статусе ошибки"
+            )
+            return JsonResponse(
+                {"error": "Транскрипт не находится в статусе ошибки"}, status=400
+            )
+
+        # Вычисляем, сколько минут нужно вернуть
+        audio_duration_minutes = transcript.audio_duration_seconds / 60
+        refund_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+
+        # Возвращаем минуты
+        user = request.user
+        user.minutes_left += refund_minutes
+        user.save()
+        logger.info(f"Возвращено {refund_minutes} минут пользователю {user.email}")
+
+        return JsonResponse(
+            {
+                "success": True,
+                "minutes_left": user.minutes_left,
+                "refunded_minutes": refund_minutes,
+            }
+        )
+
+    except Transcript.DoesNotExist:
+        logger.warning(f"Транскрипт с ID {transcript_id} не найден при возврате минут")
+        return JsonResponse(
+            {"error": f"Транскрипт с ID {transcript_id} не найден"}, status=404
+        )
+    except Exception as e:
+        logger.error(f"Ошибка при возврате минут: {str(e)}", exc_info=True)
+        return JsonResponse(
+            {"error": "Произошла ошибка при возврате минут"}, status=500
+        )

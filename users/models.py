@@ -15,8 +15,8 @@ class UserManager(BaseUserManager):
 
         email = self.normalize_email(email)
         # Set default minutes_left if not provided
-        if 'minutes_left' not in extra_fields:
-            extra_fields['minutes_left'] = 30
+        if "minutes_left" not in extra_fields:
+            extra_fields["minutes_left"] = 30
         user = self.model(email=email, name=name, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)

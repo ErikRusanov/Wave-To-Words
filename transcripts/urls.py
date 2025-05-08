@@ -22,6 +22,21 @@ urlpatterns = [
         name="update_transcript",
     ),
     path(
+        "<uuid:transcript_id>/check-minutes/",
+        views.check_minutes_balance,
+        name="check_minutes_balance",
+    ),
+    path(
+        "<uuid:transcript_id>/deduct-minutes/",
+        views.deduct_minutes,
+        name="deduct_minutes",
+    ),
+    path(
+        "<uuid:transcript_id>/refund-minutes/",
+        views.refund_minutes,
+        name="refund_minutes",
+    ),
+    path(
         "speakers/<uuid:speaker_id>/update/",
         views.update_speaker,
         name="update_speaker",

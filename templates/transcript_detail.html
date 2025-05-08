@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="transcript-page-container">
+<div class="transcript-page-container" data-is-authenticated="{{ user.is_authenticated|yesno:"true,false" }}">
   <!-- Fixed header with file information -->
   <div class="fixed-header content-container">
     <div class="file-title-section">
@@ -76,12 +76,14 @@
         </div>
         
         <div class="actions-container">
+          {% if transcript.status != "waiting_for_transcription" %}
           <button type="button" class="btn-common btn-highlight" id="export-btn">
             <i class="bi bi-box-arrow-up"></i> Экспорт
           </button>
+          {% endif %}
           
           {% if transcript.status == "waiting_for_transcription" %}
-          <button type="button" class="btn-common btn-success" id="start-transcription-btn">
+          <button type="button" class="btn-common btn-success" id="start-transcription-btn" data-login-url="{% url 'login' %}?next={{ request.path }}">
             <i class="bi bi-file-earmark-text"></i> Превратить в текст
           </button>
           {% endif %}
@@ -190,156 +192,67 @@
       </div>
     </div>
   </div>
+  
+  <!-- Модальное окно для подтверждения транскрипции -->
+  <div id="transcription-modal" class="export-modal" style="display: none;">
+    <div class="export-modal-content card-common">
+      <div class="export-modal-header">
+        <h3 class="export-modal-title">Запуск транскрипции</h3>
+        <button type="button" class="close-modal" id="close-transcription-modal">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="export-modal-body">
+        <div id="transcription-confirmation-content">
+          <p>При запуске транскрибации этого файла у вас спишется <strong id="required-minutes">0</strong> минут.</p>
+          <p>На вашем счете: <strong id="minutes-left">0</strong> минут.</p>
+          
+          <div class="export-options" style="display: flex; gap: 10px;">
+            <button class="btn-common btn-highlight btn-full-width" id="confirm-transcription-btn">
+              <i class="bi bi-play-fill"></i> Запустить
+            </button>
+            <button class="btn-common btn-full-width" id="cancel-transcription-btn" style="background-color: #3D3D3D; color: #E0E0E0;">
+              <i class="bi bi-x"></i> Отменить
+            </button>
+          </div>
+        </div>
+        
+        <div id="insufficient-minutes-content" style="display: none;">
+          <p>Упс, недостаточно минут на счете.</p>
+          <p>Для транскрибации этого файла требуется <strong id="required-minutes-insufficient">0</strong> минут.</p>
+          <p>Функционал оплаты в разработке, свяжитесь с администратором для пополнения счета.</p>
+          
+          <div class="export-options">
+            <a href="{{ settings.TELEGRAM_SUPPORT_URL }}" target="_blank" class="btn-common btn-highlight btn-full-width">
+              <i class="bi bi-headset"></i> Связаться с администратором
+            </a>
+          </div>
+        </div>
+        
+        <div id="processing-content" style="display: none;">
+          <p>Запуск транскрипции...</p>
+          <div class="progress-common" style="margin: 20px 0; height: 8px;">
+            <div class="progress-bar-common" style="width: 100%; animation: progress-animation 1.5s infinite linear;"></div>
+          </div>
+        </div>
+        
+        <div id="error-content" style="display: none;">
+          <p>Произошла ошибка при запуске транскрипции.</p>
+          <p id="error-message"></p>
+          
+          <div class="export-options">
+            <button class="btn-common btn-full-width" id="close-error-btn" style="background-color: #3D3D3D; color: #E0E0E0;">
+              <i class="bi bi-x"></i> Закрыть
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<!-- Вся функциональность (переключатели, работа со спикерами, прокрутка и т.д.) находится в transcript-detail.js -->
+<!-- Вся функциональность находится в transcript-detail.js -->
 <script src="/static/js/transcript-detail.js"></script>
-<!-- Дополнительный скрипт для модального окна -->
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Модальное окно
-    var modal = document.getElementById('export-modal');
-    var btn = document.getElementById('export-btn');
-    var closeBtn = document.getElementById('close-modal');
-    var tabs = document.querySelectorAll('.export-tab');
-    var modalContent = document.querySelector('.export-modal-content');
-    var isMobile = window.innerWidth <= 480;
-    
-    // Обновляем состояние isMobile при изменении размера окна
-    window.addEventListener('resize', function() {
-      isMobile = window.innerWidth <= 480;
-    });
-    
-    if (modal) {
-      // Скрываем модальное окно изначально
-      modal.style.display = 'none';
-      
-      // Открытие модального окна
-      if (btn) {
-        btn.onclick = function() {
-          modal.style.display = 'flex';
-          document.body.style.overflow = 'hidden';
-          
-          // Добавляем класс для анимации на мобильных устройствах
-          if (isMobile && modalContent) {
-            modalContent.style.transform = 'translateY(0)';
-          }
-        }
-      }
-      
-      // Закрытие модального окна
-      if (closeBtn) {
-        closeBtn.onclick = function() {
-          closeModal();
-        }
-      }
-      
-      // Закрытие по клику вне модального окна
-      window.onclick = function(event) {
-        if (event.target == modal) {
-          closeModal();
-        }
-      }
-      
-      // Закрытие по клавише Escape
-      document.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape' && modal.style.display === 'flex') {
-          closeModal();
-        }
-      });
-      
-      // Функция закрытия модального окна с анимацией
-      function closeModal() {
-        if (isMobile && modalContent) {
-          // На мобильных устройствах сначала анимируем закрытие
-          modalContent.style.transform = 'translateY(100%)';
-          
-          // Затем скрываем модальное окно
-          setTimeout(function() {
-            modal.style.display = 'none';
-            document.body.style.overflow = '';
-            // Сбрасываем трансформацию после закрытия
-            modalContent.style.transform = '';
-          }, 300);
-        } else {
-          // На десктопах сразу скрываем
-          modal.style.display = 'none';
-          document.body.style.overflow = '';
-        }
-      }
-      
-      // Переключение табов
-      tabs.forEach(function(tab) {
-        tab.onclick = function() {
-          // Удаляем активные классы
-          tabs.forEach(function(t) {
-            t.classList.remove('active');
-          });
-          
-          // Добавляем активный класс текущему табу
-          this.classList.add('active');
-          
-          // Скрываем все контенты
-          var tabContents = document.querySelectorAll('.export-tab-content');
-          tabContents.forEach(function(content) {
-            content.classList.remove('active');
-          });
-          
-          // Показываем нужный контент
-          var tabId = this.getAttribute('data-tab');
-          var activeContent = document.getElementById(tabId + '-tab');
-          if (activeContent) {
-            activeContent.classList.add('active');
-          }
-        }
-      });
-      
-      // Добавляем свайп вниз для закрытия на мобильных устройствах
-      if (modalContent) {
-        var touchStartY = 0;
-        var touchMoveY = 0;
-        var isDragging = false;
-        
-        modalContent.addEventListener('touchstart', function(e) {
-          // Начинаем отслеживать только при свайпе от верхней части модалки
-          if (e.touches[0].clientY - modalContent.getBoundingClientRect().top < 50) {
-            touchStartY = e.touches[0].clientY;
-            isDragging = true;
-          }
-        });
-        
-        modalContent.addEventListener('touchmove', function(e) {
-          if (!isDragging) return;
-          
-          touchMoveY = e.touches[0].clientY;
-          var deltaY = touchMoveY - touchStartY;
-          
-          // Разрешаем свайп только вниз
-          if (deltaY > 0) {
-            e.preventDefault();
-            modalContent.style.transform = 'translateY(' + deltaY + 'px)';
-          }
-        });
-        
-        modalContent.addEventListener('touchend', function() {
-          if (!isDragging) return;
-          
-          var deltaY = touchMoveY - touchStartY;
-          
-          // Если свайп достаточно большой, закрываем модальное окно
-          if (deltaY > 100) {
-            closeModal();
-          } else {
-            // Иначе возвращаем на место
-            modalContent.style.transform = '';
-          }
-          
-          isDragging = false;
-        });
-      }
-    }
-  });
-</script>
 {% endblock %} 
