@@ -352,6 +352,98 @@ The endpoint automatically extracts the file's duration using ffmpeg and generat
 }
 ```
 
+## Воркер транскрипции
+
+Система включает фоновый воркер для обработки транскриптов, который может работать как в интерактивном, так и в фоновом (демон) режиме.
+
+### Основные возможности
+
+- Параллельная обработка до 20 транскриптов одновременно (настраивается)
+- Фоновый режим работы с отсоединением от терминала
+- Непрерывный мониторинг очереди транскриптов
+- Автоматическое восстановление после ошибок
+
+### Запуск воркера транскрипции
+
+#### Интерактивный режим
+
+```bash
+# Запуск воркера в интерактивном режиме с проверкой очереди каждые 30 секунд
+python manage.py run_transcription_worker --interval 30
+
+# Запуск с обработкой до 10 транскриптов одновременно
+python manage.py run_transcription_worker --max-workers 10
+```
+
+#### Фоновый режим (демон)
+
+```bash
+# Запуск воркера в фоновом режиме
+python manage.py run_transcription_worker --daemon
+
+# Запуск с пользовательскими настройками
+python manage.py run_transcription_worker --daemon --interval 60 --max-workers 20
+```
+
+При запуске в фоновом режиме PID процесса сохраняется в файле `transcription_worker.pid` в корневой директории проекта.
+
+#### Обработка локального JSON файла
+
+```bash
+# Обработка локального JSON-файла с результатами транскрипции
+python manage.py run_transcription_worker --json-file /path/to/transcription_result.json
+```
+
+### Управление демоном
+
+```bash
+# Остановка работающего демона
+kill $(cat transcription_worker.pid)
+
+# Плавная остановка (рекомендуется для корректного завершения)
+kill -TERM $(cat transcription_worker.pid)
+```
+
+### Мониторинг работы
+
+Для мониторинга работы воркера можно использовать стандартные инструменты:
+
+```bash
+# Проверка статуса процесса
+ps -p $(cat transcription_worker.pid) -o pid,ppid,cmd,%cpu,%mem,start,etime
+
+# Проверка логов Django (если настроено логирование в файл)
+tail -f logs/transcriptions.log
+```
+
+### Настройка для production
+
+Для использования воркера в production-окружении рекомендуется настроить systemd сервис:
+
+```ini
+# /etc/systemd/system/wave-to-words-worker.service
+[Unit]
+Description=Wave to Words Transcription Worker
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/path/to/wave-to-words
+ExecStart=/path/to/wave-to-words/venv/bin/python manage.py run_transcription_worker --max-workers 20 --interval 30
+Restart=on-failure
+Environment="DJANGO_SETTINGS_MODULE=config.settings.production"
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Активация и запуск сервиса:
+```bash
+sudo systemctl enable wave-to-words-worker
+sudo systemctl start wave-to-words-worker
+sudo systemctl status wave-to-words-worker
+```
+
 ## Работа с большими файлами
 
 Система реализует механизм эффективного разбиения больших файлов на чанки с использованием многопоточности Python:
