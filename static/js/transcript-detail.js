@@ -25,6 +25,9 @@ document.addEventListener('DOMContentLoaded', function() {
   
   // Инициализируем функционал для редактирования текста сегментов
   initializeSegmentEditing();
+  
+  // Ensure speakers sidebar is correctly displayed on desktop
+  ensureSpeakersSidebarDisplay();
 });
 
 function initializeTranscriptionButton() {
@@ -407,99 +410,137 @@ function getCookie(name) {
 
 // Функция для инициализации переключателей мобильной версии
 function initializeMobileToggles() {
-  // Переключатель метаданных
+  // Metadata toggle
   const metadataToggle = document.getElementById('metadata-toggle');
   const fileMetadata = document.getElementById('file-metadata');
   
   if (metadataToggle && fileMetadata) {
-    // Устанавливаем исходное состояние - стрелка вниз
-    const icon = metadataToggle.querySelector('i');
-    if (icon) {
-      icon.className = 'bi bi-chevron-down';
+    // Set initial state - arrow pointing down
+    const metadataIcon = metadataToggle.querySelector('i');
+    if (metadataIcon) {
+      metadataIcon.className = 'bi bi-chevron-down';
     }
     
-    // Свертывание/развертывание метаданных
+    // Collapse/expand metadata
     metadataToggle.addEventListener('click', function() {
       const isCollapsed = fileMetadata.classList.contains('collapsed');
       
-      // Переключаем классы
+      // Toggle classes
       fileMetadata.classList.toggle('collapsed');
       metadataToggle.classList.toggle('active');
       
-      // Устанавливаем правильное направление стрелки в зависимости от состояния
+      // Set the correct arrow direction based on state
       const icon = metadataToggle.querySelector('i');
       if (icon) {
         if (isCollapsed) {
-          // Если было свернуто и мы разворачиваем - стрелка вверх
+          // If it was collapsed and we're expanding - arrow up
           icon.className = 'bi bi-chevron-up';
         } else {
-          // Если было развернуто и мы сворачиваем - стрелка вниз
+          // If it was expanded and we're collapsing - arrow down
           icon.className = 'bi bi-chevron-down';
         }
       }
     });
     
-    // По умолчанию свертываем на мобильных устройствах
+    // By default collapse on mobile devices
     if (window.innerWidth <= 768) {
       fileMetadata.classList.add('collapsed');
-      // Не добавляем active класс, чтобы сохранить стрелку вниз
+      // Don't add active class to keep arrow pointing down
       const icon = metadataToggle.querySelector('i');
       if (icon) {
-        // По умолчанию стрелка вниз для свернутого состояния
+        // By default arrow down for collapsed state
         icon.className = 'bi bi-chevron-down';
       }
     }
   }
   
-  // Переключатель списка спикеров
-  const speakersMobileToggle = document.getElementById('speakers-mobile-toggle');
-  const speakersSidebar = document.querySelector('.speakers-sidebar');
+  // Speakers toggle
+  const speakersToggle = document.getElementById('speakers-mobile-toggle');
   
-  if (speakersMobileToggle && speakersSidebar) {
-    // Устанавливаем исходное состояние - стрелка вниз
-    const icon = speakersMobileToggle.querySelector('i');
-    if (icon) {
-      icon.className = 'bi bi-chevron-down';
-    }
-    
-    // Свертывание/развертывание списка спикеров
-    speakersMobileToggle.addEventListener('click', function() {
-      const isExpanded = speakersSidebar.classList.contains('expanded');
-      
-      // Переключаем классы
-      speakersSidebar.classList.toggle('expanded');
-      speakersMobileToggle.classList.toggle('active');
-      
-      // Устанавливаем правильное направление стрелки в зависимости от состояния
-      const icon = speakersMobileToggle.querySelector('i');
-      if (icon) {
-        if (isExpanded) {
-          // Если было развернуто и мы сворачиваем - стрелка вниз
-          icon.className = 'bi bi-chevron-down';
-        } else {
-          // Если было свернуто и мы разворачиваем - стрелка вверх
-          icon.className = 'bi bi-chevron-up';
-        }
-      }
-    });
+  // Check if the speakers toggle exists
+  if (!speakersToggle) return;
+  
+  const speakersList = document.querySelector('.speakers-sidebar');
+  if (!speakersList) return;
+  
+  const speakersIcon = speakersToggle.querySelector('i');
+  const speakerItems = document.querySelectorAll('.speaker-item');
+  
+  // Only apply these styles on mobile
+  if (window.innerWidth <= 768) {
+    // Reset any previously set classes or styles
+    speakersList.classList.remove('expanded');
+    speakersList.style.maxHeight = '0';
+    speakersList.style.opacity = '0';
+  } else {
+    // For desktop, ensure the sidebar is visible
+    speakersList.style.maxHeight = '';
+    speakersList.style.opacity = '';
   }
   
-  // Закрываем панель спикеров при выборе спикера на мобильных устройствах
-  const speakerItems = document.querySelectorAll('.speaker-item');
+  // Set initial icon state - arrow pointing down
+  if (speakersIcon) {
+    speakersIcon.className = 'bi bi-chevron-down';
+  }
+  
+  // Event listener for window resize
+  window.addEventListener('resize', function() {
+    if (window.innerWidth > 768) {
+      // Reset styles for desktop
+      speakersList.style.maxHeight = '';
+      speakersList.style.opacity = '';
+    } else {
+      // Reset for mobile if not expanded
+      if (!speakersList.classList.contains('expanded')) {
+        speakersList.style.maxHeight = '0';
+        speakersList.style.opacity = '0';
+      }
+    }
+  });
+  
+  // Toggle for speakers list
+  speakersToggle.addEventListener('click', function() {
+    if (speakersList.classList.contains('expanded')) {
+      // Close the panel
+      speakersList.classList.remove('expanded');
+      speakersList.style.maxHeight = '0';
+      speakersList.style.opacity = '0';
+      if (speakersIcon) {
+        speakersIcon.className = 'bi bi-chevron-down';
+      }
+      speakersToggle.classList.remove('active');
+    } else {
+      // Open the panel
+      speakersList.classList.add('expanded');
+      speakersList.style.maxHeight = '250px';
+      speakersList.style.opacity = '1';
+      if (speakersIcon) {
+        speakersIcon.className = 'bi bi-chevron-up';
+      }
+      speakersToggle.classList.add('active');
+      
+      // Scroll to the toggle position to ensure it's visible
+      const togglePosition = speakersToggle.getBoundingClientRect().top + window.pageYOffset;
+      window.scrollTo({
+        top: togglePosition - 10,
+        behavior: 'smooth'
+      });
+    }
+  });
+  
+  // Close speaker panel when a speaker is selected on mobile
   speakerItems.forEach(item => {
     item.addEventListener('click', function() {
-      if (window.innerWidth <= 768 && speakersSidebar) {
-        // Даем небольшую задержку, чтобы успело сработать выделение спикера
+      if (window.innerWidth <= 768) {
+        // Small delay to allow for the highlight effect
         setTimeout(() => {
-          speakersSidebar.classList.remove('expanded');
-          if (speakersMobileToggle) {
-            speakersMobileToggle.classList.remove('active');
-            const icon = speakersMobileToggle.querySelector('i');
-            if (icon) {
-              // Устанавливаем стрелку вниз для свернутого состояния
-              icon.className = 'bi bi-chevron-down';
-            }
+          speakersList.classList.remove('expanded');
+          speakersList.style.maxHeight = '0';
+          speakersList.style.opacity = '0';
+          if (speakersIcon) {
+            speakersIcon.className = 'bi bi-chevron-down';
           }
+          speakersToggle.classList.remove('active');
         }, 300);
       }
     });
@@ -569,6 +610,12 @@ function initializeSpeakerEditing() {
       nameInput.value = originalName;
       nameInput.focus();
       nameInput.select();
+      
+      // Обновляем иконку для кнопки сохранения
+      const saveIcon = saveBtn.querySelector('i');
+      if (saveIcon) {
+        saveIcon.className = 'bi bi-check';
+      }
     }
     
     // Функция для выхода из режима редактирования
@@ -592,6 +639,12 @@ function initializeSpeakerEditing() {
       } else {
         // Для десктопа - стандартное поведение через CSS
         editBtn.style.removeProperty('display');
+      }
+      
+      // Обновляем иконку для кнопки редактирования
+      const editIcon = editBtn.querySelector('i');
+      if (editIcon) {
+        editIcon.className = 'bi bi-pencil';
       }
     }
     
@@ -739,6 +792,12 @@ function initializeSegmentEditing() {
       // Устанавливаем значение поля ввода и фокус
       textInput.value = originalText;
       
+      // Обновляем иконку для кнопки сохранения
+      const saveIcon = saveBtn.querySelector('i');
+      if (saveIcon) {
+        saveIcon.className = 'bi bi-check';
+      }
+      
       // Автоматически регулируем высоту текстового поля
       autoResizeTextarea(textInput);
       
@@ -769,6 +828,12 @@ function initializeSegmentEditing() {
       } else {
         // Для десктопа - стандартное поведение через CSS
         editBtn.style.removeProperty('display');
+      }
+      
+      // Обновляем иконку для кнопки редактирования
+      const editIcon = editBtn.querySelector('i');
+      if (editIcon) {
+        editIcon.className = 'bi bi-pencil';
       }
     }
     
@@ -840,4 +905,17 @@ function autoResizeTextarea(textarea) {
   
   // Устанавливаем высоту равной scrollHeight + небольшой запас
   textarea.style.height = (textarea.scrollHeight) + 'px';
+}
+
+// Function to ensure speakers are displayed correctly on desktop
+function ensureSpeakersSidebarDisplay() {
+  const speakersSidebar = document.querySelector('.speakers-sidebar');
+  if (!speakersSidebar) return;
+  
+  // For desktop view, make sure the sidebar is visible
+  if (window.innerWidth > 768) {
+    speakersSidebar.style.maxHeight = '';
+    speakersSidebar.style.opacity = '1';
+    speakersSidebar.style.display = 'flex';
+  }
 } 
