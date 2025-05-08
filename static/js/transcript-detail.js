@@ -558,7 +558,11 @@ function initializeSpeakerEditing() {
       // Показываем поле ввода и кнопку сохранения
       nameSpan.style.display = 'none';
       nameInput.style.display = 'block';
-      editBtn.style.display = 'none';
+      
+      // Принудительно скрываем кнопку редактирования с высоким приоритетом
+      editBtn.style.setProperty('display', 'none', 'important');
+      
+      // Показываем кнопку сохранения
       saveBtn.style.display = 'flex';
       
       // Устанавливаем значение поля ввода и фокус
@@ -577,8 +581,18 @@ function initializeSpeakerEditing() {
       // Скрываем поле ввода и кнопку сохранения
       nameSpan.style.display = 'inline';
       nameInput.style.display = 'none';
-      editBtn.style.display = ''; // Возвращаем в исходное состояние (отображение будет контролироваться CSS)
-      saveBtn.style.display = 'none';
+      
+      // Принудительно скрываем кнопку сохранения
+      saveBtn.style.setProperty('display', 'none', 'important');
+      
+      // Показываем кнопку редактирования в зависимости от устройства
+      if (window.innerWidth <= 768) {
+        // Для мобильных - принудительно показываем
+        editBtn.style.setProperty('display', 'flex', 'important');
+      } else {
+        // Для десктопа - стандартное поведение через CSS
+        editBtn.style.removeProperty('display');
+      }
     }
     
     // Функция для сохранения имени спикера
@@ -715,7 +729,11 @@ function initializeSegmentEditing() {
       // Показываем поле ввода и кнопку сохранения
       textContent.style.display = 'none';
       textInput.style.display = 'block';
-      editBtn.style.display = 'none';
+      
+      // Принудительно скрываем кнопку редактирования с высоким приоритетом
+      editBtn.style.setProperty('display', 'none', 'important');
+      
+      // Показываем кнопку сохранения
       saveBtn.style.display = 'flex';
       
       // Устанавливаем значение поля ввода и фокус
@@ -740,8 +758,18 @@ function initializeSegmentEditing() {
       // Скрываем поле ввода и кнопку сохранения
       textContent.style.display = '';
       textInput.style.display = 'none';
-      editBtn.style.display = ''; // Возвращаем в исходное состояние (отображение будет контролироваться CSS)
-      saveBtn.style.display = 'none';
+      
+      // Принудительно скрываем кнопку сохранения
+      saveBtn.style.setProperty('display', 'none', 'important');
+      
+      // Показываем кнопку редактирования в зависимости от устройства
+      if (window.innerWidth <= 768) {
+        // Для мобильных - принудительно показываем
+        editBtn.style.setProperty('display', 'flex', 'important');
+      } else {
+        // Для десктопа - стандартное поведение через CSS
+        editBtn.style.removeProperty('display');
+      }
     }
     
     // Функция для сохранения текста сегмента

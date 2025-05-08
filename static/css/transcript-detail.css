@@ -886,7 +886,7 @@ html[data-theme="dark"] .metadata-toggle.active {
   padding: var(--spacing-3);
   background-color: var(--surface0);
   color: var(--text-high);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   user-select: none;
   width: 100%;
@@ -1409,14 +1409,106 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
 
 /* Media query for mobile */
 @media (max-width: 768px) {
+  /* Стили для кнопок редактирования спикеров */
   .edit-speaker-btn {
-    display: flex;
+    display: flex !important; /* Принудительно отображаем на мобильных */
     opacity: 0.8;
-    margin-left: 8px;
+    padding: 4px;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    margin-left: 0;
+    z-index: 5;
+  }
+  
+  .save-speaker-btn {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    margin-left: 0;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+    padding: 4px;
+    z-index: 5;
+  }
+  
+  /* Переопределяем стандартное поведение показа/скрытия кнопки */
+  .speaker-item:hover .edit-speaker-btn {
+    display: flex !important;
   }
   
   .speaker-name-container {
     justify-content: center;
+    width: 100%;
+    position: static;
+    margin-top: 24px;
+  }
+  
+  .speaker-item {
+    position: relative;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    box-sizing: border-box;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  /* Стили для сетки спикеров на мобильных */
+  .speakers-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: var(--spacing-2);
+    padding: var(--spacing-3);
+  }
+  
+  .speaker-avatar {
+    margin-right: 0;
+    margin-bottom: var(--spacing-2);
+  }
+  
+  /* Стили для редактирования сегментов на мобильных */
+  .edit-segment-btn {
+    display: flex !important;
+    opacity: 0.7;
+    padding: 3px;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+    position: absolute;
+    right: 4px;
+    top: 2px;
+    z-index: 5;
+  }
+  
+  .save-segment-btn {
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+    padding: 3px;
+    position: absolute;
+    right: 4px;
+    top: 2px;
+    z-index: 5;
+  }
+  
+  /* Принудительно показываем кнопку редактирования сегмента на мобильных */
+  .transcript-segment:hover .edit-segment-btn {
+    display: flex !important;
+  }
+  
+  .segment-text-content {
+    padding-right: 28px; /* Меньший отступ на мобильных устройствах */
+  }
+  
+  .segment-text-container {
+    position: relative;
   }
 }
 
@@ -1450,14 +1542,16 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
   font-family: inherit;
   line-height: var(--line-height-normal);
   box-shadow: none;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s, padding 0.2s;
   border-radius: 0;
   padding-right: 40px; /* Отступ для кнопки */
 }
 
-/* .segment-text-input:focus {
+.segment-text-input:focus {
   background-color: rgba(var(--highlight-color-rgb), 0.03);
-} */
+  padding: 4px 8px;
+  margin: -4px -8px;
+}
 
 .edit-segment-btn,
 .save-segment-btn {
@@ -1497,15 +1591,16 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
   .edit-segment-btn {
     display: flex;
     opacity: 0.7;
-    padding: 4px;
-    min-width: 28px;
-    min-height: 28px;
+    padding: 3px;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
     position: absolute;
     right: 0;
     top: 0;
   }
   
   .segment-text-content {
-    padding-right: 32px; /* Меньший отступ на мобильных устройствах */
+    padding-right: 28px; /* Меньший отступ на мобильных устройствах */
   }
 } 
