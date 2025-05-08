@@ -22,6 +22,11 @@ urlpatterns = [
         name="update_transcript",
     ),
     path(
+        "<uuid:transcript_id>/status-updates/",
+        views.transcript_status_updates,
+        name="transcript_status_updates",
+    ),
+    path(
         "<uuid:transcript_id>/check-minutes/",
         views.check_minutes_balance,
         name="check_minutes_balance",

@@ -5,18 +5,36 @@ import tempfile
 import threading
 import time
 import uuid
+from datetime import timedelta
 
+import boto3
+import requests
+from botocore.client import Config
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, JsonResponse, StreamingHttpResponse
-from django.shortcuts import render
+from django.http import (
+    Http404,
+    JsonResponse,
+    StreamingHttpResponse,
+)
+from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .models import Speaker, Transcript, TranscriptSegment
 from .utils.audio import extract_audio_from_file, get_audio_duration
 from .utils.export import export_to_docx
-from .utils.storage import check_s3_connection, generate_s3_key, upload_file_to_s3
+from .utils.storage import (
+    check_s3_connection,
+    generate_s3_key,
+    upload_file_to_s3,
+    get_s3_client,
+    get_s3_file_url,
+)
+from users.models import User
 
 # Настройка логирования
 logger = logging.getLogger(__name__)
@@ -28,6 +46,9 @@ active_uploads = {}
 # Хранилище временных файлов
 # Ключ: upload_id, Значение: путь к временному файлу
 temp_files = {}
+
+# Dictionary to store active transcript processing
+active_transcripts = {}
 
 # Create your views here.
 
@@ -1171,8 +1192,12 @@ def deduct_minutes(request, transcript_id):
             logger.warning(
                 f"Попытка несанкционированного доступа к транскрипту {transcript_id}"
             )
+        
+        # Проверяем, что транскрипт в правильном статусе
+        if transcript.status != "waiting_for_transcription":
             return JsonResponse(
-                {"error": "У вас нет прав для этого действия"}, status=403
+                {"error": f"Некорректный статус транскрипта: {transcript.status}"}, 
+                status=400
             )
 
         # Получаем количество секунд в файле и переводим в минуты
@@ -1274,3 +1299,89 @@ def refund_minutes(request, transcript_id):
         return JsonResponse(
             {"error": "Произошла ошибка при возврате минут"}, status=500
         )
+
+
+@login_required
+def transcript_status_updates(request, transcript_id):
+    """
+    SSE для отслеживания изменений статуса транскрипта в реальном времени.
+    """
+    try:
+        # Проверяем, существует ли такой транскрипт и принадлежит ли он текущему пользователю
+        transcript = get_object_or_404(Transcript, id=transcript_id, user=request.user)
+        logger.debug(f"Запрошено отслеживание статуса транскрипта: {transcript_id}")
+
+        # Добавляем транскрипт в список активных, если его еще нет
+        if str(transcript_id) not in active_transcripts:
+            active_transcripts[str(transcript_id)] = {
+                "status": transcript.status,
+                "last_updated": timezone.now(),
+            }
+            logger.debug(f"Транскрипт {transcript_id} добавлен в список активных для отслеживания")
+
+        def event_stream():
+            while True:
+                try:
+                    # Получаем актуальный статус из базы данных
+                    current_transcript = Transcript.objects.get(id=transcript_id)
+                    current_status = current_transcript.status
+                    
+                    # Данные для отправки
+                    data_to_send = {
+                        "status": current_status,
+                        "timestamp": timezone.now().isoformat(),
+                    }
+                    
+                    # Добавляем дополнительную информацию в зависимости от статуса
+                    if current_status == "processing":
+                        if hasattr(current_transcript, 'processing_started_at') and current_transcript.processing_started_at:
+                            elapsed_seconds = (timezone.now() - current_transcript.processing_started_at).total_seconds()
+                            data_to_send["elapsed_seconds"] = int(elapsed_seconds)
+                    
+                    # Отправляем данные о статусе
+                    logger.debug(f"Отправка обновления статуса транскрипта {transcript_id}: {current_status}")
+                    yield f"data: {json.dumps(data_to_send)}\n\n"
+                    
+                    # Обновляем информацию в активных транскриптах
+                    active_transcripts[str(transcript_id)] = {
+                        "status": current_status,
+                        "last_updated": timezone.now(),
+                    }
+                    
+                    # Если транскрипт завершил обработку или произошла ошибка, завершаем соединение
+                    if current_status in ["completed", "error"]:
+                        logger.debug(f"Транскрипт {transcript_id} в статусе {current_status}, закрываем SSE соединение")
+                        # Оставляем информацию в словаре на 30 секунд для возможных переподключений
+                        timer = threading.Timer(
+                            30, lambda: active_transcripts.pop(str(transcript_id), None)
+                        )
+                        timer.daemon = True
+                        timer.start()
+                        return
+                    
+                    # Ждем перед повторной проверкой статуса
+                    time.sleep(2)
+                    
+                except Transcript.DoesNotExist:
+                    logger.warning(f"Транскрипт {transcript_id} не найден в базе данных")
+                    yield f"data: {json.dumps({'status': 'error', 'message': 'Транскрипт не найден'})}\n\n"
+                    # Удаляем транскрипт из активных
+                    if str(transcript_id) in active_transcripts:
+                        active_transcripts.pop(str(transcript_id), None)
+                    return
+                except Exception as e:
+                    logger.error(f"Ошибка при отслеживании статуса транскрипта {transcript_id}: {str(e)}")
+                    yield f"data: {json.dumps({'status': 'error', 'message': str(e)})}\n\n"
+                    return
+
+        # Возвращаем SSE response
+        response = StreamingHttpResponse(
+            event_stream(), content_type="text/event-stream"
+        )
+        response["Cache-Control"] = "no-cache"
+        response["X-Accel-Buffering"] = "no"
+        return response
+
+    except Exception as e:
+        logger.error(f"Ошибка при подключении к статусу транскрипта: {str(e)}", exc_info=True)
+        return JsonResponse({"error": str(e)}, status=500)

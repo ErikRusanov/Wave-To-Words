@@ -5,6 +5,65 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/css/transcript-detail.css">
+<style>
+  /* Animations for Processing and Queued states */
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1); opacity: 0.7; }
+  }
+  
+  .status-animation-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 3rem;
+    text-align: center;
+  }
+  
+  .animation-icon {
+    font-size: 4rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .processing-animation .animation-icon {
+    color: var(--processing-color);
+    animation: spin 2s linear infinite;
+  }
+  
+  .queued-animation .animation-icon {
+    color: var(--queued-color);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  
+  .animation-text {
+    font-size: 1.5rem;
+    font-weight: 500;
+    margin-bottom: 1rem;
+  }
+  
+  .animation-subtext {
+    font-size: 1rem;
+    color: var(--text-medium);
+    max-width: 400px;
+    margin: 0 auto;
+  }
+  
+  .processing-animation .animation-text {
+    color: var(--processing-color);
+  }
+  
+  .queued-animation .animation-text {
+    color: var(--queued-color);
+  }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -154,6 +213,28 @@
     <!-- Scroll to top button -->
     <div class="scroll-to-top" id="scrollToTop">
       <i class="bi bi-arrow-up"></i>
+    </div>
+  </div>
+  {% elif transcript.status == "processing" %}
+  <!-- Animation for processing state -->
+  <div class="main-content">
+    <div class="status-animation-container processing-animation">
+      <div class="animation-icon">
+        <i class="bi bi-gear-wide-connected"></i>
+      </div>
+      <div class="animation-text">Обработка аудио...</div>
+      <div class="animation-subtext">Наши цифровые уши внимательно слушают аудио и превращают его в текст. Это может занять некоторое время.</div>
+    </div>
+  </div>
+  {% elif transcript.status == "queued" %}
+  <!-- Animation for queued state -->
+  <div class="main-content">
+    <div class="status-animation-container queued-animation">
+      <div class="animation-icon">
+        <i class="bi bi-hourglass-split"></i>
+      </div>
+      <div class="animation-text">В очереди на обработку</div>
+      <div class="animation-subtext">Ваш файл в очереди на обработку. Как только появится возможность, мы начнем преобразование в текст.</div>
     </div>
   </div>
   {% endif %}

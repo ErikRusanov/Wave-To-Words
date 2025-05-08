@@ -13,6 +13,85 @@
   --highlight-color-rgb: 255, 153, 0;
 }
 
+/* CSS анимации для статусов "Обработка" и "В очереди" */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.7; }
+}
+
+.status-animation-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 3rem;
+  text-align: center;
+}
+
+.animation-icon {
+  font-size: 4rem;
+  margin-bottom: 1.5rem;
+}
+
+.processing-animation .animation-icon {
+  color: var(--processing-color);
+  animation: spin 2s linear infinite;
+}
+
+.queued-animation .animation-icon {
+  color: var(--queued-color);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.animation-text {
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.animation-subtext {
+  font-size: 1rem;
+  color: var(--text-medium);
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.processing-animation .animation-text {
+  color: var(--processing-color);
+}
+
+.queued-animation .animation-text {
+  color: var(--queued-color);
+}
+
+/* Прогрессбар */
+@keyframes progress-animation {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.progress-common {
+  background-color: rgba(var(--color-primary-rgb), 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-bar-common {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--highlight-color), var(--color-primary));
+  background-size: 200% 100%;
+  border-radius: 4px;
+  animation: progress-animation 1.5s infinite linear;
+}
+
 html[data-theme="dark"] {
   --queued-color: #ffa940;
   --queued-color-rgb: 255, 169, 64;
@@ -1626,250 +1705,81 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
   }
 }
 
-/* Стили для модального окна экспорта */
-.export-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
+/* CSS анимации для статусов "Обработка" и "В очереди" */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.7; }
+}
+
+.status-animation-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: 1000;
-  display: none;
-  justify-content: center;
-  align-items: center;
-}
-
-.export-modal.active {
-  display: flex;
-}
-
-.export-modal-content {
-  background-color: var(--surface0);
-  border-radius: var(--radius-md);
-  width: 90%;
-  max-width: 500px;
-  max-height: 70vh;
-  overflow-y: auto;
-  box-shadow: var(--elevation-16);
-}
-
-.export-modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--spacing-4) var(--spacing-4) var(--spacing-2);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.export-modal-title {
-  margin: 0;
-  font-size: var(--font-size-lg);
-  color: var(--text-high);
-  font-weight: 600;
-}
-
-.close-modal {
-  background: transparent;
-  border: none;
-  color: var(--text-medium);
-  font-size: var(--font-size-lg);
-  cursor: pointer;
-  padding: var(--spacing-1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  transition: background-color 0.2s;
-}
-
-.close-modal:hover {
-  background-color: var(--surface1);
-  color: var(--text-high);
-}
-
-.export-modal-tabs {
-  display: flex;
-  background-color: var(--surface0);
-  padding: 0 var(--spacing-4);
-  position: relative;
-}
-
-.export-modal-tabs::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 1px;
-  background-color: var(--border-color);
-  opacity: 0.5;
-}
-
-.export-tab {
-  padding: var(--spacing-3) var(--spacing-2);
-  margin: 0 var(--spacing-2);
-  cursor: pointer;
-  color: var(--text-medium);
-  font-weight: 600;
-  font-size: var(--font-size-md);
-  transition: color 0.2s ease;
-  border-bottom: none !important;
-  position: relative;
+  padding: 3rem;
   text-align: center;
+}
+
+.animation-icon {
+  font-size: 4rem;
+  margin-bottom: 1.5rem;
+}
+
+.processing-animation .animation-icon {
+  color: var(--processing-color);
+  animation: spin 2s linear infinite;
+}
+
+.queued-animation .animation-icon {
+  color: var(--queued-color);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.animation-text {
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.animation-subtext {
+  font-size: 1rem;
+  color: var(--text-medium);
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.processing-animation .animation-text {
+  color: var(--processing-color);
+}
+
+.queued-animation .animation-text {
+  color: var(--queued-color);
+}
+
+/* Прогрессбар */
+@keyframes progress-animation {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.progress-common {
+  background-color: rgba(var(--color-primary-rgb), 0.1);
+  border-radius: 4px;
   overflow: hidden;
 }
 
-.export-tab:hover {
-  color: var(--color-primary);
-}
-
-.export-tab.active {
-  color: var(--color-primary);
-}
-
-.export-tab::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 0;
-  height: 3px;
-  background-color: var(--color-primary);
-  transition: width 0.3s ease, left 0.3s ease;
-  border-radius: 3px 3px 0 0;
-  opacity: 0;
-}
-
-.export-tab:hover::after {
-  width: 30%;
-  left: 35%;
-  opacity: 0.5;
-}
-
-.export-tab.active::after {
-  width: 100%;
-  left: 0;
-  opacity: 1;
-}
-
-.export-modal-body {
-  padding: var(--spacing-4);
-}
-
-.export-tab-content {
-  display: none;
-  opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.export-tab-content.active {
-  display: block;
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.export-tab-content p {
-  margin-bottom: var(--spacing-3);
-  color: var(--text-medium);
-}
-
-.btn-full-width {
-  width: 100%;
-  margin-top: 0;
-  padding: var(--spacing-3);
-  justify-content: center;
-  font-weight: 500;
-  font-size: 15px;
-  border-radius: 8px;
-}
-
-.export-options {
-  margin-top: var(--spacing-3);
-  background-color: #2D2D2D;
-  border-radius: 8px;
-  color: var(--text-medium);
-  text-align: center;
-  padding: 0;
-}
-
-/* Адаптивные стили для модального окна на мобильных устройствах */
-@media (max-width: 480px) {
-  .export-modal {
-    align-items: flex-end;
-    padding-top: 0;
-  }
-  
-  .export-modal-content {
-    width: 100%;
-    max-width: 100%;
-    height: 100%;
-    max-height: 70vh;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
-    position: relative;
-    animation: slideUpModal 0.3s ease;
-  }
-  
-  @keyframes slideUpModal {
-    from {
-      transform: translateY(100%);
-    }
-    to {
-      transform: translateY(0);
-    }
-  }
-  
-  .export-modal-header {
-    padding: 16px;
-    position: sticky;
-    top: 0;
-    background-color: var(--surface0);
-    z-index: 1;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-  }
-  
-  .export-modal-title {
-    font-size: 18px;
-  }
-  
-  .close-modal {
-    width: 36px;
-    height: 36px;
-  }
-  
-  .export-modal-tabs {
-    position: sticky;
-    top: 56px; /* Высота хедера */
-    z-index: 1;
-    background-color: var(--surface0);
-    padding: 0;
-  }
-  
-  .export-tab {
-    flex: 1;
-    text-align: center;
-    padding: 14px 4px;
-    font-size: 15px;
-    margin: 0;
-  }
-  
-  .export-modal-body {
-    padding: 20px 16px;
-    overflow-y: auto;
-    max-height: calc(95vh - 110px); /* Высота за вычетом хедера и табов */
-  }
-  
-  .btn-full-width {
-    padding: 14px;
-    border-radius: var(--radius-md);
-  }
-  
-  .export-tab.active::after {
-    height: 3px;
-    opacity: 1;
-  }
+.progress-bar-common {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--highlight-color), var(--color-primary));
+  background-size: 200% 100%;
+  border-radius: 4px;
+  animation: progress-animation 1.5s infinite linear;
 } 
