@@ -20,5 +20,26 @@ services:
       timeout: 5s
       retries: 5
 
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wave-to-words-web
+    volumes:
+      - ./static:/app/static
+      - ./media:/app/media
+      - ./transcription_results:/app/transcription_results
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_HOST=db
+      - DATABASE_PORT=5432
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["--worker-processes", "auto", "--max-workers", "auto", "--interval", "30"]
+
 volumes:
   postgres_data: 
