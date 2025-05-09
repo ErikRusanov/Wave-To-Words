@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% load transcript_filters %}
+
+{% block title %}{{ transcript.name }} - Wave to Words{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/css/transcript-detail.css">
+{% endblock %}
+
+{% block content %}
+<div class="transcript-page-container" data-is-authenticated="{{ user.is_authenticated|yesno:"true,false" }}">
+  <!-- Fixed header with file information -->
+  <div class="fixed-header content-container">
+    <div class="file-title-section">
+      <input type="text" 
+             class="editable-title" 
+             value="{{ transcript.name }}" 
+             id="transcript-title" 
+             data-transcript-id="{{ transcript.id }}"
+             aria-label="Название транскрипта">
+    </div>
+    
+    <!-- Добавляем переключатель для метаданных -->
+    <div class="metadata-toggle" id="metadata-toggle">
+      <span class="metadata-toggle-text">Информация о файле</span>
+      <i class="bi bi-chevron-down"></i>
+    </div>
+    
+    <div class="file-metadata" id="file-metadata">
+      <div class="metadata-container">
+        <div class="metadata-item-common">
+          <div class="metadata-icon"><i class="bi bi-calendar-date"></i></div>
+          <div class="metadata-content">
+            <span class="metadata-label">Дата загрузки</span>
+            <span class="metadata-value">{{ transcript.created_at|date:"d.m.Y" }}</span>
+          </div>
+        </div>
+        
+        <div class="metadata-item-common">
+          <div class="metadata-icon"><i class="bi bi-file-earmark"></i></div>
+          <div class="metadata-content">
+            <span class="metadata-label">Размер файла</span>
+            <span class="metadata-value">{{ file_size|default:"Неизвестно" }}</span>
+          </div>
+        </div>
+        
+        <div class="metadata-item-common">
+          <div class="metadata-icon"><i class="bi bi-clock"></i></div>
+          <div class="metadata-content">
+            <span class="metadata-label">Длительность</span>
+            <span class="metadata-value">{{ audio_duration|default:"Неизвестно" }}</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="status-actions-row">
+        <div class="status-indicator 
+          {% if transcript.status == 'waiting_for_transcription' %}status-waiting{% endif %}
+          {% if transcript.status == 'queued' %}status-queued{% endif %}
+          {% if transcript.status == 'processing' %}status-processing{% endif %}
+          {% if transcript.status == 'completed' %}status-completed{% endif %}
+          {% if transcript.status == 'error' %}status-error{% endif %}">
+          {% if transcript.status == "waiting_for_transcription" %}
+            <i class="bi bi-pause-circle"></i> Не запущено
+          {% elif transcript.status == "queued" %}
+            <i class="bi bi-hourglass-split"></i> В очереди
+          {% elif transcript.status == "processing" %}
+            <i class="bi bi-gear-fill"></i> Обработка
+          {% elif transcript.status == "completed" %}
+            <i class="bi bi-check-circle"></i> Завершено
+          {% elif transcript.status == "error" %}
+            <i class="bi bi-exclamation-triangle"></i> Ошибка
+          {% else %}
+            <i class="bi bi-info-circle"></i> {{ transcript.status }}
+          {% endif %}
+        </div>
+        
+        <div class="actions-container">
+          {% if transcript.status == "completed" %}
+          <button type="button" class="btn-common btn-highlight" id="export-btn">
+            <i class="bi bi-box-arrow-up"></i> Экспорт
+          </button>
+          {% endif %}
+          
+          {% if transcript.status == "waiting_for_transcription" %}
+          <button type="button" class="btn-common btn-success" id="start-transcription-btn" data-login-url="{% url 'login' %}?next={{ request.path }}">
+            <i class="bi bi-file-earmark-text"></i> Превратить в текст
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Главный контент страницы - всегда присутствует и может обновляться динамически -->
+  <div class="main-content">
+    {% if transcript.status == "completed" and speakers %}
+      <!-- Переключатель для мобильной панели спикеров -->
+      <div class="speakers-mobile-toggle" id="speakers-mobile-toggle">
+        <div>Спикеры <span class="speakers-count">{{ speakers|length }}</span></div>
+        <i class="bi bi-chevron-down"></i>
+      </div>
+      
+      <!-- Transcript content section (left side) -->
+      <div class="transcript-content">
+        <div class="transcript-segments-container">
+          {% for segment in segments %}
+            <div class="transcript-segment" data-speaker-id="{{ segment.speaker.id }}" data-segment-id="{{ segment.id }}">
+              <div class="segment-speaker">
+                <div class="segment-speaker-name">{{ segment.speaker.name }}</div>
+                <div class="segment-time">{{ segment.start_time|format_timestamp }} - {{ segment.end_time|format_timestamp }}</div>
+              </div>
+              <div class="segment-text">
+                <div class="segment-text-container">
+                  <p class="segment-text-content">{{ segment.text }}</p>
+                  <textarea class="segment-text-input" style="display: none;">{{ segment.text }}</textarea>
+                  <button class="edit-segment-btn" aria-label="Редактировать текст">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button class="save-segment-btn" style="display: none;" aria-label="Сохранить текст">
+                    <i class="bi bi-check"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      
+      <!-- Fixed speakers list (right side) -->
+      <div class="speakers-sidebar">
+        <div class="speakers-header">
+          <div>Спикеры <span class="speakers-count">{{ speakers|length }}</span></div>
+          <div class="toggle-all-speakers" id="toggle-speakers">Сбросить</div>
+        </div>
+        <div class="speakers-list">
+          {% for speaker in speakers %}
+            <div class="speaker-item" data-speaker-id="{{ speaker.id }}">
+              <div class="speaker-avatar">{{ speaker.name|first }}</div>
+              <div class="speaker-name-container">
+                <span class="speaker-name">{{ speaker.name }}</span>
+                <input type="text" class="speaker-name-input" value="{{ speaker.name }}" style="display: none;">
+                <button class="edit-speaker-btn" aria-label="Редактировать имя">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="save-speaker-btn" style="display: none;" aria-label="Сохранить имя">
+                  <i class="bi bi-check"></i>
+                </button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      
+      <!-- Scroll to top button -->
+      <div class="scroll-to-top" id="scrollToTop">
+        <i class="bi bi-arrow-up"></i>
+      </div>
+    {% elif transcript.status == "processing" %}
+      <!-- Animation for processing state -->
+      <div class="status-animation-container processing-animation">
+        <div class="animation-icon">
+          <i class="bi bi-gear-wide-connected"></i>
+        </div>
+        <div class="animation-text">Обработка аудио...</div>
+        <div class="animation-subtext">Наши цифровые уши внимательно слушают аудио и превращают его в текст. Это может занять некоторое время.</div>
+      </div>
+    {% elif transcript.status == "queued" %}
+      <!-- Animation for queued state -->
+      <div class="status-animation-container queued-animation">
+        <div class="animation-icon">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+        <div class="animation-text">В очереди на обработку</div>
+        <div class="animation-subtext">Ваш файл в очереди на обработку. Как только появится возможность, мы начнем преобразование в текст.</div>
+      </div>
+    {% elif transcript.status == "waiting_for_transcription" %}
+      <!-- Placeholder content for when transcript is waiting to be started -->
+      <div class="status-animation-container">
+        <div class="animation-icon">
+          <i class="bi bi-file-earmark-text"></i>
+        </div>
+        <div class="animation-text">Ваш файл готов к транскрибации</div>
+        <div class="animation-subtext">Нажмите кнопку "Превратить в текст", чтобы начать обработку аудио.</div>
+      </div>
+    {% endif %}
+  </div>
+  
+  <!-- Модальное окно для экспорта -->
+  <div id="export-modal" class="export-modal" style="display: none;">
+    <div class="export-modal-content card-common">
+      <div class="export-modal-header">
+        <h3 class="export-modal-title">Экспорт</h3>
+        <button type="button" class="close-modal" id="close-modal">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="export-modal-tabs">
+        <div class="export-tab active" data-tab="transcript">Транскрипт</div>
+        <div class="export-tab" data-tab="source-file">Медиа</div>
+      </div>
+      <div class="export-modal-body">
+        <div class="export-tab-content" id="source-file-tab">
+          <p>Скачать аудиофайл:</p>
+          <div class="export-options">
+            <a target="_blank" href="{{ download_url }}" class="btn-common btn-highlight btn-full-width">
+              <i class="bi bi-download"></i> Скачать
+            </a>
+          </div>
+        </div>
+        <div class="export-tab-content active" id="transcript-tab">
+          <p>Опции экспорта транскрипта:</p>
+          <!-- Здесь будут опции экспорта транскрипта -->
+          <div class="export-options">
+            <a href="{% url 'export_transcript_docx' transcript.id %}" class="btn-common btn-highlight btn-full-width" id="export-docx-btn">
+              <i class="bi bi-file-earmark-word"></i> Экспорт в документ Word (.docx)
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Модальное окно для подтверждения транскрипции -->
+  <div id="transcription-modal" class="export-modal" style="display: none;">
+    <div class="export-modal-content card-common">
+      <div class="export-modal-header">
+        <h3 class="export-modal-title">Запуск транскрипции</h3>
+        <button type="button" class="close-modal" id="close-transcription-modal">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="export-modal-body">
+        <div id="transcription-confirmation-content">
+          <p>При запуске транскрибации этого файла у вас спишется <strong id="required-minutes">0</strong> минут.</p>
+          <p>На вашем счете: <strong id="minutes-left">0</strong> минут.</p>
+          
+          <div class="export-options" style="display: flex; gap: 10px;">
+            <button class="btn-common btn-highlight btn-full-width" id="confirm-transcription-btn">
+              <i class="bi bi-play-fill"></i> Запустить
+            </button>
+            <button class="btn-common btn-full-width" id="cancel-transcription-btn" style="background-color: #3D3D3D; color: #E0E0E0;">
+              <i class="bi bi-x"></i> Отменить
+            </button>
+          </div>
+        </div>
+        
+        <div id="insufficient-minutes-content" style="display: none;">
+          <p>Упс, недостаточно минут на счете.</p>
+          <p>Для транскрибации этого файла требуется <strong id="required-minutes-insufficient">0</strong> минут.</p>
+          <p>Функционал оплаты в разработке, свяжитесь с администратором для пополнения счета.</p>
+          
+          <div class="export-options">
+            <a href="{{ settings.TELEGRAM_SUPPORT_URL }}" target="_blank" class="btn-common btn-highlight btn-full-width">
+              <i class="bi bi-headset"></i> Связаться с администратором
+            </a>
+          </div>
+        </div>
+        
+        <div id="processing-content" style="display: none;">
+          <p>Запуск транскрипции...</p>
+          <div class="progress-common" style="margin: 20px 0; height: 8px;">
+            <div class="progress-bar-common" style="width: 100%; animation: progress-animation 1.5s infinite linear;"></div>
+          </div>
+        </div>
+        
+        <div id="error-content" style="display: none;">
+          <p>Произошла ошибка при запуске транскрипции.</p>
+          <p id="error-message"></p>
+          
+          <div class="export-options">
+            <button class="btn-common btn-full-width" id="close-error-btn" style="background-color: #3D3D3D; color: #E0E0E0;">
+              <i class="bi bi-x"></i> Закрыть
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Вся функциональность находится в transcript-detail.js -->
+<script src="/static/js/transcript-detail.js"></script>
+{% endblock %} 

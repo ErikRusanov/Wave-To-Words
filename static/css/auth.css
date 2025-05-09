@@ -1,0 +1,148 @@
+/* Стили для страниц авторизации */
+.auth-container {
+  max-width: 450px;
+  margin: 3rem auto;
+  padding: var(--spacing-5, 1.5rem) var(--spacing-6, 2rem);
+  position: relative;
+}
+
+.auth-form-container {
+  margin-top: 2rem;
+}
+
+.auth-form {
+  max-width: 100%;
+}
+
+.auth-input {
+  background-color: var(--surface1);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.1);
+  color: var(--text-high);
+  padding: 0.8rem 1rem;
+  font-size: 1rem;
+  border-radius: var(--radius-sm, 6px);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+  width: 100%;
+  box-shadow: none;
+}
+
+.auth-input:hover:not(:focus) {
+  background-color: rgba(var(--color-primary-rgb), 0.03);
+  border-color: rgba(var(--color-primary-rgb), 0.3);
+}
+
+.auth-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: none;
+  outline: none;
+  background-color: rgba(var(--color-primary-rgb), 0.05);
+}
+
+.form-label {
+  color: var(--text-medium);
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.auth-actions {
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.auth-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.8rem 2rem;
+  font-size: 1rem;
+  font-weight: 500;
+  background-color: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md, 8px);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  gap: 0.5rem;
+}
+
+.auth-button:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.auth-button:active {
+  background-color: var(--color-primary-active);
+}
+
+.auth-button i {
+  font-size: 1.1rem;
+}
+
+.auth-link {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.auth-link:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+.auth-separator {
+  position: relative;
+  text-align: center;
+  margin: 1.5rem 0;
+}
+
+.auth-separator::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 1px;
+  background-color: var(--border-color);
+}
+
+.auth-separator-text {
+  position: relative;
+  display: inline-block;
+  padding: 0 1rem;
+  background-color: var(--surface0);
+  color: var(--text-medium);
+  font-size: 0.9rem;
+}
+
+/* Адаптивность для мобильных устройств */
+@media (max-width: 576px) {
+  .auth-container {
+    padding: var(--spacing-4, 1rem) var(--spacing-4, 1rem);
+    margin: 1.5rem auto;
+  }
+  
+  .auth-button {
+    width: 100%;
+    padding: 0.75rem 1.5rem;
+  }
+}
+
+/* Стили для темной темы */
+[data-theme="dark"] .auth-input {
+  background-color: rgba(var(--color-primary-rgb), 0.05);
+  border-color: rgba(var(--color-primary-rgb), 0.15);
+}
+
+[data-theme="dark"] .auth-input:hover:not(:focus) {
+  background-color: rgba(var(--color-primary-rgb), 0.07);
+  border-color: rgba(var(--color-primary-rgb), 0.3);
+}
+
+[data-theme="dark"] .auth-input:focus {
+  background-color: rgba(var(--color-primary-rgb), 0.1);
+  border-color: var(--color-primary);
+}
+
+[data-theme="dark"] .auth-separator-text {
+  background-color: var(--surface0);
+} 

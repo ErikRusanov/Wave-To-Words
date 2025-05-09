@@ -1,0 +1,207 @@
+/* Светлая тема (по умолчанию) */
+:root {
+  --surface0: var(--color-surface0);
+  --surface1: var(--color-surface1);
+  --text-high: var(--color-text-high);
+  --text-low: var(--color-text-low);
+  --border-color: #D2D6DB;
+}
+
+/* Общие стили для кнопки переключения темы */
+#theme-toggle {
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 50%;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  color: var(--text-high);
+}
+
+#theme-toggle:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* Темная тема */
+[data-theme="dark"] {
+  --surface0: #1E2025;
+  --surface1: #121317;
+  --text-high: #F1F2F4;
+  --text-low: #B8BDC9;
+  --border-color: #3A3F48;
+
+  color-scheme: dark;
+}
+
+[data-theme="dark"] body {
+  background-color: var(--surface1);
+  color: var(--text-high);
+}
+
+[data-theme="dark"] .card, 
+[data-theme="dark"] .upload-container, 
+[data-theme="dark"] .navbar {
+  background-color: var(--surface0);
+}
+
+[data-theme="dark"] .text-high {
+  color: var(--text-high);
+}
+
+[data-theme="dark"] .text-low,
+[data-theme="dark"] .text-muted {
+  color: var(--text-low) !important;
+}
+
+/* Настройки для темного режима */
+[data-theme="dark"] .navbar-toggler-icon {
+  filter: invert(1);
+}
+
+[data-theme="dark"] #theme-toggle:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .form-control {
+  background-color: var(--surface0);
+  color: var(--text-high);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .form-control:focus {
+  background-color: var(--surface0);
+  color: var(--text-high);
+}
+
+[data-theme="dark"] .btn-outline-secondary {
+  color: var(--text-high);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .btn-outline-secondary:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: var(--text-high);
+}
+
+[data-theme="dark"] .list-group-item {
+  background-color: var(--surface0);
+  color: var(--text-high);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .s3-progress-container {
+  background-color: var(--surface0);
+  border-color: var(--border-color);
+}
+
+[data-theme="dark"] .s3-progress-text {
+  color: var(--text-low);
+}
+
+/* Медиа запрос для определения предпочтения темной темы */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface0: #1E2025;
+    --surface1: #121317;
+    --text-high: #F1F2F4;
+    --text-low: #B8BDC9;
+    --border-color: #3A3F48;
+  }
+}
+
+/* Добавим стили для алертов в темной теме */
+[data-theme="dark"] .alert {
+  background-color: rgba(30, 32, 37, 0.8);
+  backdrop-filter: blur(4px);
+}
+
+[data-theme="dark"] .alert-success {
+  background-color: rgba(40, 164, 111, 0.15);
+  border-color: rgba(40, 164, 111, 0.5);
+  color: #5AD190;
+}
+
+[data-theme="dark"] .alert-info {
+  background-color: rgba(102, 169, 229, 0.15);
+  border-color: rgba(102, 169, 229, 0.5);
+  color: #8BBDEC;
+}
+
+[data-theme="dark"] .alert-warning {
+  background-color: rgba(234, 152, 44, 0.15);
+  border-color: rgba(234, 152, 44, 0.5);
+  color: #F3B56E;
+}
+
+[data-theme="dark"] .alert-danger {
+  background-color: rgba(232, 81, 78, 0.15);
+  border-color: rgba(232, 81, 78, 0.5);
+  color: #EF7A77;
+}
+
+/* Стили для заголовков в темной теме */
+[data-theme="dark"] .display-4 {
+  color: var(--text-high);
+}
+
+/* Улучшаем стили для бейджей в темной теме */
+[data-theme="dark"] .badge.bg-primary {
+  background-color: rgba(255, 140, 0, 0.2) !important;
+  color: #FFB74D;
+  border: 1px solid rgba(255, 140, 0, 0.4);
+}
+
+/* Добавляем еще более специфичный селектор для бейджей форматов файлов */
+[data-theme="dark"] .d-flex .badge.bg-primary {
+  background-color: var(--color-primary) !important;
+  color: white !important;
+}
+
+[data-theme="dark"] .badge.bg-secondary {
+  background-color: rgba(41, 141, 115, 0.2) !important;
+  color: #53B89B;
+  border: 1px solid rgba(41, 141, 115, 0.4);
+}
+
+/* Стили для кнопок в темной теме */
+[data-theme="dark"] .btn-primary {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .btn-primary:hover {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+[data-theme="dark"] .btn-primary:focus {
+  outline: none;
+}
+
+[data-theme="dark"] .btn-primary:active {
+  background-color: #D47800;
+  border-color: #D47800;
+}
+
+[data-theme="dark"] .progress-bar {
+  background-color: var(--color-primary);
+}
+
+/* Стили для деталей транскрипта в темной теме */
+[data-theme="dark"] .transcript-info-wrapper {
+  background-color: transparent;
+}
+
+[data-theme="dark"] .metadata-item {
+  background-color: #1E2025;
+  border-color: var(--border-color);
+}
+
+/* Удаляем этот стиль, так как он конфликтует с нашими кастомными стилями */
+/* [data-theme="dark"] .transcript-status {
+  background-color: rgba(102, 169, 229, 0.15);
+  color: #8BBDEC;
+} */ 

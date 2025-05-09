@@ -1,0 +1,230 @@
+/* Стили для шапки сайта */
+.navbar {
+  background-color: var(--surface0);
+  box-shadow: var(--elevation-4);
+  padding: 0.75rem 0;
+  margin-bottom: 1.5rem;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  transition: background-color var(--transition-normal);
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-primary);
+  font-weight: 600;
+  padding: 0.375rem 0.75rem;
+  transition: color var(--transition-fast);
+}
+
+.navbar-brand:hover {
+  color: var(--color-primary-hover);
+}
+
+.navbar-brand img {
+  height: 30px;
+  width: auto;
+}
+
+.brand-text {
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+}
+
+/* Кнопка для мобильного меню */
+.navbar-toggler {
+  border: none;
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.navbar-toggler:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+.navbar-toggler:hover {
+  background-color: rgba(var(--color-primary-rgb), 0.08);
+}
+
+/* Стили для пунктов меню */
+.nav-link {
+  color: var(--text-medium);
+  font-weight: 500;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+  margin: 0 0.25rem;
+}
+
+.nav-link-animated {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nav-link-animated i {
+  transition: color var(--transition-fast);
+}
+
+.nav-link:hover {
+  color: var(--color-primary);
+  background-color: rgba(var(--color-primary-rgb), 0.08);
+}
+
+.nav-link:active {
+  color: var(--color-primary-hover);
+}
+
+/* Правая часть меню */
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.logout-link {
+  color: var(--text-high);
+  padding: 0.25rem 0.75rem;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.logout-link:hover {
+  color: var(--color-error);
+  background-color: rgba(var(--color-error-rgb), 0.08);
+}
+
+.login-link {
+  color: var(--text-high);
+  padding: 0.5rem 0.75rem;
+  white-space: nowrap;
+}
+
+.login-link:hover {
+  color: var(--color-primary);
+  background-color: rgba(var(--color-primary-rgb), 0.08);
+}
+
+/* Кнопка переключения темы */
+.theme-toggle-btn {
+  position: relative;
+  background-color: transparent;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-medium);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  cursor: pointer;
+  margin-right: 0.5rem;
+}
+
+.theme-toggle-btn:hover {
+  background-color: rgba(var(--color-primary-rgb), 0.08);
+  color: var(--color-primary);
+}
+
+.theme-toggle-btn:active {
+  background-color: rgba(var(--color-primary-rgb), 0.12);
+}
+
+.theme-toggle-btn i {
+  font-size: 1.25rem;
+  transition: color var(--transition-fast);
+}
+
+/* Адаптивность для мобильных устройств */
+@media (max-width: 992px) {
+  .navbar-brand {
+    margin-right: 0;
+  }
+  
+  .navbar-collapse {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  
+  .nav-link {
+    padding: 0.75rem;
+  }
+  
+  .theme-toggle-btn {
+    margin-right: 0;
+    margin-left: 0.5rem;
+  }
+  
+  .navbar-nav.nav-right {
+    margin-top: 0.5rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  
+  .navbar-nav.nav-right .nav-item {
+    margin-bottom: 0.25rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .navbar {
+    padding: 0.5rem 0;
+  }
+  
+  .navbar-brand {
+    font-size: 1.1rem;
+  }
+  
+  .navbar-brand img {
+    height: 26px;
+  }
+  
+  .nav-link-animated span {
+    font-size: 0.9rem;
+  }
+}
+
+/* Стили для темной темы */
+[data-theme="dark"] .navbar {
+  background-color: var(--surface0);
+}
+
+[data-theme="dark"] .nav-link {
+  color: var(--text-medium);
+}
+
+[data-theme="dark"] .nav-link:hover {
+  background-color: rgba(var(--color-primary-rgb), 0.12);
+}
+
+[data-theme="dark"] .login-link {
+  color: var(--text-high);
+}
+
+[data-theme="dark"] .login-link:hover {
+  color: var(--color-primary);
+}
+
+[data-theme="dark"] .logout-link {
+  color: #F1F2F4;
+}
+
+[data-theme="dark"] .logout-link:hover {
+  color: #FF4D4F;
+  background-color: rgba(255, 77, 79, 0.12);
+}
+
+[data-theme="dark"] .theme-toggle-btn:hover {
+  background-color: rgba(var(--color-primary-rgb), 0.12);
+}
+
+[data-theme="dark"] .navbar-toggler-icon {
+  filter: invert(0.8);
+}

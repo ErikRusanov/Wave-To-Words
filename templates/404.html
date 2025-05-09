@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Страница не найдена - Wave to Words{% endblock %}
+
+{% block content %}
+<div class="container text-center py-5">
+  <h1 class="display-4 mb-4">404</h1>
+  <h2 class="mb-4">Страница не найдена</h2>
+  <p class="lead">{{ exception|default:"Извините, запрашиваемая страница не существует." }}</p>
+  <a href="/" class="btn btn-primary mt-4">Вернуться на главную</a>
+</div>
+{% endblock %} 

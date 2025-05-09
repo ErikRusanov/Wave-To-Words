@@ -1,0 +1,18 @@
+-r requirements.txt
+
+# Инструменты разработки
+black==24.4.0
+flake8==7.0.0
+isort==5.13.2
+autoflake==2.3.0
+
+# Тестирование
+pytest==7.4.3
+pytest-django==4.7.0
+pytest-cov==4.1.0
+
+# Отладка
+django-debug-toolbar==4.3.0
+
+# Документация
+django-extensions==3.2.3 
