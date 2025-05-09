@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
@@ -37,4 +37,4 @@ ENTRYPOINT ["/app/docker-entrypoint.sh"]
 
 # Использовать CMD для передачи параметров в entrypoint скрипт
 # По умолчанию воркер будет использовать 90% доступных ресурсов
-CMD ["--worker-processes", "auto", "--max-workers", "auto", "--interval", "30"] 
+CMD ["--worker-processes", "auto", "--max-workers", "auto", "--interval", "5"] 

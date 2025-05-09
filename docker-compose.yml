@@ -39,7 +39,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["--worker-processes", "auto", "--max-workers", "auto", "--interval", "30"]
+    command: ["--worker-processes", "auto", "--max-workers", "auto", "--interval", "5"]
 
 volumes:
-  postgres_data: 
+  postgres_data:
