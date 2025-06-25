@@ -183,6 +183,34 @@
         <div class="animation-text">Ваш файл готов к транскрибации</div>
         <div class="animation-subtext">Нажмите кнопку "Превратить в текст", чтобы начать обработку аудио.</div>
       </div>
+    {% elif transcript.status == "error" %}
+      <!-- Error state with refund option -->
+      <div class="status-animation-container" style="color: var(--error-color);">
+        <div class="animation-icon">
+          <i class="bi bi-exclamation-triangle"></i>
+        </div>
+        <div class="animation-text">Произошла ошибка при транскрибации</div>
+        {% if transcript.minutes_refunded %}
+          <div class="animation-subtext">При обработке вашего файла возникла ошибка. Ваши минуты были автоматически возвращены.</div>
+          
+          <div style="margin-top: 1.5rem;">
+            <button class="btn-common" onclick="window.location.reload()">
+              <i class="bi bi-arrow-clockwise"></i> Обновить страницу
+            </button>
+          </div>
+        {% else %}
+          <div class="animation-subtext">При обработке вашего файла возникла ошибка. Ваши минуты должны быть автоматически возвращены. Если этого не произошло, нажмите кнопку ниже.</div>
+          
+          <div style="margin-top: 1.5rem; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn-common btn-highlight" id="refund-minutes-btn" data-transcript-id="{{ transcript.id }}">
+              <i class="bi bi-arrow-clockwise"></i> Вернуть минуты
+            </button>
+            <button class="btn-common" onclick="window.location.reload()">
+              <i class="bi bi-arrow-clockwise"></i> Обновить страницу
+            </button>
+          </div>
+        {% endif %}
+      </div>
     {% endif %}
   </div>
   

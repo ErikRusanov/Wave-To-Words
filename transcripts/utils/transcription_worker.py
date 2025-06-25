@@ -93,6 +93,22 @@ class TranscriptionWorker:
                         exc_info=True,
                     )
 
+                    # Помечаем транскрипт как ошибочный и возвращаем минуты
+                    try:
+                        transcript.status = "error"
+                        transcript.error_message = (
+                            f"Критическая ошибка в воркере: {str(e)}"
+                        )
+                        transcript.processing_completed_at = timezone.now()
+                        transcript.save()
+
+                        # Возвращаем минуты пользователю
+                        self._refund_user_minutes(transcript)
+                    except Exception as save_error:
+                        logger.error(
+                            f"Ошибка при сохранении статуса ошибки для транскрипта {transcript.id}: {str(save_error)}"
+                        )
+
         logger.info(f"Параллельно обработано {count} транскрипт(ов)")
         return count
 
@@ -159,6 +175,15 @@ class TranscriptionWorker:
                 logger.error(
                     f"Ошибка при обработке локального JSON-файла для транскрипта {transcript.id}"
                 )
+
+                # Помечаем транскрипт как ошибочный и возвращаем минуты
+                transcript.status = "error"
+                transcript.error_message = "Ошибка при обработке локального JSON-файла"
+                transcript.processing_completed_at = timezone.now()
+                transcript.save()
+
+                # Возвращаем минуты пользователю
+                self._refund_user_minutes(transcript)
                 return False
 
         except Exception as e:
@@ -166,6 +191,22 @@ class TranscriptionWorker:
                 f"Непредвиденная ошибка при обработке локального JSON-файла: {str(e)}",
                 exc_info=True,
             )
+
+            # Если у нас есть transcript, помечаем его как ошибочный и возвращаем минуты
+            try:
+                if "transcript" in locals():
+                    transcript.status = "error"
+                    transcript.error_message = (
+                        f"Критическая ошибка при обработке JSON: {str(e)}"
+                    )
+                    transcript.processing_completed_at = timezone.now()
+                    transcript.save()
+
+                    # Возвращаем минуты пользователю
+                    self._refund_user_minutes(transcript)
+            except Exception as save_error:
+                logger.error(f"Ошибка при обработке ошибки JSON: {str(save_error)}")
+
             return False
 
     def _create_speakers_and_segments(self, transcript, transcription_result):
@@ -334,6 +375,9 @@ class TranscriptionWorker:
                 transcript.error_message = "Не удалось получить URL файла из S3"
                 transcript.processing_completed_at = timezone.now()
                 transcript.save()
+
+                # Возвращаем минуты пользователю
+                self._refund_user_minutes(transcript)
                 return False
 
             logger.info(f"Успешно получен URL файла: {s3_file_url}")
@@ -410,6 +454,9 @@ class TranscriptionWorker:
                     )
                     transcript.processing_completed_at = timezone.now()
                     transcript.save()
+
+                    # Возвращаем минуты пользователю
+                    self._refund_user_minutes(transcript)
                     return False
 
             except Exception as e:
@@ -418,6 +465,9 @@ class TranscriptionWorker:
                 transcript.error_message = f"Ошибка при отправке в AssemblyAI: {str(e)}"
                 transcript.processing_completed_at = timezone.now()
                 transcript.save()
+
+                # Возвращаем минуты пользователю
+                self._refund_user_minutes(transcript)
                 return False
 
             return True
@@ -431,6 +481,9 @@ class TranscriptionWorker:
             transcript.error_message = f"Непредвиденная ошибка: {str(e)}"
             transcript.processing_completed_at = timezone.now()
             transcript.save()
+
+            # Возвращаем минуты пользователю
+            self._refund_user_minutes(transcript)
             return False
 
     def _send_to_assemblyai_by_url(self, file_url, transcript):
@@ -533,3 +586,43 @@ class TranscriptionWorker:
                 f"Транскрибация в процессе: {transcript_id}, статус: {polling_response_json['status']}"
             )
             time.sleep(10)  # Проверяем статус каждые 10 секунд
+
+    def _refund_user_minutes(self, transcript):
+        """
+        Возвращает минуты пользователю при ошибке транскрибации.
+
+        Args:
+            transcript (Transcript): Объект транскрипта
+        """
+        try:
+            # Проверяем, не были ли уже возвращены минуты
+            if transcript.minutes_refunded:
+                logger.info(
+                    f"Минуты для транскрипта {transcript.id} уже были возвращены, пропускаем"
+                )
+                return
+
+            from django.contrib.auth import get_user_model
+
+            get_user_model()
+
+            user = transcript.user
+            audio_duration_minutes = transcript.audio_duration_seconds / 60
+            refund_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+
+            user.minutes_left += refund_minutes
+            user.save()
+
+            # Помечаем транскрипт как возвращенный
+            transcript.minutes_refunded = True
+            transcript.save()
+
+            logger.info(
+                f"Автоматически возвращено {refund_minutes} минут пользователю {user.email} из-за ошибки транскрибации транскрипта {transcript.id}"
+            )
+
+        except Exception as refund_error:
+            logger.error(
+                f"Ошибка при возврате минут для транскрипта {transcript.id}: {str(refund_error)}",
+                exc_info=True,
+            )

@@ -277,14 +277,26 @@ def process_file_in_background(
 
             try:
                 user = User.objects.get(email=user_email)
-                audio_duration_minutes = transcript.audio_duration_seconds / 60
-                refund_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
 
-                user.minutes_left += refund_minutes
-                user.save()
-                logger.info(
-                    f"Автоматически возвращено {refund_minutes} минут пользователю {user_email} из-за ошибки транскрипции"
-                )
+                # Проверяем, не были ли уже возвращены минуты
+                if not transcript.minutes_refunded:
+                    audio_duration_minutes = transcript.audio_duration_seconds / 60
+                    refund_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+
+                    user.minutes_left += refund_minutes
+                    user.save()
+
+                    # Помечаем транскрипт как возвращенный
+                    transcript.minutes_refunded = True
+                    transcript.save()
+
+                    logger.info(
+                        f"Автоматически возвращено {refund_minutes} минут пользователю {user_email} из-за ошибки транскрипции"
+                    )
+                else:
+                    logger.info(
+                        f"Минуты для транскрипта {transcript.id} уже были возвращены"
+                    )
             except User.DoesNotExist:
                 logger.error(
                     f"Не удалось найти пользователя {user_email} для возврата минут"
@@ -1107,6 +1119,16 @@ def refund_minutes(request, transcript_id):
                 {"error": "Транскрипт не находится в статусе ошибки"}, status=400
             )
 
+        # Проверяем, не были ли уже возвращены минуты
+        if transcript.minutes_refunded:
+            logger.warning(
+                f"Попытка повторного возврата минут для транскрипта {transcript_id}"
+            )
+            return JsonResponse(
+                {"error": "Минуты для этого транскрипта уже были возвращены"},
+                status=400,
+            )
+
         # Вычисляем, сколько минут нужно вернуть
         audio_duration_minutes = transcript.audio_duration_seconds / 60
         refund_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
@@ -1115,6 +1137,11 @@ def refund_minutes(request, transcript_id):
         user = request.user
         user.minutes_left += refund_minutes
         user.save()
+
+        # Помечаем транскрипт как возвращенный
+        transcript.minutes_refunded = True
+        transcript.save()
+
         logger.info(f"Возвращено {refund_minutes} минут пользователю {user.email}")
 
         return JsonResponse(

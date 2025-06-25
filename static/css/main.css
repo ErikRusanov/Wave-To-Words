@@ -119,6 +119,12 @@ h3 {
   border-color: var(--color-secondary);
 }
 
+.btn-success {
+  background-color: var(--color-success) !important;
+  border-color: var(--color-success) !important;
+  color: white !important;
+}
+
 /* Контейнеры */
 .upload-container {
   background-color: var(--surface0);

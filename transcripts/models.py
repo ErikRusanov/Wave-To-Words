@@ -30,6 +30,9 @@ class Transcript(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    minutes_refunded = models.BooleanField(
+        default=False, help_text="Были ли возвращены минуты за этот транскрипт"
+    )
 
     def __str__(self):
         return f"{self.name} ({self.id})"

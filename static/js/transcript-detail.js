@@ -34,6 +34,9 @@ document.addEventListener('DOMContentLoaded', function() {
   // Инициализируем модальные окна
   initializeModals();
   
+  // Инициализируем кнопку возврата минут
+  initializeRefundButton();
+  
   // Убрали инициализацию мониторинга статуса - больше не используется
 });
 
@@ -927,20 +930,42 @@ function updateStatusUI(newStatus, oldStatus) {
       
       const errorSubtext = document.createElement('div');
       errorSubtext.className = 'animation-subtext';
-      errorSubtext.textContent = 'При обработке транскрипта возникла ошибка. Пожалуйста, попробуйте еще раз или обратитесь в службу поддержки.';
+      errorSubtext.textContent = 'При обработке транскрипта возникла ошибка. Ваши минуты должны быть автоматически возвращены. Если этого не произошло, обновите страницу или нажмите кнопку возврата ниже.';
+      
+      const buttonsContainer = document.createElement('div');
+      buttonsContainer.style.marginTop = '1.5rem';
+      buttonsContainer.style.display = 'flex';
+      buttonsContainer.style.gap = '10px';
+      buttonsContainer.style.flexWrap = 'wrap';
+      
+      const refundButton = document.createElement('button');
+      refundButton.className = 'btn-common btn-highlight';
+      refundButton.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Вернуть минуты';
+      refundButton.id = 'refund-minutes-btn';
+      
+      // Получаем ID транскрипта
+      const transcriptTitle = document.getElementById('transcript-title');
+      if (transcriptTitle && transcriptTitle.dataset.transcriptId) {
+        refundButton.dataset.transcriptId = transcriptTitle.dataset.transcriptId;
+      }
       
       const reloadButton = document.createElement('button');
-      reloadButton.className = 'btn-common btn-highlight';
-      reloadButton.style.marginTop = '1.5rem';
-      reloadButton.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Перезагрузить страницу';
+      reloadButton.className = 'btn-common';
+      reloadButton.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Обновить страницу';
       reloadButton.addEventListener('click', () => window.location.reload());
+      
+      buttonsContainer.appendChild(refundButton);
+      buttonsContainer.appendChild(reloadButton);
       
       errorContainer.appendChild(errorIcon);
       errorContainer.appendChild(errorText);
       errorContainer.appendChild(errorSubtext);
-      errorContainer.appendChild(reloadButton);
+      errorContainer.appendChild(buttonsContainer);
       
       mainContent.appendChild(errorContainer);
+      
+      // Инициализируем обработчик для кнопки возврата минут
+      initializeRefundButton();
     }
   }
 }
@@ -1223,3 +1248,69 @@ function initializeTranscriptionModal() {
 }
 
 // Убрали функции initializeStatusMonitoring и connectToStatusUpdates - больше не используются для избежания постоянных обновлений
+
+function initializeRefundButton() {
+  const refundButton = document.getElementById('refund-minutes-btn');
+  if (!refundButton) return;
+  
+  refundButton.addEventListener('click', function() {
+    const transcriptId = this.dataset.transcriptId;
+    const button = this;
+    
+    // Показываем индикатор загрузки
+    const originalContent = button.innerHTML;
+    button.innerHTML = '<i class="bi bi-hourglass-split"></i> Обработка...';
+    button.disabled = true;
+    
+    // Отправляем запрос на возврат минут
+    fetch(`/transcripts/${transcriptId}/refund-minutes/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      }
+    })
+    .then(response => {
+      if (!response.ok) {
+        return response.json().then(data => {
+          throw new Error(data.error || `Ошибка ${response.status}`);
+        });
+      }
+      return response.json();
+    })
+    .then(data => {
+      if (data.success) {
+        // Показываем сообщение об успехе
+        button.innerHTML = '<i class="bi bi-check-circle"></i> Минуты возвращены';
+        button.classList.remove('btn-highlight');
+        button.classList.add('btn-success');
+        
+        // Обновляем информацию о возврате
+        const subtext = document.querySelector('.animation-subtext');
+        if (subtext) {
+          subtext.textContent = `Успешно возвращено ${data.refunded_minutes} минут. Ваш баланс: ${data.minutes_left} минут.`;
+        }
+        
+        // Через 3 секунды предлагаем обновить страницу
+        setTimeout(() => {
+          button.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Обновить страницу';
+          button.onclick = () => window.location.reload();
+          button.disabled = false;
+        }, 3000);
+        
+      } else {
+        throw new Error(data.error || 'Неизвестная ошибка');
+      }
+    })
+    .catch(error => {
+      console.error('Ошибка при возврате минут:', error);
+      
+      // Восстанавливаем кнопку
+      button.innerHTML = originalContent;
+      button.disabled = false;
+      
+      // Показываем ошибку пользователю
+      alert('Ошибка при возврате минут: ' + error.message);
+    });
+  });
+}
