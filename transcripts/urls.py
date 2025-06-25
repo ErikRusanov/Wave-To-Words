@@ -5,11 +5,6 @@ from . import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("upload/", views.upload_file, name="upload_file"),
-    path(
-        "upload-progress/<str:upload_id>/",
-        views.upload_progress,
-        name="upload_progress",
-    ),
     path("<uuid:transcript_id>/", views.transcript_detail, name="transcript_detail"),
     path(
         "<uuid:transcript_id>/delete/",
@@ -20,11 +15,6 @@ urlpatterns = [
         "<uuid:transcript_id>/update/",
         views.update_transcript,
         name="update_transcript",
-    ),
-    path(
-        "<uuid:transcript_id>/status-updates/",
-        views.transcript_status_updates,
-        name="transcript_status_updates",
     ),
     path(
         "<uuid:transcript_id>/check-minutes/",

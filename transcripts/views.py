@@ -3,168 +3,51 @@ import logging
 import os
 import tempfile
 import threading
-import time
 import uuid
 
+import boto3
+from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, JsonResponse, StreamingHttpResponse
-from django.shortcuts import get_object_or_404, render
-from django.utils import timezone
+from django.core.paginator import Paginator
+from django.http import Http404, JsonResponse
+from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
 from .models import Speaker, Transcript, TranscriptSegment
 from .utils.audio import extract_audio_from_file, get_audio_duration
 from .utils.export import export_to_docx
-from .utils.storage import check_s3_connection, generate_s3_key, upload_file_to_s3
+from .utils.storage import check_s3_connection, generate_s3_key
 
 # Настройка логирования
 logger = logging.getLogger(__name__)
 
-# Хранилище активных загрузок для отслеживания прогресса
-# Ключ: upload_id, Значение: dict с данными о прогрессе
+# Словарь для хранения информации о загрузках
 active_uploads = {}
 
-# Хранилище временных файлов
-# Ключ: upload_id, Значение: путь к временному файлу
+# Словарь для хранения информации о временных файлах
 temp_files = {}
-
-# Dictionary to store active transcript processing
-active_transcripts = {}
 
 # Create your views here.
 
 
+@login_required
 def home(request):
     """
-    Домашняя страница сервиса
+    Главная страница с последними транскриптами пользователя
     """
-    logger.debug("Запрос домашней страницы")
+    # Получаем транскрипты пользователя, отсортированные по дате создания
+    user_transcripts = Transcript.objects.filter(user=request.user).order_by(
+        "-created_at"
+    )
 
-    context = {}
+    # Добавляем пагинацию
+    paginator = Paginator(user_transcripts, 20)  # 20 транскриптов на страницу
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
 
-    if request.user.is_authenticated:
-        # Get transcripts for the authenticated user
-        transcripts = Transcript.objects.filter(user=request.user)
-        context["transcripts"] = transcripts
-
-    return render(request, "index.html", context)
-
-
-@login_required
-def upload_progress(request, upload_id):
-    """
-    Функция для отслеживания прогресса загрузки файла через SSE
-    """
-    try:
-        logger.debug(f"Запрошен прогресс загрузки для upload_id: {upload_id}")
-
-        # Проверяем, есть ли информация о данной загрузке
-        if upload_id not in active_uploads:
-            logger.warning(f"Информация о загрузке {upload_id} не найдена")
-            # Инициализируем прогресс для данного ID
-            active_uploads[upload_id] = {
-                "s3_progress": 100,
-                "total_progress": 100,
-                "message": "Файл загружен, ожидает транскрипции",
-                "status": "waiting_for_transcription",
-            }
-            logger.debug(
-                f"Инициализирована информация для незафиксированной загрузки {upload_id}"
-            )
-
-        def event_stream():
-            while True:
-                # Проверяем, существует ли еще информация о загрузке
-                if upload_id not in active_uploads:
-                    logger.warning(f"Информация о загрузке {upload_id} была удалена")
-                    yield f"data: {json.dumps({'progress': 100, 'message': 'Файл загружен, ожидает транскрипции', 'status': 'waiting_for_transcription'})}\n\n"
-                    return
-
-                # Формируем данные о текущем прогрессе
-                progress_data = active_uploads[upload_id].copy()
-
-                # Если загрузка завершена или прервана, получаем актуальный статус из БД
-                if progress_data.get("s3_progress", 0) >= 100:
-                    try:
-                        # Пытаемся получить transcript_id из active_uploads
-                        transcript_id = progress_data.get("transcript_id")
-
-                        if transcript_id:
-                            # Запрашиваем статус из базы данных
-                            try:
-                                transcript = Transcript.objects.get(id=transcript_id)
-                                # Используем статус из базы данных
-                                progress_data["status"] = transcript.status
-                                logger.debug(
-                                    f"Получен статус '{transcript.status}' из БД для transcript_id: {transcript_id}"
-                                )
-                            except Transcript.DoesNotExist:
-                                logger.warning(
-                                    f"Запись Transcript с id={transcript_id} не найдена в БД"
-                                )
-                                progress_data["status"] = (
-                                    "completed"  # Используем значение по умолчанию
-                                )
-                            except Exception as e:
-                                logger.error(
-                                    f"Ошибка при получении статуса из БД: {str(e)}"
-                                )
-                                progress_data["status"] = (
-                                    "completed"  # Используем значение по умолчанию
-                                )
-                        else:
-                            logger.warning(
-                                f"transcript_id не найден в active_uploads для {upload_id}"
-                            )
-                            # Если transcript_id не найден, используем значение по умолчанию
-                            progress_data["status"] = "completed"
-                    except Exception as e:
-                        logger.error(f"Ошибка при обработке статуса загрузки: {str(e)}")
-                        progress_data["status"] = (
-                            "completed"  # Используем значение по умолчанию
-                        )
-
-                # Отправляем данные о прогрессе
-                data_to_send = {
-                    "progress": progress_data.get("total_progress", 0),
-                    "message": progress_data.get("message", ""),
-                    "status": progress_data.get("status", "queued"),
-                }
-
-                logger.debug(f"Отправляем данные о прогрессе: {data_to_send}")
-                yield f"data: {json.dumps(data_to_send)}\n\n"
-
-                time.sleep(1)  # Обновляем каждую секунду
-
-                # Если загрузка завершена, закрываем соединение после отправки финального статуса
-                if progress_data.get("s3_progress", 0) >= 100:
-                    logger.debug(
-                        f"Загрузка {upload_id} завершена, закрываем SSE соединение"
-                    )
-                    # Удаляем информацию о загрузке через 5 секунд после завершения
-                    # (для возможности получения статуса при обновлении страницы)
-                    timer = threading.Timer(
-                        5, lambda: active_uploads.pop(upload_id, None)
-                    )
-                    timer.daemon = True
-                    timer.start()
-                    return
-
-        # Возвращаем поток событий
-        response = StreamingHttpResponse(
-            event_stream(), content_type="text/event-stream"
-        )
-        response["Cache-Control"] = "no-cache"
-        response["X-Accel-Buffering"] = "no"
-        return response
-
-    except Exception as e:
-        logger.error(
-            f"Ошибка при обработке прогресса загрузки: {str(e)}", exc_info=True
-        )
-        return JsonResponse({"error": str(e)}, status=500)
+    return render(request, "index.html", {"page_obj": page_obj})
 
 
 def update_upload_progress(upload_id, s3_progress, total_progress, message=None):
@@ -220,14 +103,15 @@ def process_file_in_background(
     try:
         logger.debug(f"Начало фоновой загрузки файла в S3 с ID: {upload_id}")
 
-        # Обновляем статус для клиента
-        active_uploads[upload_id].update(
-            {
-                "s3_progress": 0,
-                "total_progress": 50,
-                "message": "Извлекаем аудио...",
-            }
-        )
+        # Обновляем статус для клиента (но без отправки через SSE)
+        if upload_id in active_uploads:
+            active_uploads[upload_id].update(
+                {
+                    "s3_progress": 0,
+                    "total_progress": 50,
+                    "message": "Извлекаем аудио...",
+                }
+            )
 
         # Извлекаем аудио из видео или оптимизируем аудио
         audio_extension = ".mp3"  # По умолчанию используем формат mp3
@@ -239,112 +123,86 @@ def process_file_in_background(
         logger.debug(f"Извлечение аудио из файла: {temp_file_path} в {audio_file_path}")
 
         # Обновляем прогресс до 60%
-        active_uploads[upload_id].update(
-            {"total_progress": 60, "message": "Оптимизация аудио для распознавания..."}
-        )
-
-        # Имитируем прогресс во время извлечения аудио
-        # Запускаем фоновый поток для обновления прогресса
-        extraction_completed = [
-            False
-        ]  # Используем список для изменения значения из потока
-
-        def update_extraction_progress():
-            current = 60
-            while not extraction_completed[0] and current < 75:
-                time.sleep(0.5)  # Обновление каждые 0.5 секунд
-                current += 1
-                active_uploads[upload_id].update(
-                    {
-                        "total_progress": current,
-                        "message": "Оптимизация аудио для распознавания...",
-                    }
-                )
-
-        # Запускаем поток для обновления прогресса
-        progress_thread = threading.Thread(target=update_extraction_progress)
-        progress_thread.daemon = True
-        progress_thread.start()
-
-        try:
-            # Выполняем извлечение аудио
-            extracted_file_path = extract_audio_from_file(
-                temp_file_path,
-                audio_file_path,
-                format="mp3",
-                bitrate="96k",  # Достаточный битрейт для хорошего качества распознавания
-            )
-
-            # Отмечаем, что извлечение завершено
-            extraction_completed[0] = True
-
-            # Получаем размер исходного и сжатого файла для логов
-            try:
-                original_size = os.path.getsize(temp_file_path) / (1024 * 1024)
-                compressed_size = os.path.getsize(extracted_file_path) / (1024 * 1024)
-                compression_ratio = (
-                    original_size / compressed_size if compressed_size > 0 else 0
-                )
-                logger.info(
-                    f"Аудио преобразовано: с {original_size:.2f} МБ до {compressed_size:.2f} МБ (сжатие {compression_ratio:.2f}x)"
-                )
-            except Exception as e:
-                logger.warning(f"Не удалось рассчитать степень сжатия: {str(e)}")
-
-            logger.info(f"Аудио успешно извлечено: {extracted_file_path}")
-
-            # Обновление сообщения до финального 80% перед загрузкой в S3
+        if upload_id in active_uploads:
             active_uploads[upload_id].update(
                 {
-                    "s3_progress": 0,
-                    "total_progress": 80,
-                    "message": f"Аудио подготовлено, загрузка в хранилище...",
+                    "total_progress": 60,
+                    "message": "Оптимизация аудио для распознавания...",
                 }
             )
+
+        # Убрали имитацию прогресса в реальном времени - больше не нужна
+
+        try:
+            # Определяем, нужно ли извлечение аудио
+            is_video = content_type.startswith("video/")
+            is_audio = content_type.startswith("audio/")
+
+            if is_video or is_audio:
+                # Извлекаем аудио из видео или оптимизируем аудио файл
+                extracted_file_path = extract_audio_from_file(
+                    temp_file_path, audio_file_path
+                )
+                logger.info(
+                    f"Аудио обработано и сохранено в файл: {extracted_file_path}"
+                )
+            else:
+                raise ValueError(f"Неподдерживаемый тип файла: {content_type}")
+
         except Exception as e:
-            # Отмечаем, что извлечение завершено с ошибкой
-            extraction_completed[0] = True
-            logger.error(f"Ошибка при извлечении аудио: {str(e)}")
+            logger.error(f"Ошибка при обработке аудио: {str(e)}")
             raise
 
-        # Открываем извлеченный аудиофайл для загрузки в S3
-        with open(extracted_file_path, "rb") as file_obj:
-            # Создаем объект, похожий на InMemoryUploadedFile из Django
-            class FileWrapper:
-                def __init__(self, file_obj, name, content_type, size):
-                    self.file = file_obj
-                    self.name = name
-                    self.content_type = content_type
-                    self.size = size
-
-                def read(self, *args, **kwargs):
-                    return self.file.read(*args, **kwargs)
-
-                def seek(self, *args, **kwargs):
-                    return self.file.seek(*args, **kwargs)
-
-            # Получаем размер извлеченного файла
-            file_obj.seek(0, os.SEEK_END)
-            extracted_file_size = file_obj.tell()
-            file_obj.seek(0)
-
-            # Оборачиваем файловый объект
-            wrapped_file = FileWrapper(
-                file_obj,
-                os.path.basename(extracted_file_path),
-                "audio/mpeg",  # Для MP3 формата
-                extracted_file_size,
+        # Обновляем прогресс после извлечения аудио
+        if upload_id in active_uploads:
+            active_uploads[upload_id].update(
+                {
+                    "total_progress": 70,
+                    "message": "Подготавливаем к загрузке в хранилище...",
+                }
             )
 
-            # Загружаем файл в S3
-            upload_file_to_s3(
-                wrapped_file,
-                s3_key,
-                on_progress=update_upload_progress,
-                upload_id=upload_id,
-            )
+        # Загружаем в S3
+        s3_client = boto3.client(
+            "s3",
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+            region_name=settings.AWS_S3_REGION_NAME,
+        )
 
-        logger.info(f"Файл успешно загружен в S3 с ID: {upload_id}")
+        # Функция для отслеживания прогресса загрузки в S3
+        def upload_callback(bytes_transferred):
+            if upload_id in active_uploads:
+                # Получаем размер файла
+                file_size = os.path.getsize(extracted_file_path)
+                # Вычисляем процент загрузки (от 70% до 100%)
+                upload_progress = (bytes_transferred / file_size) * 30  # 30% диапазон
+                total_progress = 70 + upload_progress
+                active_uploads[upload_id]["s3_progress"] = int(
+                    (bytes_transferred / file_size) * 100
+                )
+                active_uploads[upload_id]["total_progress"] = int(total_progress)
+                active_uploads[upload_id][
+                    "message"
+                ] = f"Загружаем в хранилище... {int((bytes_transferred / file_size) * 100)}%"
+
+        logger.info(
+            f"Начинаем загрузку файла {extracted_file_path} в S3 с ключом {s3_key}"
+        )
+
+        try:
+            with open(extracted_file_path, "rb") as f:
+                s3_client.upload_fileobj(
+                    f,
+                    settings.AWS_STORAGE_BUCKET_NAME,
+                    s3_key,
+                    Callback=upload_callback,
+                )
+
+            logger.info(f"Файл успешно загружен в S3: {s3_key}")
+        except Exception as e:
+            logger.error(f"Ошибка при загрузке файла в S3: {str(e)}")
+            raise
 
         # Очищаем временные файлы
         try:
@@ -379,41 +237,31 @@ def process_file_in_background(
         )
 
         logger.info(f"Фоновая загрузка для пользователя {user_email} завершена успешно")
+
+    except NoCredentialsError:
+        logger.error("AWS учетные данные не найдены")
+        # Обновляем статус в базе данных
+        try:
+            transcript = Transcript.objects.get(id=transcript_id)
+            transcript.status = "error"
+            transcript.save()
+            logger.info(f"Статус записи в БД {transcript_id} обновлен на 'error'")
+        except Exception as db_error:
+            logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
+
+    except (BotoCoreError, ClientError) as e:
+        logger.error(f"Ошибка при работе с AWS S3: {str(e)}")
+        # Обновляем статус в базе данных
+        try:
+            transcript = Transcript.objects.get(id=transcript_id)
+            transcript.status = "error"
+            transcript.save()
+            logger.info(f"Статус записи в БД {transcript_id} обновлен на 'error'")
+        except Exception as db_error:
+            logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
+
     except Exception as e:
         logger.error(f"Ошибка при фоновой загрузке файла: {str(e)}", exc_info=True)
-
-        # Очищаем временный файл в случае ошибки
-        try:
-            if os.path.exists(temp_file_path):
-                os.unlink(temp_file_path)
-                logger.debug(f"Временный файл {temp_file_path} удален после ошибки")
-
-            # Проверяем существование извлеченного аудиофайла
-            audio_extension = ".mp3"
-            audio_file_path = os.path.join(
-                os.path.dirname(temp_file_path),
-                f"{os.path.splitext(os.path.basename(temp_file_path))[0]}_audio{audio_extension}",
-            )
-
-            if os.path.exists(audio_file_path):
-                os.unlink(audio_file_path)
-                logger.debug(
-                    f"Извлеченный аудиофайл {audio_file_path} удален после ошибки"
-                )
-
-            # Удаляем запись о временном файле
-            if upload_id in temp_files:
-                del temp_files[upload_id]
-        except Exception as cleanup_error:
-            logger.warning(
-                f"Ошибка при удалении временного файла после ошибки: {str(cleanup_error)}"
-            )
-
-        # Обновляем информацию о загрузке в случае ошибки
-        if upload_id in active_uploads:
-            active_uploads[upload_id].update(
-                {"status": "error", "message": f"Ошибка загрузки: {str(e)}"}
-            )
 
         # Обновляем статус в базе данных
         try:
@@ -446,6 +294,11 @@ def process_file_in_background(
 
         except Exception as db_error:
             logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
+
+        finally:
+            # Удаляем информацию о загрузке
+            if upload_id in active_uploads:
+                del active_uploads[upload_id]
 
 
 @login_required
@@ -1282,107 +1135,3 @@ def refund_minutes(request, transcript_id):
         return JsonResponse(
             {"error": "Произошла ошибка при возврате минут"}, status=500
         )
-
-
-@login_required
-def transcript_status_updates(request, transcript_id):
-    """
-    SSE для отслеживания изменений статуса транскрипта в реальном времени.
-    """
-    try:
-        # Проверяем, существует ли такой транскрипт и принадлежит ли он текущему пользователю
-        transcript = get_object_or_404(Transcript, id=transcript_id, user=request.user)
-        logger.debug(f"Запрошено отслеживание статуса транскрипта: {transcript_id}")
-
-        # Добавляем транскрипт в список активных, если его еще нет
-        if str(transcript_id) not in active_transcripts:
-            active_transcripts[str(transcript_id)] = {
-                "status": transcript.status,
-                "last_updated": timezone.now(),
-            }
-            logger.debug(
-                f"Транскрипт {transcript_id} добавлен в список активных для отслеживания"
-            )
-
-        def event_stream():
-            while True:
-                try:
-                    # Получаем актуальный статус из базы данных
-                    current_transcript = Transcript.objects.get(id=transcript_id)
-                    current_status = current_transcript.status
-
-                    # Данные для отправки
-                    data_to_send = {
-                        "status": current_status,
-                        "timestamp": timezone.now().isoformat(),
-                    }
-
-                    # Добавляем дополнительную информацию в зависимости от статуса
-                    if current_status == "processing":
-                        if (
-                            hasattr(current_transcript, "processing_started_at")
-                            and current_transcript.processing_started_at
-                        ):
-                            elapsed_seconds = (
-                                timezone.now()
-                                - current_transcript.processing_started_at
-                            ).total_seconds()
-                            data_to_send["elapsed_seconds"] = int(elapsed_seconds)
-
-                    # Отправляем данные о статусе
-                    logger.debug(
-                        f"Отправка обновления статуса транскрипта {transcript_id}: {current_status}"
-                    )
-                    yield f"data: {json.dumps(data_to_send)}\n\n"
-
-                    # Обновляем информацию в активных транскриптах
-                    active_transcripts[str(transcript_id)] = {
-                        "status": current_status,
-                        "last_updated": timezone.now(),
-                    }
-
-                    # Если транскрипт завершил обработку или произошла ошибка, завершаем соединение
-                    if current_status in ["completed", "error"]:
-                        logger.debug(
-                            f"Транскрипт {transcript_id} в статусе {current_status}, закрываем SSE соединение"
-                        )
-                        # Оставляем информацию в словаре на 30 секунд для возможных переподключений
-                        timer = threading.Timer(
-                            30, lambda: active_transcripts.pop(str(transcript_id), None)
-                        )
-                        timer.daemon = True
-                        timer.start()
-                        return
-
-                    # Ждем перед повторной проверкой статуса
-                    time.sleep(2)
-
-                except Transcript.DoesNotExist:
-                    logger.warning(
-                        f"Транскрипт {transcript_id} не найден в базе данных"
-                    )
-                    yield f"data: {json.dumps({'status': 'error', 'message': 'Транскрипт не найден'})}\n\n"
-                    # Удаляем транскрипт из активных
-                    if str(transcript_id) in active_transcripts:
-                        active_transcripts.pop(str(transcript_id), None)
-                    return
-                except Exception as e:
-                    logger.error(
-                        f"Ошибка при отслеживании статуса транскрипта {transcript_id}: {str(e)}"
-                    )
-                    yield f"data: {json.dumps({'status': 'error', 'message': str(e)})}\n\n"
-                    return
-
-        # Возвращаем SSE response
-        response = StreamingHttpResponse(
-            event_stream(), content_type="text/event-stream"
-        )
-        response["Cache-Control"] = "no-cache"
-        response["X-Accel-Buffering"] = "no"
-        return response
-
-    except Exception as e:
-        logger.error(
-            f"Ошибка при подключении к статусу транскрипта: {str(e)}", exc_info=True
-        )
-        return JsonResponse({"error": str(e)}, status=500)

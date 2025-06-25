@@ -15,8 +15,7 @@ document.addEventListener("DOMContentLoaded", function () {
   uploadStatus.style.display = "none";
   transcriptDetails.style.display = "none";
 
-  let eventSources = {};
-  let hasSSEFailed = false; // Флаг для отслеживания неудачного подключения SSE
+  // Убрали переменные для SSE - больше не используются
   let isUploading = false; // Флаг для отслеживания состояния загрузки
   let fileData = null; // Сохраняем данные о файле
 
@@ -37,103 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   const csrftoken = getCookie("csrftoken");
 
-  // Функция для подключения к SSE и получения обновлений о прогрессе
-  function initEventSource(uploadId) {
-    console.log(`Создание соединения EventSource для uploadId: ${uploadId}`);
-    
-    // Закрываем предыдущее соединение, если оно существует
-    if (eventSources[uploadId]) {
-        console.log(`Закрытие предыдущего EventSource для uploadId: ${uploadId}`);
-        eventSources[uploadId].close();
-    }
-    
-    // Создаем новое соединение с правильным URL
-    const source = new EventSource(`/transcripts/upload-progress/${uploadId}/`);
-    eventSources[uploadId] = source;
-    
-    // Обработка получения данных
-    source.onmessage = function(event) {
-        try {
-            const data = JSON.parse(event.data);
-            console.log(`SSE данные для ${uploadId}:`, data);
-            
-            // Обновляем информацию о файле из полученных данных
-            if (!fileData) {
-                console.warn("fileData не инициализирован");
-                return;
-            }
-            
-            // Обновляем прогресс
-            if (data.progress !== undefined) {
-                updateProgress(data.progress);
-            }
-            
-            // Обновляем статус
-            if (data.status) {
-                fileData.status = data.status;
-                console.log(`Обновлен статус файла на: ${fileData.status}`);
-            }
-            
-            // Обновляем сообщение
-            if (data.message) {
-                uploadStatusText.textContent = data.message;
-            }
-            
-            // Обновляем информацию о файле
-            updateFileInfo(fileData);
-            
-            // Если загрузка файла завершена или уже ожидает транскрипции
-            if (data.progress >= 100 || data.status === "waiting_for_transcription" || 
-                data.status === "completed" || data.status === "error") {
-                console.log(`Загрузка завершена, статус: ${data.status}`);
-                
-                // Показываем блок с деталями файла
-                transcriptDetails.style.display = "block";
-                
-                // Скрываем индикатор загрузки через 1 секунду
-                setTimeout(function () {
-                    progressBar.style.display = "none";
-                    uploadStatus.style.display = "none";
-                    
-                    // Разблокируем кнопку отправки
-                    submitButton.disabled = false;
-                    isUploading = false;
-                    
-                    // Если файл успешно загружен и ожидает транскрипции, перенаправляем на детальную страницу
-                    if (data.status === "waiting_for_transcription" && fileData && fileData.id) {
-                        // Закрываем соединение перед переходом
-                        source.close();
-                        delete eventSources[uploadId];
-                        
-                        // Переход на детальную страницу
-                        if (fileData.redirectUrl) {
-                            window.location.href = fileData.redirectUrl;
-                        } else {
-                            window.location.href = `/transcripts/${fileData.id}/`;
-                        }
-                    }
-                }, 1000);
-                
-                // Закрываем соединение, если обработка полностью завершена или произошла ошибка
-                if (data.status === "completed" || data.status === "error") {
-                    source.close();
-                    delete eventSources[uploadId];
-                }
-            }
-        } catch (error) {
-            console.error(`Ошибка обработки SSE события для ${uploadId}:`, error);
-        }
-    };
-    
-    // Обработка ошибок
-    source.onerror = function(error) {
-        console.error(`Ошибка EventSource для ${uploadId}:`, error);
-        source.close();
-        delete eventSources[uploadId];
-    };
-    
-    return source;
-  }
+  // Убрали функцию initEventSource - больше не используется для избежания постоянных обновлений
 
   // Функция для обновления информации о файле
   function updateFileInfo(fileData) {
@@ -263,23 +166,29 @@ document.addEventListener("DOMContentLoaded", function () {
         
         console.log("Получен статус от сервера:", fileData.status);
 
-        // Подключаемся к SSE для получения обновлений о прогрессе
-        if (response.upload_id) {
-          console.log(`Получен ID загрузки от сервера: ${response.upload_id}`);
-
-          // Если SSE ранее не подключился или соединение прервалось
-          if (!eventSources[response.upload_id] || eventSources[response.upload_id].readyState === 2) {
-            initEventSource(response.upload_id);
-          }
-        } else {
-          console.error("Сервер не вернул upload_id");
-          isUploading = false;
-          submitButton.disabled = false;
-        }
-
-        // НЕ показываем блок с деталями сразу, а только когда загрузка полностью завершена
-        // Данные будут обновлены через SSE
+        // Просто показываем детали файла сразу после получения ответа
+        transcriptDetails.style.display = "block";
+        updateFileInfo(fileData);
         
+        // Скрываем индикатор загрузки
+        setTimeout(function () {
+          progressBar.style.display = "none";
+          uploadStatus.style.display = "none";
+          
+          // Разблокируем кнопку отправки
+          submitButton.disabled = false;
+          isUploading = false;
+          
+          // Если файл успешно загружен и ожидает транскрипции, перенаправляем на детальную страницу
+          if (fileData.status === "waiting_for_transcription") {
+            if (response.redirect_url) {
+              window.location.href = response.redirect_url;
+            } else {
+              window.location.href = `/transcripts/${fileData.id}/`;
+            }
+          }
+        }, 1000);
+
         // Сбрасываем только форму
         form.reset();
       } else {
@@ -291,10 +200,7 @@ document.addEventListener("DOMContentLoaded", function () {
             errorText = response.error;
           }
 
-          // Подключаемся к SSE для получения обновлений об ошибке (если есть upload_id)
-          if (response.upload_id && !eventSources[response.upload_id]) {
-            initEventSource(response.upload_id);
-          }
+          // Убрали подключение к SSE - больше не используется
         } catch (e) {
           console.error("Ошибка при разборе ответа:", e);
         }
@@ -350,11 +256,7 @@ document.addEventListener("DOMContentLoaded", function () {
     uploadStatus.style.display = "none";
     transcriptDetails.style.display = "none";
 
-    // Закрываем SSE соединение если оно существует
-    for (let source in eventSources) {
-      eventSources[source].close();
-    }
-    eventSources = {};
+    // Убрали закрытие SSE соединений - больше не используются
     
     // Сбрасываем флаг загрузки
     isUploading = false;

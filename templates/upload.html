@@ -103,7 +103,7 @@
       return "upload_" + Math.random().toString(36).substring(2, 9) + "_" + Date.now();
     }
     const clientUploadId = generateUploadId();
-    let eventSource;
+    // Убрали eventSource - больше не используется
     
     // Весь дроп-бокс кликабельный
     fileDropArea.addEventListener("click", function() {
@@ -233,60 +233,16 @@
       uploadButton.innerHTML = '<i class="bi bi-cloud-arrow-up-fill"></i> Загрузить';
     }
     
-    // Отслеживание прогресса загрузки и редирект после завершения
+    // Убрали функцию startProgressMonitoring с SSE - больше не используется
     function startProgressMonitoring(uploadId, redirectUrl) {
-      // Если уже есть активное подключение, закрываем его
-      if (eventSource) {
-        eventSource.close();
-      }
+      // Просто показываем завершение и делаем редирект
+      updateProgress(100);
+      uploadStatusText.innerHTML = `<i class="bi bi-check-circle"></i> Готово, переходим...`;
       
-      // Создаем новое SSE подключение
-      eventSource = new EventSource(`/transcripts/upload-progress/${uploadId}/`);
-      
-      eventSource.onmessage = function(event) {
-        const data = JSON.parse(event.data);
-        console.log("Прогресс:", data);
-        
-        // Обновляем прогресс-бар
-        updateProgress(data.progress);
-        
-        // Определяем иконку на основе сообщения
-        let icon = '<i class="bi bi-arrow-repeat spin"></i>';
-        if (data.message.includes("длительност")) {
-          icon = '<i class="bi bi-stopwatch"></i>';
-        } else if (data.message.includes("Извлекаем") || data.message.includes("извлечени")) {
-          icon = '<i class="bi bi-file-earmark-music"></i>';
-        } else if (data.message.includes("Оптимизация") || data.message.includes("оптимизаци") || data.message.includes("подготовлен")) {
-          icon = '<i class="bi bi-music-note-beamed"></i>';
-        } else if (data.message.includes("хранилище")) {
-          icon = '<i class="bi bi-cloud-arrow-up"></i>';
-        } else if (data.message.includes("Готово") || data.message.includes("ожидает")) {
-          icon = '<i class="bi bi-check-circle"></i>';
-        }
-        
-        // Обновляем текст статуса с соответствующей иконкой
-        uploadStatusText.innerHTML = `${icon} ${data.message}`;
-        
-        // Если загрузка завершена, выполняем редирект
-        if (data.progress >= 100) {
-          // Закрываем SSE подключение
-          eventSource.close();
-          
-          // Показываем сообщение о завершении
-          uploadStatusText.innerHTML = `<i class="bi bi-check-circle"></i> Готово, переходим...`;
-          
-          // Редирект через короткую задержку
-          setTimeout(function() {
-            window.location.href = redirectUrl;
-          }, 500);
-        }
-      };
-      
-      eventSource.onerror = function(error) {
-        console.error("Ошибка SSE:", error);
-        eventSource.close();
-        showError("Ошибка при отслеживании прогресса загрузки");
-      };
+      // Редирект через короткую задержку
+      setTimeout(function() {
+        window.location.href = redirectUrl;
+      }, 1000);
     }
   });
 </script>

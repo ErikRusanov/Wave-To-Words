@@ -4,8 +4,7 @@ let originalTitle = '';
 // Переменная для отслеживания статуса транскрипта
 let currentTranscriptStatus = '';
 
-// Переменная для хранения EventSource соединения
-let statusEventSource = null;
+// Убрали переменную statusEventSource - больше не используется для избежания постоянных обновлений
 
 document.addEventListener('DOMContentLoaded', function() {
   // Скрываем навбар
@@ -35,8 +34,7 @@ document.addEventListener('DOMContentLoaded', function() {
   // Инициализируем модальные окна
   initializeModals();
   
-  // Инициализируем мониторинг статуса транскрипта
-  initializeStatusMonitoring();
+  // Убрали инициализацию мониторинга статуса - больше не используется
 });
 
 function initializeEditableTitle() {
@@ -901,12 +899,6 @@ function updateStatusUI(newStatus, oldStatus) {
   
   // Если статус изменился на 'completed', перезагружаем страницу для отображения результатов
   if (newStatus === 'completed') {
-    // Закрываем соединение перед перезагрузкой
-    if (statusEventSource) {
-      statusEventSource.close();
-      statusEventSource = null;
-    }
-    
     // Задержка перед перезагрузкой для показа пользователю изменения статуса
     setTimeout(() => {
       window.location.reload();
@@ -915,11 +907,6 @@ function updateStatusUI(newStatus, oldStatus) {
   
   // Если статус изменился на 'error', показываем сообщение об ошибке
   if (newStatus === 'error') {
-    // Закрываем соединение
-    if (statusEventSource) {
-      statusEventSource.close();
-      statusEventSource = null;
-    }
     
     if (mainContent) {
       // Удаляем текущее содержимое
@@ -1207,8 +1194,7 @@ function initializeTranscriptionModal() {
           // Закрываем модальное окно после успешного запроса
           closeModal();
           
-          // Подключаемся к SSE для получения обновлений о статусе
-          connectToStatusUpdates(transcriptId);
+          // Убрали подключение к SSE - больше не используется
         } else {
           throw new Error(data.error || 'Неизвестная ошибка');
         }
@@ -1236,112 +1222,4 @@ function initializeTranscriptionModal() {
   }
 }
 
-// Функция для инициализации мониторинга статуса
-function initializeStatusMonitoring() {
-  const container = document.querySelector('.transcript-page-container');
-  if (!container) return;
-  
-  // Получаем текущий статус и ID транскрипта
-  const transcriptId = document.getElementById('transcript-title')?.dataset.transcriptId;
-  if (!transcriptId) return;
-  
-  // Определяем текущий статус из класса индикатора статуса
-  const statusIndicator = document.querySelector('.status-indicator');
-  if (statusIndicator) {
-    if (statusIndicator.classList.contains('status-queued')) {
-      currentTranscriptStatus = 'queued';
-      // Обновляем UI для показа анимации
-      updateStatusUI('queued');
-    } else if (statusIndicator.classList.contains('status-processing')) {
-      currentTranscriptStatus = 'processing';
-      // Обновляем UI для показа анимации
-      updateStatusUI('processing');
-    } else if (statusIndicator.classList.contains('status-completed')) {
-      currentTranscriptStatus = 'completed';
-    } else if (statusIndicator.classList.contains('status-error')) {
-      currentTranscriptStatus = 'error';
-    } else if (statusIndicator.classList.contains('status-waiting')) {
-      currentTranscriptStatus = 'waiting_for_transcription';
-    }
-  }
-  
-  // Скрываем кнопку "Превратить в текст", если статус не waiting_for_transcription
-  const startTranscriptionBtn = document.getElementById('start-transcription-btn');
-  if (startTranscriptionBtn && currentTranscriptStatus !== 'waiting_for_transcription') {
-    startTranscriptionBtn.style.display = 'none';
-  }
-  
-  // Если транскрипт в состоянии queued или processing, подключаемся к SSE
-  if (['queued', 'processing'].includes(currentTranscriptStatus)) {
-    console.log(`Инициализация отслеживания статуса для транскрипта ${transcriptId} (текущий статус: ${currentTranscriptStatus})`);
-    connectToStatusUpdates(transcriptId);
-  }
-}
-
-// Функция для подключения к SSE и получения обновлений о статусе
-function connectToStatusUpdates(transcriptId) {
-  // Закрываем предыдущее соединение, если оно существует
-  if (statusEventSource) {
-    statusEventSource.close();
-    statusEventSource = null;
-  }
-  
-  console.log(`Подключение к SSE для транскрипта ${transcriptId}...`);
-  
-  // Создаем новое SSE подключение
-  try {
-    statusEventSource = new EventSource(`/transcripts/${transcriptId}/status-updates/`);
-    
-    // Обработчик подключения
-    statusEventSource.onopen = function() {
-      console.log('SSE соединение успешно установлено');
-    };
-    
-    // Обработчик получения сообщений
-    statusEventSource.onmessage = function(event) {
-      try {
-        const data = JSON.parse(event.data);
-        console.log(`Получено обновление статуса:`, data);
-        
-        // Проверяем, изменился ли статус
-        if (data.status && data.status !== currentTranscriptStatus) {
-          console.log(`Статус изменился: ${currentTranscriptStatus} -> ${data.status}`);
-          
-          // Обновляем текущий статус
-          const oldStatus = currentTranscriptStatus;
-          currentTranscriptStatus = data.status;
-          
-          // Обновляем UI в соответствии с новым статусом
-          updateStatusUI(data.status, oldStatus);
-        }
-      } catch (error) {
-        console.error(`Ошибка при обработке данных статуса:`, error);
-      }
-    };
-    
-    // Обработчик ошибок
-    statusEventSource.onerror = function(error) {
-      console.error(`Ошибка SSE соединения для статуса:`, error);
-      
-      // Закрываем текущее соединение в случае ошибки
-      if (statusEventSource) {
-        statusEventSource.close();
-        statusEventSource = null;
-      }
-      
-      // Пробуем переподключиться через 5 секунд в случае ошибки,
-      // но только если статус все еще требует мониторинга
-      if (['queued', 'processing'].includes(currentTranscriptStatus)) {
-        console.log(`Попытка переподключения к статусу транскрипта через 5 секунд...`);
-        setTimeout(() => {
-          connectToStatusUpdates(transcriptId);
-        }, 5000);
-      }
-    };
-    
-    return statusEventSource;
-  } catch (error) {
-    console.error(`Ошибка при создании SSE подключения:`, error);
-    return null;
-  }
-} 
+// Убрали функции initializeStatusMonitoring и connectToStatusUpdates - больше не используются для избежания постоянных обновлений
