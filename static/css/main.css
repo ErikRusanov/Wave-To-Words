@@ -290,10 +290,7 @@ h3 {
   color: white !important;
 }
 
-/* Отзывчивые изображения для темного режима */
-img.theme-aware {
-  filter: var(--img-filter, none);
-}
+
 
 /* Стили для статусов файлов */
 .file-status {

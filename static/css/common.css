@@ -66,11 +66,16 @@
   border-radius: var(--radius-md);
   transition: background-color 0.2s ease, transform 0.2s ease;
   box-shadow: var(--elevation-4);
+  background-color: var(--surface0);
+  color: var(--text-high);
+  border: 1px solid var(--border-color);
 }
 
 .btn-common:hover {
   transform: translateY(-2px);
   box-shadow: var(--elevation-12);
+  background-color: var(--surface1);
+  border-color: var(--color-primary);
 }
 
 .btn-common.btn-highlight {

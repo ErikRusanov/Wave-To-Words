@@ -16,11 +16,18 @@
   --color-success-rgb: 40, 164, 111;
   --color-success-hover: #1E8057;
   --color-surface0: #FFFFFF;
-  --color-surface1: #F5F6F8;
+  --color-surface1: #EAEEF3;
   --color-text-high: #1A1A1A;
   --color-text-medium: #717171;
   --color-text-low: #4A4A4A;
   --color-text-disabled: #9EA3AF;
+  
+  /* Переменные для совместимости (используются в компонентах) */
+  --surface0: var(--color-surface0);
+  --surface1: var(--color-surface1);
+  --text-high: var(--color-text-high);
+  --text-medium: var(--color-text-medium);
+  --text-low: var(--color-text-low);
   
   /* Цвета для статусов */
   --color-primary-light: rgba(255, 140, 0, 0.15);

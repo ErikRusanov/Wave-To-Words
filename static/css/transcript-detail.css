@@ -92,20 +92,7 @@
   animation: progress-animation 1.5s infinite linear;
 }
 
-html[data-theme="dark"] {
-  --queued-color: #ffa940;
-  --queued-color-rgb: 255, 169, 64;
-  --processing-color: #fadb14;
-  --processing-color-rgb: 250, 219, 20;
-  --completed-color: #73d13d;
-  --completed-color-rgb: 115, 209, 61;
-  --error-color: #ff4d4f;
-  --error-color-rgb: 255, 77, 79;
-  --waiting-color: #40a9ff;
-  --waiting-color-rgb: 64, 169, 255;
-  --highlight-color: #ff9900;
-  --highlight-color-rgb: 255, 153, 0;
-}
+
 
 /* New layout styles */
 .transcript-page-container {
@@ -936,11 +923,7 @@ a:hover {
   background-color: transparent;
 }
 
-/* Убираем изменение фона для темной темы */
-html[data-theme="dark"] .metadata-toggle:active,
-html[data-theme="dark"] .metadata-toggle.active {
-  background-color: transparent;
-}
+
 
 .metadata-toggle-text {
   display: flex;
@@ -1001,11 +984,7 @@ html[data-theme="dark"] .metadata-toggle.active {
   background-color: transparent;
 }
 
-/* Убираем изменение фона для темной темы */
-html[data-theme="dark"] .speakers-mobile-toggle:active,
-html[data-theme="dark"] .speakers-mobile-toggle.active {
-  background-color: transparent;
-}
+
 
 .speakers-mobile-toggle i {
   transition: transform var(--transition-fast);
@@ -1311,7 +1290,7 @@ html[data-theme="dark"] .speakers-mobile-toggle.active {
 
 .export-options {
   margin-top: var(--spacing-3);
-  background-color: #2D2D2D;
+  background-color: transparent;
   border-radius: 8px;
   color: var(--text-medium);
   text-align: center;
