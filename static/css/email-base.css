@@ -1,0 +1,179 @@
+/* 
+ * Universal Email Styles for Wave to Words
+ * Based on email client compatibility best practices
+ */
+
+/* Email-safe CSS reset */
+body, table, td, p, h1, h2, h3, h4, h5, h6 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #1A1A1A;
+    background-color: #f8f9fa;
+    -webkit-text-size-adjust: 100%;
+    -ms-text-size-adjust: 100%;
+}
+
+table {
+    border-collapse: collapse;
+    mso-table-lspace: 0pt;
+    mso-table-rspace: 0pt;
+}
+
+img {
+    border: 0;
+    outline: none;
+    text-decoration: none;
+    -ms-interpolation-mode: bicubic;
+}
+
+a {
+    color: #FF8C00;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* Brand Colors */
+.brand-primary { color: #FF8C00; }
+.brand-success { color: #28A46F; }
+.brand-text-high { color: #1A1A1A; }
+.brand-text-medium { color: #717171; }
+.brand-surface { background-color: #EAEEF3; }
+
+/* Typography Classes */
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+
+.font-mono { font-family: 'Courier New', monospace; }
+.font-sans { font-family: Arial, Helvetica, sans-serif; }
+
+/* Responsive Design */
+@media only screen and (max-width: 600px) {
+    .email-container {
+        width: 100% !important;
+    }
+    
+    .mobile-padding {
+        padding: 15px !important;
+    }
+    
+    .mobile-text-center {
+        text-align: center !important;
+    }
+    
+    .mobile-block {
+        display: block !important;
+        width: 100% !important;
+    }
+    
+    .mobile-hide {
+        display: none !important;
+    }
+}
+
+/* Dark mode support for email clients that support it */
+@media (prefers-color-scheme: dark) {
+    .dark-bg { background-color: #2d2d2d !important; }
+    .dark-text { color: #ffffff !important; }
+}
+
+/* Common email patterns */
+.email-container {
+    max-width: 600px;
+    background-color: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.email-header {
+    padding: 32px;
+    text-align: center;
+}
+
+.email-body {
+    padding: 32px;
+}
+
+.email-footer {
+    background-color: #EAEEF3;
+    padding: 24px;
+    text-align: center;
+    font-size: 14px;
+    color: #717171;
+    border-top: 1px solid #eee;
+}
+
+/* Button styles */
+.btn-primary {
+    background: linear-gradient(135deg, #FF8C00 0%, #E67E00 100%);
+    background-color: #FF8C00;
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 16px;
+    padding: 16px 32px;
+    border-radius: 10px;
+    display: inline-block;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #28A46F 0%, #1E8057 100%);
+    background-color: #28A46F;
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 16px;
+    padding: 16px 32px;
+    border-radius: 10px;
+    display: inline-block;
+}
+
+/* Card styles */
+.card {
+    background-color: #EAEEF3;
+    border-radius: 10px;
+    margin: 24px 0;
+}
+
+.card-primary {
+    border-left: 4px solid #FF8C00;
+}
+
+.card-success {
+    border-left: 4px solid #28A46F;
+}
+
+.card-warning {
+    background-color: #fff3cd;
+    border: 1px solid #ffeaa7;
+    color: #856404;
+}
+
+/* Logo styles */
+.logo-img {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Spacing utilities */
+.mb-16 { margin-bottom: 16px; }
+.mb-24 { margin-bottom: 24px; }
+.mt-16 { margin-top: 16px; }
+.mt-24 { margin-top: 24px; }
+.p-24 { padding: 24px; }
+.p-16 { padding: 16px; }
+.p-12 { padding: 12px; } 

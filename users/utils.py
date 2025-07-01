@@ -31,25 +31,18 @@ def send_user_created_email(user, password):
             "logo_url": settings.COMPANY_LOGO_URL,
         }
 
-        # Рендерим шаблоны
+        # Рендерим HTML шаблон
         subject = f"Добро пожаловать в Wave to Words! Ваш аккаунт создан"
-
-        # HTML версия
         html_content = render_to_string("emails/user_created.html", context)
 
-        # Текстовая версия
-        text_content = render_to_string("emails/user_created.txt", context)
-
-        # Создаем письмо
+        # Создаем HTML письмо
         email = EmailMultiAlternatives(
             subject=subject,
-            body=text_content,
+            body=html_content,
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[user.email],
         )
-
-        # Добавляем HTML версию
-        email.attach_alternative(html_content, "text/html")
+        email.content_subtype = "html"
 
         # Отправляем письмо
         email.send()
@@ -82,25 +75,18 @@ def send_test_email(recipient_email):
             "recipient_email": recipient_email,
         }
 
-        # Рендерим шаблоны
+        # Рендерим HTML шаблон
         subject = "Тест настроек SMTP - Wave to Words"
-
-        # HTML версия
         html_content = render_to_string("emails/test_email.html", context)
 
-        # Текстовая версия
-        text_content = render_to_string("emails/test_email.txt", context)
-
-        # Создаем письмо
+        # Создаем HTML письмо
         email = EmailMultiAlternatives(
             subject=subject,
-            body=text_content,
+            body=html_content,
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[recipient_email],
         )
-
-        # Добавляем HTML версию
-        email.attach_alternative(html_content, "text/html")
+        email.content_subtype = "html"
 
         # Отправляем письмо
         email.send()
