@@ -61,3 +61,22 @@ def format_timestamp(timestamp):
     except (ValueError, TypeError):
         # If conversion fails, return as is
         return timestamp
+
+
+@register.filter
+def format_duration(seconds):
+    """
+    Форматирует длительность в секундах в читаемый формат
+    """
+    if not seconds:
+        return "0:00"
+
+    seconds = int(seconds)
+    hours = seconds // 3600
+    minutes = (seconds % 3600) // 60
+    seconds = seconds % 60
+
+    if hours > 0:
+        return f"{hours}:{minutes:02d}:{seconds:02d}"
+    else:
+        return f"{minutes}:{seconds:02d}"

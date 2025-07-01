@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load transcript_filters %}
+
+{% block title %}Мои транскрипты - Wave to Words{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/css/upload.css">
+<link rel="stylesheet" href="/static/css/transcript-list.css">
+{% endblock %}
+
+{% block content %}
+<div class="transcript-list-container">
+  <div class="transcript-list-header">
+    <h2 class="upload-heading">Мои транскрипты</h2>
+    <p class="body-lg text-center">Здесь собраны все ваши расшифровки</p>
+    
+    <div class="list-actions">
+      <a href="{% url 'upload_file' %}" class="btn-new-transcript">
+        <i class="bi bi-plus-circle"></i> Новый транскрипт
+      </a>
+    </div>
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="transcripts-grid">
+      {% for transcript in page_obj.object_list %}
+        <div class="transcript-card" onclick="window.location.href='{% url 'transcript_detail' transcript.id %}'">
+          <div class="card-header">
+            <div class="card-title">{{ transcript.name|truncatechars:35 }}</div>
+            <div class="card-status">
+              <div class="status-indicator 
+                {% if transcript.status == 'waiting_for_transcription' %}status-waiting{% endif %}
+                {% if transcript.status == 'queued' %}status-queued{% endif %}
+                {% if transcript.status == 'processing' %}status-processing{% endif %}
+                {% if transcript.status == 'completed' %}status-completed{% endif %}
+                {% if transcript.status == 'error' %}status-error{% endif %}">
+                {% if transcript.status == "waiting_for_transcription" %}
+                  <i class="bi bi-pause-circle"></i> Не запущено
+                {% elif transcript.status == "queued" %}
+                  <i class="bi bi-hourglass-split"></i> В очереди
+                {% elif transcript.status == "processing" %}
+                  <i class="bi bi-gear-fill"></i> Обработка
+                {% elif transcript.status == "completed" %}
+                  <i class="bi bi-check-circle"></i> Завершено
+                {% elif transcript.status == "error" %}
+                  <i class="bi bi-exclamation-triangle"></i> Ошибка
+                {% else %}
+                  <i class="bi bi-info-circle"></i> {{ transcript.status }}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          
+          <div class="card-body">
+            <div class="card-meta-item">
+              <i class="bi bi-calendar3"></i>
+              <span>{{ transcript.created_at|date:"d.m.Y H:i" }}</span>
+            </div>
+            
+            {% if transcript.audio_duration_seconds %}
+            <div class="card-meta-item">
+              <i class="bi bi-clock"></i>
+              <span>{{ transcript.audio_duration_seconds|format_duration }}</span>
+            </div>
+            {% endif %}
+            
+            {% if transcript.file_size_bytes %}
+            <div class="card-meta-item">
+              <i class="bi bi-file-earmark"></i>
+              <span>
+                {% if transcript.file_size_bytes > 1048576 %}
+                  {{ transcript.file_size_bytes|filesizeformat }}
+                {% else %}
+                  {{ transcript.file_size_bytes|filesizeformat }}
+                {% endif %}
+              </span>
+            </div>
+            {% endif %}
+          </div>
+          
+          <div class="card-footer">
+            <div class="card-actions">
+              {% if transcript.status == "completed" %}
+                <span class="card-action-hint">
+                  <i class="bi bi-eye"></i> Открыть
+                </span>
+              {% elif transcript.status == "waiting_for_transcription" %}
+                <span class="card-action-hint">
+                  <i class="bi bi-play-fill"></i> Запустить
+                </span>
+              {% else %}
+                <span class="card-action-hint">
+                  <i class="bi bi-eye"></i> Посмотреть
+                </span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- Пагинация -->
+    {% if page_obj.has_other_pages %}
+      <div class="pagination-container">
+        <nav aria-label="Навигация по страницам">
+          <ul class="pagination">
+            {% if page_obj.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Предыдущая">
+                  <i class="bi bi-chevron-left"></i>
+                </a>
+              </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+              {% if page_obj.number == num %}
+                <li class="page-item active">
+                  <span class="page-link">{{ num }}</span>
+                </li>
+              {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+              {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Следующая">
+                  <i class="bi bi-chevron-right"></i>
+                </a>
+              </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+
+  {% else %}
+    <!-- Пустое состояние -->
+    <div class="empty-state">
+      <div class="empty-state-icon">
+        <i class="bi bi-file-earmark-text"></i>
+      </div>
+      <h3 class="empty-state-title">У вас пока нет транскриптов</h3>
+      <p class="empty-state-description">
+        Загрузите аудио или видео файл, чтобы получить первую расшифровку
+      </p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %} 

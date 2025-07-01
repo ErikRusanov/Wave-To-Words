@@ -74,6 +74,14 @@
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
           <ul class="navbar-nav">
+            {% if user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link nav-link-animated" href="{% url 'transcript_list' %}">
+                <i class="bi bi-list-ul"></i>
+                <span>Мои транскрипты</span>
+              </a>
+            </li>
+            {% endif %}
             <li class="nav-item">
               <a class="nav-link nav-link-animated" href="{% url 'upload_file' %}">
                 <i class="bi bi-cloud-arrow-up"></i>

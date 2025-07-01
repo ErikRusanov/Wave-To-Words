@@ -51,6 +51,26 @@ def home(request):
     return render(request, "index.html", {"page_obj": page_obj})
 
 
+@login_required
+def transcript_list(request):
+    """
+    Страница со списком всех транскриптов пользователя
+    """
+    # Получаем транскрипты пользователя, отсортированные по дате создания
+    user_transcripts = Transcript.objects.filter(user=request.user).order_by(
+        "-created_at"
+    )
+
+    # Добавляем пагинацию
+    paginator = Paginator(
+        user_transcripts, 12
+    )  # 12 транскриптов на страницу для плитки
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+
+    return render(request, "transcript_list.html", {"page_obj": page_obj})
+
+
 def update_upload_progress(upload_id, s3_progress, total_progress, message=None):
     """
     Обновляет информацию о прогрессе загрузки
