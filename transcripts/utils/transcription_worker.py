@@ -10,6 +10,7 @@ import requests
 from django.conf import settings
 from django.utils import timezone
 
+from config.utils.admin_notifications import send_transcript_error_email
 from transcripts.models import MinuteTransaction, Speaker, Transcript, TranscriptSegment
 from transcripts.utils.storage import get_s3_file_url
 
@@ -102,6 +103,11 @@ class TranscriptionWorker:
                         transcript.processing_completed_at = timezone.now()
                         transcript.save()
 
+                        # Отправляем уведомление администратору
+                        send_transcript_error_email(
+                            transcript, f"Критическая ошибка в воркере: {str(e)}"
+                        )
+
                         # Возвращаем минуты пользователю
                         self._refund_user_minutes(transcript)
                     except Exception as save_error:
@@ -182,6 +188,11 @@ class TranscriptionWorker:
                 transcript.processing_completed_at = timezone.now()
                 transcript.save()
 
+                # Отправляем уведомление администратору
+                send_transcript_error_email(
+                    transcript, "Ошибка при обработке локального JSON-файла"
+                )
+
                 # Возвращаем минуты пользователю
                 self._refund_user_minutes(transcript)
                 return False
@@ -201,6 +212,11 @@ class TranscriptionWorker:
                     )
                     transcript.processing_completed_at = timezone.now()
                     transcript.save()
+
+                    # Отправляем уведомление администратору
+                    send_transcript_error_email(
+                        transcript, f"Критическая ошибка при обработке JSON: {str(e)}"
+                    )
 
                     # Возвращаем минуты пользователю
                     self._refund_user_minutes(transcript)
@@ -455,6 +471,11 @@ class TranscriptionWorker:
                     transcript.processing_completed_at = timezone.now()
                     transcript.save()
 
+                    # Отправляем уведомление администратору
+                    send_transcript_error_email(
+                        transcript, "Ошибка при транскрибации через AssemblyAI"
+                    )
+
                     # Возвращаем минуты пользователю
                     self._refund_user_minutes(transcript)
                     return False
@@ -465,6 +486,11 @@ class TranscriptionWorker:
                 transcript.error_message = f"Ошибка при отправке в AssemblyAI: {str(e)}"
                 transcript.processing_completed_at = timezone.now()
                 transcript.save()
+
+                # Отправляем уведомление администратору
+                send_transcript_error_email(
+                    transcript, f"Ошибка при отправке в AssemblyAI: {str(e)}"
+                )
 
                 # Возвращаем минуты пользователю
                 self._refund_user_minutes(transcript)
@@ -481,6 +507,9 @@ class TranscriptionWorker:
             transcript.error_message = f"Непредвиденная ошибка: {str(e)}"
             transcript.processing_completed_at = timezone.now()
             transcript.save()
+
+            # Отправляем уведомление администратору
+            send_transcript_error_email(transcript, f"Непредвиденная ошибка: {str(e)}")
 
             # Возвращаем минуты пользователю
             self._refund_user_minutes(transcript)

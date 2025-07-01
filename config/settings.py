@@ -231,15 +231,20 @@ LOGGING = {
             "filename": os.path.join(BASE_DIR, "debug.log"),
             "formatter": "verbose",
         },
+        "admin_email": {
+            "level": "ERROR",
+            "class": "config.utils.admin_notifications.AdminEmailHandler",
+            "formatter": "verbose",
+        },
     },
     "loggers": {
         "django": {
-            "handlers": ["console", "file"],
+            "handlers": ["console", "file", "admin_email"],
             "level": "INFO",
             "propagate": True,
         },
         "transcripts": {
-            "handlers": ["console", "file"],
+            "handlers": ["console", "file", "admin_email"],
             "level": "DEBUG",
             "propagate": True,
         },
@@ -303,3 +308,6 @@ DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL", "Wave to Words <info@wavetowords.ru>"
 )
 SERVER_EMAIL = os.getenv("SERVER_EMAIL", "info@wavetowords.ru")
+
+# Admin Notifications Configuration
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@wavetowords.ru")

@@ -14,6 +14,8 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
+from config.utils.admin_notifications import send_transcript_error_email
+
 from .models import MinuteTransaction, Speaker, Transcript, TranscriptSegment
 from .utils.audio import extract_audio_from_file, get_audio_duration
 from .utils.export import export_to_docx
@@ -299,6 +301,9 @@ def process_file_in_background(
             transcript.status = "error"
             transcript.save()
             logger.info(f"Статус записи в БД {transcript_id} обновлен на 'error'")
+
+            # Отправляем уведомление администратору
+            send_transcript_error_email(transcript, "AWS учетные данные не найдены")
         except Exception as db_error:
             logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
 
@@ -310,6 +315,11 @@ def process_file_in_background(
             transcript.status = "error"
             transcript.save()
             logger.info(f"Статус записи в БД {transcript_id} обновлен на 'error'")
+
+            # Отправляем уведомление администратору
+            send_transcript_error_email(
+                transcript, f"Ошибка при работе с AWS S3: {str(e)}"
+            )
         except Exception as db_error:
             logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
 
@@ -322,6 +332,11 @@ def process_file_in_background(
             transcript.status = "error"
             transcript.save()
             logger.info(f"Статус записи в БД {transcript_id} обновлен на 'error'")
+
+            # Отправляем уведомление администратору
+            send_transcript_error_email(
+                transcript, f"Ошибка при фоновой загрузке файла: {str(e)}"
+            )
 
             # Находим пользователя и возвращаем ему минуты
             from django.contrib.auth import get_user_model
@@ -571,6 +586,11 @@ def upload_file(request):
                 transcript.status = "error"
                 transcript.save()
                 logger.info(f"Статус записи в БД обновлен на 'error'")
+
+                # Отправляем уведомление администратору
+                send_transcript_error_email(
+                    transcript, f"Ошибка при обработке запроса: {str(e)}"
+                )
 
             logger.warning(
                 f"Отправка ответа об ошибке пользователю {request.user.email}"
