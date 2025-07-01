@@ -30,12 +30,44 @@ class Transcript(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    minutes_refunded = models.BooleanField(
-        default=False, help_text="Были ли возвращены минуты за этот транскрипт"
-    )
 
     def __str__(self):
         return f"{self.name} ({self.id})"
+
+    def is_minutes_refunded(self):
+        """Проверяет, были ли возвращены минуты за этот транскрипт"""
+        return self.minute_transactions.filter(status="refunded").exists()
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class MinuteTransaction(models.Model):
+    """
+    Модель для отслеживания списаний и возвратов минут пользователям
+    """
+
+    STATUS_CHOICES = (
+        ("deducted", "Списано"),
+        ("refunded", "Возвращено"),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="minute_transactions",
+    )
+    transcript = models.ForeignKey(
+        "Transcript", on_delete=models.CASCADE, related_name="minute_transactions"
+    )
+    amount = models.IntegerField(help_text="Количество минут")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="deducted")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user.email} - {self.transcript.name} - {self.amount} min ({self.status})"
 
     class Meta:
         ordering = ["-created_at"]

@@ -10,7 +10,7 @@ import requests
 from django.conf import settings
 from django.utils import timezone
 
-from transcripts.models import Speaker, Transcript, TranscriptSegment
+from transcripts.models import MinuteTransaction, Speaker, Transcript, TranscriptSegment
 from transcripts.utils.storage import get_s3_file_url
 
 logger = logging.getLogger("transcripts")
@@ -595,27 +595,46 @@ class TranscriptionWorker:
             transcript (Transcript): Объект транскрипта
         """
         try:
-            # Проверяем, не были ли уже возвращены минуты
-            if transcript.minutes_refunded:
+            from django.contrib.auth import get_user_model
+
+            get_user_model()
+
+            # Проверяем, есть ли уже транзакция списания для этого транскрипта
+            existing_transaction = MinuteTransaction.objects.filter(
+                transcript=transcript, status="deducted"
+            ).first()
+
+            if not existing_transaction:
+                logger.info(
+                    f"Транзакция списания для транскрипта {transcript.id} не найдена, возврат не требуется"
+                )
+                return
+
+            # Проверяем, не была ли уже сделана транзакция возврата
+            refund_transaction = MinuteTransaction.objects.filter(
+                transcript=transcript, status="refunded"
+            ).first()
+
+            if refund_transaction:
                 logger.info(
                     f"Минуты для транскрипта {transcript.id} уже были возвращены, пропускаем"
                 )
                 return
 
-            from django.contrib.auth import get_user_model
-
-            get_user_model()
-
             user = transcript.user
-            audio_duration_minutes = transcript.audio_duration_seconds / 60
-            refund_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+            refund_minutes = existing_transaction.amount
 
+            # Возвращаем минуты пользователю
             user.minutes_left += refund_minutes
             user.save()
 
-            # Помечаем транскрипт как возвращенный
-            transcript.minutes_refunded = True
-            transcript.save()
+            # Создаем транзакцию возврата
+            MinuteTransaction.objects.create(
+                user=user,
+                transcript=transcript,
+                amount=refund_minutes,
+                status="refunded",
+            )
 
             logger.info(
                 f"Автоматически возвращено {refund_minutes} минут пользователю {user.email} из-за ошибки транскрибации транскрипта {transcript.id}"

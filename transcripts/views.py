@@ -14,7 +14,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 
-from .models import Speaker, Transcript, TranscriptSegment
+from .models import MinuteTransaction, Speaker, Transcript, TranscriptSegment
 from .utils.audio import extract_audio_from_file, get_audio_duration
 from .utils.export import export_to_docx
 from .utils.storage import check_s3_connection, generate_s3_key
@@ -239,6 +239,58 @@ def process_file_in_background(
 
         logger.info(f"Фоновая загрузка для пользователя {user_email} завершена успешно")
 
+        # Находим пользователя и возвращаем ему минуты
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+
+        try:
+            user = User.objects.get(email=user_email)
+
+            # Проверяем, есть ли транзакция списания для этого транскрипта
+            deduct_transaction = MinuteTransaction.objects.filter(
+                transcript=transcript, status="deducted"
+            ).first()
+
+            if deduct_transaction:
+                # Проверяем, не была ли уже сделана транзакция возврата
+                refund_transaction = MinuteTransaction.objects.filter(
+                    transcript=transcript, status="refunded"
+                ).first()
+
+                if not refund_transaction:
+                    refund_minutes = deduct_transaction.amount
+
+                    user.minutes_left += refund_minutes
+                    user.save()
+
+                    # Создаем транзакцию возврата
+                    MinuteTransaction.objects.create(
+                        user=user,
+                        transcript=transcript,
+                        amount=refund_minutes,
+                        status="refunded",
+                    )
+
+                    logger.info(
+                        f"Автоматически возвращено {refund_minutes} минут пользователю {user_email} из-за ошибки транскрипции"
+                    )
+                else:
+                    logger.info(
+                        f"Минуты для транскрипта {transcript.id} уже были возвращены"
+                    )
+            else:
+                logger.info(
+                    f"Транзакция списания для транскрипта {transcript.id} не найдена, возврат не требуется"
+                )
+
+        except User.DoesNotExist:
+            logger.error(
+                f"Не удалось найти пользователя {user_email} для возврата минут"
+            )
+        except Exception as refund_error:
+            logger.error(f"Ошибка при возврате минут: {str(refund_error)}")
+
     except NoCredentialsError:
         logger.error("AWS учетные данные не найдены")
         # Обновляем статус в базе данных
@@ -279,24 +331,41 @@ def process_file_in_background(
             try:
                 user = User.objects.get(email=user_email)
 
-                # Проверяем, не были ли уже возвращены минуты
-                if not transcript.minutes_refunded:
-                    audio_duration_minutes = transcript.audio_duration_seconds / 60
-                    refund_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+                # Проверяем, есть ли транзакция списания для этого транскрипта
+                deduct_transaction = MinuteTransaction.objects.filter(
+                    transcript=transcript, status="deducted"
+                ).first()
 
-                    user.minutes_left += refund_minutes
-                    user.save()
+                if deduct_transaction:
+                    # Проверяем, не была ли уже сделана транзакция возврата
+                    refund_transaction = MinuteTransaction.objects.filter(
+                        transcript=transcript, status="refunded"
+                    ).first()
 
-                    # Помечаем транскрипт как возвращенный
-                    transcript.minutes_refunded = True
-                    transcript.save()
+                    if not refund_transaction:
+                        refund_minutes = deduct_transaction.amount
 
-                    logger.info(
-                        f"Автоматически возвращено {refund_minutes} минут пользователю {user_email} из-за ошибки транскрипции"
-                    )
+                        user.minutes_left += refund_minutes
+                        user.save()
+
+                        # Создаем транзакцию возврата
+                        MinuteTransaction.objects.create(
+                            user=user,
+                            transcript=transcript,
+                            amount=refund_minutes,
+                            status="refunded",
+                        )
+
+                        logger.info(
+                            f"Автоматически возвращено {refund_minutes} минут пользователю {user_email} из-за ошибки транскрипции"
+                        )
+                    else:
+                        logger.info(
+                            f"Минуты для транскрипта {transcript.id} уже были возвращены"
+                        )
                 else:
                     logger.info(
-                        f"Минуты для транскрипта {transcript.id} уже были возвращены"
+                        f"Транзакция списания для транскрипта {transcript.id} не найдена, возврат не требуется"
                     )
             except User.DoesNotExist:
                 logger.error(
@@ -1058,6 +1127,17 @@ def deduct_minutes(request, transcript_id):
                 status=400,
             )
 
+        # Проверяем, нет ли уже транзакции списания для этого транскрипта
+        existing_transaction = MinuteTransaction.objects.filter(
+            transcript=transcript, status="deducted"
+        ).first()
+
+        if existing_transaction:
+            return JsonResponse(
+                {"error": "Минуты для этого транскрипта уже были списаны"},
+                status=400,
+            )
+
         # Получаем количество секунд в файле и переводим в минуты
         audio_duration_minutes = transcript.audio_duration_seconds / 60
         required_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
@@ -1075,6 +1155,12 @@ def deduct_minutes(request, transcript_id):
         # Списываем минуты
         user.minutes_left -= required_minutes
         user.save()
+
+        # Создаем транзакцию списания
+        MinuteTransaction.objects.create(
+            user=user, transcript=transcript, amount=required_minutes, status="deducted"
+        )
+
         logger.info(f"Списано {required_minutes} минут у пользователя {user.email}")
 
         # Меняем статус транскрипта на "queued"
@@ -1129,8 +1215,26 @@ def refund_minutes(request, transcript_id):
                 {"error": "Транскрипт не находится в статусе ошибки"}, status=400
             )
 
-        # Проверяем, не были ли уже возвращены минуты
-        if transcript.minutes_refunded:
+        # Проверяем, есть ли транзакция списания для этого транскрипта
+        deduct_transaction = MinuteTransaction.objects.filter(
+            transcript=transcript, status="deducted"
+        ).first()
+
+        if not deduct_transaction:
+            logger.warning(
+                f"Транзакция списания для транскрипта {transcript_id} не найдена"
+            )
+            return JsonResponse(
+                {"error": "Транзакция списания для этого транскрипта не найдена"},
+                status=400,
+            )
+
+        # Проверяем, не была ли уже сделана транзакция возврата
+        refund_transaction = MinuteTransaction.objects.filter(
+            transcript=transcript, status="refunded"
+        ).first()
+
+        if refund_transaction:
             logger.warning(
                 f"Попытка повторного возврата минут для транскрипта {transcript_id}"
             )
@@ -1140,17 +1244,17 @@ def refund_minutes(request, transcript_id):
             )
 
         # Вычисляем, сколько минут нужно вернуть
-        audio_duration_minutes = transcript.audio_duration_seconds / 60
-        refund_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+        refund_minutes = deduct_transaction.amount
 
         # Возвращаем минуты
         user = request.user
         user.minutes_left += refund_minutes
         user.save()
 
-        # Помечаем транскрипт как возвращенный
-        transcript.minutes_refunded = True
-        transcript.save()
+        # Создаем транзакцию возврата
+        MinuteTransaction.objects.create(
+            user=user, transcript=transcript, amount=refund_minutes, status="refunded"
+        )
 
         logger.info(f"Возвращено {refund_minutes} минут пользователю {user.email}")
 
