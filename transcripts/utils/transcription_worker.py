@@ -104,13 +104,26 @@ class TranscriptionWorker:
                         transcript.error_message = (
                             f"Критическая ошибка в воркере: {str(e)}"
                         )
-                        transcript.processing_completed_at = timezone.now()
+                        transcript.completed_at = timezone.now()
                         transcript.save()
 
                         # Отправляем уведомление администратору
                         send_transcript_error_email(
                             transcript, f"Критическая ошибка в воркере: {str(e)}"
                         )
+
+                        # Отправляем уведомление пользователю об ошибке
+                        try:
+                            send_user_transcription_error_email(
+                                transcript, "Ошибка при обработке файла через сервис транскрибации"
+                            )
+                            logger.info(
+                                f"Уведомление об ошибке транскрибации отправлено пользователю {transcript.user.email}"
+                            )
+                        except Exception as email_error:
+                            logger.error(
+                                f"Ошибка при отправке email пользователю об ошибке транскрибации: {str(email_error)}"
+                            )
 
                         # Возвращаем минуты пользователю
                         self._refund_user_minutes(transcript)
@@ -189,7 +202,7 @@ class TranscriptionWorker:
                 # Помечаем транскрипт как ошибочный и возвращаем минуты
                 transcript.status = "error"
                 transcript.error_message = "Ошибка при обработке локального JSON-файла"
-                transcript.processing_completed_at = timezone.now()
+                transcript.completed_at = timezone.now()
                 transcript.save()
 
                 # Отправляем уведомление администратору
@@ -214,7 +227,7 @@ class TranscriptionWorker:
                     transcript.error_message = (
                         f"Критическая ошибка при обработке JSON: {str(e)}"
                     )
-                    transcript.processing_completed_at = timezone.now()
+                    transcript.completed_at = timezone.now()
                     transcript.save()
 
                     # Отправляем уведомление администратору
@@ -393,7 +406,7 @@ class TranscriptionWorker:
                 logger.error(f"Не удалось получить URL файла из S3: {s3_key}")
                 transcript.status = "error"
                 transcript.error_message = "Не удалось получить URL файла из S3"
-                transcript.processing_completed_at = timezone.now()
+                transcript.completed_at = timezone.now()
                 transcript.save()
 
                 # Возвращаем минуты пользователю
@@ -412,7 +425,7 @@ class TranscriptionWorker:
                 if transcription_result:
                     # Обработка успешно завершена
                     transcript.status = "completed"
-                    transcript.processing_completed_at = timezone.now()
+                    transcript.completed_at = timezone.now()
 
                     # Сохраняем результат транскрибации
                     transcript.text = transcription_result.get("text", "")
@@ -483,7 +496,7 @@ class TranscriptionWorker:
                     transcript.error_message = (
                         "Ошибка при транскрибации через AssemblyAI"
                     )
-                    transcript.processing_completed_at = timezone.now()
+                    transcript.completed_at = timezone.now()
                     transcript.save()
 
                     # Отправляем уведомление администратору
@@ -499,7 +512,7 @@ class TranscriptionWorker:
                 logger.error(f"Ошибка при отправке в AssemblyAI: {str(e)}")
                 transcript.status = "error"
                 transcript.error_message = f"Ошибка при отправке в AssemblyAI: {str(e)}"
-                transcript.processing_completed_at = timezone.now()
+                transcript.completed_at = timezone.now()
                 transcript.save()
 
                 # Отправляем уведомление администратору
@@ -520,24 +533,11 @@ class TranscriptionWorker:
             )
             transcript.status = "error"
             transcript.error_message = f"Непредвиденная ошибка: {str(e)}"
-            transcript.processing_completed_at = timezone.now()
+            transcript.completed_at = timezone.now()
             transcript.save()
 
             # Отправляем уведомление администратору
             send_transcript_error_email(transcript, f"Непредвиденная ошибка: {str(e)}")
-
-            # Отправляем уведомление пользователю об ошибке
-            try:
-                send_user_transcription_error_email(
-                    transcript, "Ошибка при обработке файла через сервис транскрибации"
-                )
-                logger.info(
-                    f"Уведомление об ошибке транскрибации отправлено пользователю {transcript.user.email}"
-                )
-            except Exception as email_error:
-                logger.error(
-                    f"Ошибка при отправке email пользователю об ошибке транскрибации: {str(email_error)}"
-                )
 
             # Возвращаем минуты пользователю
             self._refund_user_minutes(transcript)

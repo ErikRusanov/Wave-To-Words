@@ -26,11 +26,15 @@ def send_transcription_completed_email(transcript):
             return False
 
         # Подготавливаем контекст для шаблона
+        audio_duration_minutes = None
+        if transcript.audio_duration_seconds:
+            audio_duration_minutes = round(transcript.audio_duration_seconds / 60, 1)
+            
         email_context = {
             "user_name": user.name,
             "transcript_name": transcript.name,
             "transcript_id": str(transcript.id),
-            "audio_duration_minutes": round(transcript.audio_duration_seconds / 60, 1),
+            "audio_duration_minutes": audio_duration_minutes,
             "completed_at": (
                 transcript.completed_at.strftime("%d.%m.%Y в %H:%M")
                 if transcript.completed_at
@@ -92,11 +96,15 @@ def send_transcription_error_email(transcript, error_message=None):
             return False
 
         # Подготавливаем контекст для шаблона
+        audio_duration_minutes = None
+        if transcript.audio_duration_seconds:
+            audio_duration_minutes = round(transcript.audio_duration_seconds / 60, 1)
+        
         email_context = {
             "user_name": user.name,
             "transcript_name": transcript.name,
             "transcript_id": str(transcript.id),
-            "audio_duration_minutes": round(transcript.audio_duration_seconds / 60, 1),
+            "audio_duration_minutes": audio_duration_minutes,
             "error_occurred_at": transcript.updated_at.strftime("%d.%m.%Y в %H:%M"),
             "upload_url": f"{settings.SITE_URL}/transcripts/upload/",
             "site_url": settings.SITE_URL,
