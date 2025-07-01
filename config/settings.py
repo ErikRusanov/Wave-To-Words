@@ -164,6 +164,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Custom user model
 AUTH_USER_MODEL = "users.User"
 
+# Site Configuration
+SITE_URL = os.getenv("SITE_URL", "https://wavetowords.ru")
+
 # Login URL
 LOGIN_URL = "/users/login/"
 
@@ -281,3 +284,22 @@ ASSEMBLYAI_SETTINGS = {
 TELEGRAM_SUPPORT_URL = os.getenv(
     "TELEGRAM_SUPPORT_URL", "https://t.me/wave2words_support"
 )
+
+# Logo Configuration
+COMPANY_LOGO_URL = os.getenv(
+    "COMPANY_LOGO_URL",
+    "https://s3.twcstorage.ru/3574c8b0-f8a8bb5d-56a5-48e3-9066-2df109596977/logo.png",
+)
+
+# Email Configuration
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.timeweb.ru")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "465"))
+EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "True") == "True"
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "False") == "True"
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "info@wavetowords.ru")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "$>EH(,w0Gex+N+")
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL", "Wave to Words <info@wavetowords.ru>"
+)
+SERVER_EMAIL = os.getenv("SERVER_EMAIL", "info@wavetowords.ru")

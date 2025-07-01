@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест настроек SMTP - Wave to Words</title>
+    <style>
+        :root {
+            --color-primary: #FF8C00;
+            --color-primary-hover: #E67E00;
+            --color-surface0: #FFFFFF;
+            --color-surface1: #EAEEF3;
+            --color-text-high: #1A1A1A;
+            --color-text-medium: #717171;
+            --color-success: #28A46F;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+            --spacing-3: 12px;
+            --spacing-4: 16px;
+            --spacing-5: 24px;
+            --spacing-6: 32px;
+            --elevation-4: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --elevation-12: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            line-height: 1.6;
+            color: var(--color-text-high);
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: var(--color-surface0);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--elevation-12);
+            overflow: hidden;
+        }
+
+        .email-header {
+            background: linear-gradient(135deg, var(--color-success) 0%, #1E8057 100%);
+            padding: var(--spacing-6);
+            text-align: center;
+            color: white;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto var(--spacing-4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .logo-fallback {
+            width: 80px;
+            height: 80px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .email-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 0 0 var(--spacing-3);
+            line-height: 1.2;
+        }
+
+        .email-subtitle {
+            font-size: 16px;
+            margin: 0;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .email-body {
+            padding: var(--spacing-6);
+            text-align: center;
+        }
+
+        .success-icon {
+            font-size: 48px;
+            color: var(--color-success);
+            margin-bottom: var(--spacing-4);
+        }
+
+        .test-message {
+            font-size: 18px;
+            margin-bottom: var(--spacing-5);
+            color: var(--color-text-high);
+        }
+
+        .info-box {
+            background-color: var(--color-surface1);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-5);
+            margin: var(--spacing-5) 0;
+            text-align: left;
+        }
+
+        .info-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 var(--spacing-3);
+            color: var(--color-text-high);
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: var(--spacing-3) 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            font-size: 14px;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: var(--color-text-medium);
+        }
+
+        .info-value {
+            color: var(--color-text-high);
+            font-family: monospace;
+        }
+
+        .email-footer {
+            background-color: var(--color-surface1);
+            padding: var(--spacing-5);
+            text-align: center;
+            font-size: 14px;
+            color: var(--color-text-medium);
+            border-top: 1px solid #eee;
+        }
+
+        @media (max-width: 480px) {
+            .email-container {
+                margin: 0;
+                border-radius: 0;
+            }
+            
+            .email-header,
+            .email-body,
+            .email-footer {
+                padding: var(--spacing-4);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <!-- Header -->
+        <div class="email-header">
+            <div class="logo">
+                <img src="{{ logo_url }}" 
+                     alt="Wave to Words Logo"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="logo-fallback">W2W</div>
+            </div>
+            <h1 class="email-title">Тест настроек SMTP</h1>
+            <p class="email-subtitle">Wave to Words</p>
+        </div>
+
+        <!-- Body -->
+        <div class="email-body">
+            <div class="success-icon">✅</div>
+            
+            <p class="test-message">
+                <strong>Поздравляем!</strong><br>
+                Настройки SMTP работают корректно.
+            </p>
+
+            <div class="info-box">
+                <h3 class="info-title">Информация о тестовой отправке:</h3>
+                <div class="info-item">
+                    <span class="info-label">Время отправки:</span>
+                    <span class="info-value">{{ sent_time }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">SMTP сервер:</span>
+                    <span class="info-value">{{ smtp_host }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Порт:</span>
+                    <span class="info-value">{{ smtp_port }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Отправитель:</span>
+                    <span class="info-value">{{ from_email }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Получатель:</span>
+                    <span class="info-value">{{ recipient_email }}</span>
+                </div>
+            </div>
+
+            <p style="color: var(--color-text-medium); font-size: 16px;">
+                Теперь вы можете создавать пользователей через админку,<br>
+                и им будут автоматически отправляться красивые письма с данными для входа.
+            </p>
+        </div>
+
+        <!-- Footer -->
+        <div class="email-footer">
+            <p>Это автоматическое тестовое письмо из системы Wave to Words</p>
+            <p style="margin-top: var(--spacing-4); font-size: 12px; opacity: 0.7;">
+                © 2024 Wave to Words. Все права защищены.
+            </p>
+        </div>
+    </div>
+</body>
+</html> 
