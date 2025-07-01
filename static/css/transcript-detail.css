@@ -303,6 +303,10 @@
   .main-content {
     flex-direction: column;
   }
+  #start-transcription-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 /* Transcript content (left side) */
@@ -551,10 +555,11 @@
   font-size: 0.9rem;
   border-radius: 8px;
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  border: none;
+  border: 1px solid var(--border-color);
   box-shadow: none;
   height: 36px;
   color: var(--text-high);
+  background-color: var(--surface0);
   cursor: pointer;
 }
 
@@ -567,17 +572,19 @@
   transform: none;
   box-shadow: none;
   outline: none;
+  background-color: var(--surface1);
+  border-color: var(--color-primary);
 }
 
 .btn-common.btn-highlight {
-  background-color: #2D2D2D;
-  color: var(--highlight-color);
+  background-color: var(--highlight-color);
+  color: white;
   border: none;
   border-radius: 8px;
 }
 
 .btn-common.btn-highlight:hover, .btn-common.btn-highlight:focus {
-  background-color: #373737;
+  background-color: rgba(var(--highlight-color-rgb), 0.9);
 }
 
 .btn-common.btn-success {

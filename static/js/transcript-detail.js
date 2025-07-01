@@ -1064,7 +1064,6 @@ function initializeTranscriptionModal() {
   const startTranscriptionBtn = document.getElementById('start-transcription-btn');
   const closeTranscriptionModal = document.getElementById('close-transcription-modal');
   const confirmTranscriptionBtn = document.getElementById('confirm-transcription-btn');
-  const cancelTranscriptionBtn = document.getElementById('cancel-transcription-btn');
   const closeErrorBtn = document.getElementById('close-error-btn');
   const modalContent = transcriptionModal ? transcriptionModal.querySelector('.export-modal-content') : null;
   
@@ -1174,9 +1173,7 @@ function initializeTranscriptionModal() {
     closeTranscriptionModal.addEventListener('click', closeModal);
   }
   
-  if (cancelTranscriptionBtn) {
-    cancelTranscriptionBtn.addEventListener('click', closeModal);
-  }
+
   
   if (closeErrorBtn) {
     closeErrorBtn.addEventListener('click', closeModal);

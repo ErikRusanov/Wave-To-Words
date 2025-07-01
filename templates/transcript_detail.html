@@ -52,42 +52,42 @@
           </div>
         </div>
       </div>
-      
-      <div class="status-actions-row">
-        <div class="status-indicator 
-          {% if transcript.status == 'waiting_for_transcription' %}status-waiting{% endif %}
-          {% if transcript.status == 'queued' %}status-queued{% endif %}
-          {% if transcript.status == 'processing' %}status-processing{% endif %}
-          {% if transcript.status == 'completed' %}status-completed{% endif %}
-          {% if transcript.status == 'error' %}status-error{% endif %}">
-          {% if transcript.status == "waiting_for_transcription" %}
-            <i class="bi bi-pause-circle"></i> Не запущено
-          {% elif transcript.status == "queued" %}
-            <i class="bi bi-hourglass-split"></i> В очереди
-          {% elif transcript.status == "processing" %}
-            <i class="bi bi-gear-fill"></i> Обработка
-          {% elif transcript.status == "completed" %}
-            <i class="bi bi-check-circle"></i> Завершено
-          {% elif transcript.status == "error" %}
-            <i class="bi bi-exclamation-triangle"></i> Ошибка
-          {% else %}
-            <i class="bi bi-info-circle"></i> {{ transcript.status }}
-          {% endif %}
-        </div>
+    </div>
+
+    <!-- Статус и кнопки всегда видимы -->
+    <div class="status-actions-row">
+      <div class="status-indicator 
+        {% if transcript.status == 'waiting_for_transcription' %}status-waiting{% endif %}
+        {% if transcript.status == 'queued' %}status-queued{% endif %}
+        {% if transcript.status == 'processing' %}status-processing{% endif %}
+        {% if transcript.status == 'completed' %}status-completed{% endif %}
+        {% if transcript.status == 'error' %}status-error{% endif %}">
+        {% if transcript.status == "waiting_for_transcription" %}
+          <i class="bi bi-pause-circle"></i> Не запущено
+        {% elif transcript.status == "queued" %}
+          <i class="bi bi-hourglass-split"></i> В очереди
+        {% elif transcript.status == "processing" %}
+          <i class="bi bi-gear-fill"></i> Обработка
+        {% elif transcript.status == "completed" %}
+          <i class="bi bi-check-circle"></i> Завершено
+        {% elif transcript.status == "error" %}
+          <i class="bi bi-exclamation-triangle"></i> Ошибка
+        {% else %}
+          <i class="bi bi-info-circle"></i> {{ transcript.status }}
+        {% endif %}
+      </div>
+      <div class="actions-container">
+        {% if transcript.status == "completed" %}
+        <button type="button" class="btn-common btn-highlight" id="export-btn">
+          <i class="bi bi-box-arrow-up"></i> Экспорт
+        </button>
+        {% endif %}
         
-        <div class="actions-container">
-          {% if transcript.status == "completed" %}
-          <button type="button" class="btn-common btn-highlight" id="export-btn">
-            <i class="bi bi-box-arrow-up"></i> Экспорт
-          </button>
-          {% endif %}
-          
-          {% if transcript.status == "waiting_for_transcription" %}
-          <button type="button" class="btn-common btn-success" id="start-transcription-btn" data-login-url="{% url 'login' %}?next={{ request.path }}">
-            <i class="bi bi-file-earmark-text"></i> Превратить в текст
-          </button>
-          {% endif %}
-        </div>
+        {% if transcript.status == "waiting_for_transcription" %}
+        <button type="button" class="btn-common btn-success" id="start-transcription-btn" data-login-url="{% url 'login' %}?next={{ request.path }}">
+          <i class="bi bi-file-earmark-text"></i> Превратить в текст
+        </button>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -263,12 +263,9 @@
           <p>При запуске транскрибации этого файла у вас спишется <strong id="required-minutes">0</strong> минут.</p>
           <p>На вашем счете: <strong id="minutes-left">0</strong> минут.</p>
           
-          <div class="export-options" style="display: flex; gap: 10px;">
+          <div class="export-options">
             <button class="btn-common btn-highlight btn-full-width" id="confirm-transcription-btn">
               <i class="bi bi-play-fill"></i> Запустить
-            </button>
-            <button class="btn-common btn-full-width" id="cancel-transcription-btn">
-              <i class="bi bi-x"></i> Отменить
             </button>
           </div>
         </div>
