@@ -7,12 +7,6 @@ let currentTranscriptStatus = '';
 // Убрали переменную statusEventSource - больше не используется для избежания постоянных обновлений
 
 document.addEventListener('DOMContentLoaded', function() {
-  // Скрываем навбар
-  const navbar = document.querySelector('nav.navbar');
-  if (navbar) {
-    navbar.style.display = 'none';
-  }
-  
   // Инициализируем обработчик изменения заголовка
   initializeEditableTitle();
   

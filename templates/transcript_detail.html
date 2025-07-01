@@ -8,6 +8,7 @@
 {% endblock %}
 
 {% block content %}
+<div class="container">
 <div class="transcript-page-container" data-is-authenticated="{{ user.is_authenticated|yesno:"true,false" }}">
   <!-- Fixed header with file information -->
   <div class="fixed-header content-container">
@@ -290,6 +291,7 @@
       </div>
     </div>
   </div>
+</div>
 </div>
 {% endblock %}
 

@@ -98,7 +98,7 @@
 .transcript-page-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 60px); /* Adjust based on your navbar height */
+  height: calc(100vh - 100px); /* Adjust based on your navbar height */
   width: 100%;
   max-width: 1400px;
   margin: 0 auto;
@@ -116,9 +116,7 @@
   z-index: 100;
   border-radius: var(--radius-md);
   flex-shrink: 0;
-  margin-top: var(--spacing-5);
   box-shadow: none;
-  margin-bottom: var(--spacing-4);
   position: relative;
 }
 
@@ -642,9 +640,7 @@
 
   .fixed-header {
     padding: var(--spacing-3);
-    margin-top: var(--spacing-4);
     border-radius: var(--radius-md);
-    margin-bottom: var(--spacing-4);
     position: relative;
   }
   
@@ -1029,9 +1025,7 @@ a:hover {
 
   .fixed-header {
     padding: var(--spacing-3);
-    margin-top: var(--spacing-4);
     border-radius: var(--radius-md);
-    margin-bottom: var(--spacing-4);
     position: relative;
   }
   
