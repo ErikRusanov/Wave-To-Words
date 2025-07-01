@@ -112,20 +112,6 @@ class TranscriptionWorker:
                             transcript, f"Критическая ошибка в воркере: {str(e)}"
                         )
 
-                        # Отправляем уведомление пользователю об ошибке
-                        try:
-                            send_user_transcription_error_email(
-                                transcript,
-                                "Ошибка при обработке файла через сервис транскрибации",
-                            )
-                            logger.info(
-                                f"Уведомление об ошибке транскрибации отправлено пользователю {transcript.user.email}"
-                            )
-                        except Exception as email_error:
-                            logger.error(
-                                f"Ошибка при отправке email пользователю об ошибке транскрибации: {str(email_error)}"
-                            )
-
                         # Возвращаем минуты пользователю
                         self._refund_user_minutes(transcript)
                     except Exception as save_error:
@@ -211,20 +197,6 @@ class TranscriptionWorker:
                     transcript, "Ошибка при обработке локального JSON-файла"
                 )
 
-                # Отправляем уведомление пользователю об ошибке
-                try:
-                    send_user_transcription_error_email(
-                        transcript,
-                        "Ошибка при обработке файла через сервис транскрибации",
-                    )
-                    logger.info(
-                        f"Уведомление об ошибке транскрибации отправлено пользователю {transcript.user.email}"
-                    )
-                except Exception as email_error:
-                    logger.error(
-                        f"Ошибка при отправке email пользователю об ошибке транскрибации: {str(email_error)}"
-                    )
-
                 # Возвращаем минуты пользователю
                 self._refund_user_minutes(transcript)
                 return False
@@ -249,20 +221,6 @@ class TranscriptionWorker:
                     send_transcript_error_email(
                         transcript, f"Критическая ошибка при обработке JSON: {str(e)}"
                     )
-
-                    # Отправляем уведомление пользователю об ошибке
-                    try:
-                        send_user_transcription_error_email(
-                            transcript,
-                            "Ошибка при обработке файла через сервис транскрибации",
-                        )
-                        logger.info(
-                            f"Уведомление об ошибке транскрибации отправлено пользователю {transcript.user.email}"
-                        )
-                    except Exception as email_error:
-                        logger.error(
-                            f"Ошибка при отправке email пользователю об ошибке транскрибации: {str(email_error)}"
-                        )
 
                     # Возвращаем минуты пользователю
                     self._refund_user_minutes(transcript)
@@ -533,20 +491,6 @@ class TranscriptionWorker:
                         transcript, "Ошибка при транскрибации через AssemblyAI"
                     )
 
-                    # Отправляем уведомление пользователю об ошибке
-                    try:
-                        send_user_transcription_error_email(
-                            transcript,
-                            "Ошибка при обработке файла через сервис транскрибации",
-                        )
-                        logger.info(
-                            f"Уведомление об ошибке транскрибации отправлено пользователю {transcript.user.email}"
-                        )
-                    except Exception as email_error:
-                        logger.error(
-                            f"Ошибка при отправке email пользователю об ошибке транскрибации: {str(email_error)}"
-                        )
-
                     # Возвращаем минуты пользователю
                     self._refund_user_minutes(transcript)
                     return False
@@ -562,20 +506,6 @@ class TranscriptionWorker:
                 send_transcript_error_email(
                     transcript, f"Ошибка при отправке в AssemblyAI: {str(e)}"
                 )
-
-                # Отправляем уведомление пользователю об ошибке
-                try:
-                    send_user_transcription_error_email(
-                        transcript,
-                        "Ошибка при обработке файла через сервис транскрибации",
-                    )
-                    logger.info(
-                        f"Уведомление об ошибке транскрибации отправлено пользователю {transcript.user.email}"
-                    )
-                except Exception as email_error:
-                    logger.error(
-                        f"Ошибка при отправке email пользователю об ошибке транскрибации: {str(email_error)}"
-                    )
 
                 # Возвращаем минуты пользователю
                 self._refund_user_minutes(transcript)

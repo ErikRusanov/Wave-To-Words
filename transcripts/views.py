@@ -16,9 +16,6 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
 from config.utils.admin_notifications import send_transcript_error_email
-from config.utils.user_notifications import (
-    send_transcription_error_email as send_user_transcription_error_email,
-)
 
 from .models import MinuteTransaction, Speaker, Transcript, TranscriptSegment
 from .utils.audio import extract_audio_from_file, get_audio_duration
@@ -328,19 +325,6 @@ def process_file_in_background(
 
             # Отправляем уведомление администратору
             send_transcript_error_email(transcript, "AWS учетные данные не найдены")
-
-            # Отправляем уведомление пользователю об ошибке
-            try:
-                send_user_transcription_error_email(
-                    transcript, "Ошибка при загрузке файла в облачное хранилище"
-                )
-                logger.info(
-                    f"Уведомление об ошибке отправлено пользователю {transcript.user.email}"
-                )
-            except Exception as email_error:
-                logger.error(
-                    f"Ошибка при отправке email пользователю: {str(email_error)}"
-                )
         except Exception as db_error:
             logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
 
@@ -357,19 +341,6 @@ def process_file_in_background(
             send_transcript_error_email(
                 transcript, f"Ошибка при работе с AWS S3: {str(e)}"
             )
-
-            # Отправляем уведомление пользователю об ошибке
-            try:
-                send_user_transcription_error_email(
-                    transcript, "Ошибка при загрузке файла в облачное хранилище"
-                )
-                logger.info(
-                    f"Уведомление об ошибке отправлено пользователю {transcript.user.email}"
-                )
-            except Exception as email_error:
-                logger.error(
-                    f"Ошибка при отправке email пользователю: {str(email_error)}"
-                )
         except Exception as db_error:
             logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
 
@@ -387,19 +358,6 @@ def process_file_in_background(
             send_transcript_error_email(
                 transcript, f"Ошибка при фоновой загрузке файла: {str(e)}"
             )
-
-            # Отправляем уведомление пользователю об ошибке
-            try:
-                send_user_transcription_error_email(
-                    transcript, "Ошибка при загрузке файла в облачное хранилище"
-                )
-                logger.info(
-                    f"Уведомление об ошибке отправлено пользователю {transcript.user.email}"
-                )
-            except Exception as email_error:
-                logger.error(
-                    f"Ошибка при отправке email пользователю: {str(email_error)}"
-                )
 
             # Находим пользователя и возвращаем ему минуты
             from django.contrib.auth import get_user_model
@@ -654,19 +612,6 @@ def upload_file(request):
                 send_transcript_error_email(
                     transcript, f"Ошибка при обработке запроса: {str(e)}"
                 )
-
-                # Отправляем уведомление пользователю об ошибке
-                try:
-                    send_user_transcription_error_email(
-                        transcript, "Ошибка при обработке вашего файла"
-                    )
-                    logger.info(
-                        f"Уведомление об ошибке отправлено пользователю {transcript.user.email}"
-                    )
-                except Exception as email_error:
-                    logger.error(
-                        f"Ошибка при отправке email пользователю: {str(email_error)}"
-                    )
 
             logger.warning(
                 f"Отправка ответа об ошибке пользователю {request.user.email}"
