@@ -102,7 +102,7 @@
                   </span>
                 {% endif %}
               </div>
-              {% if transcript.status in "uploading,waiting_for_transcription,completed,error" %}
+              {% if transcript.status in "waiting_for_transcription,completed,error" %}
               <div class="card-actions-right">
                 <button class="card-delete-btn" onclick="event.stopPropagation(); confirmDelete('{{ transcript.id }}', '{{ transcript.name|escapejs }}')" title="Удалить транскрипт">
                   <i class="bi bi-trash3"></i>

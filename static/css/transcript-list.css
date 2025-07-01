@@ -51,7 +51,7 @@
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: var(--spacing-4, 1rem);
   margin-bottom: var(--spacing-6, 2rem);
-  align-items: start;
+  align-items: stretch;
 }
 
 /* Карточка транскрипта */
@@ -64,8 +64,8 @@
   transition: background-color 0.2s ease;
   display: flex;
   flex-direction: column;
-  height: auto;
-  min-height: 160px;
+  height: 100%;
+  min-height: 200px;
 }
 
 .transcript-card:hover {
@@ -100,8 +100,11 @@
   font-weight: 500;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.3rem;
   white-space: nowrap;
+  min-width: 100px;
+  text-align: center;
 }
 
 .card-status .status-indicator i {
@@ -145,6 +148,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  min-height: 32px;
 }
 
 .card-actions-left {
@@ -163,6 +167,7 @@
   color: var(--color-primary);
   font-size: 0.9rem;
   font-weight: 500;
+  height: 32px;
 }
 
 .card-action-hint i {
@@ -269,6 +274,8 @@
 @media (max-width: 768px) {
   .transcript-list-container {
     padding: var(--spacing-3, 0.75rem) var(--spacing-2, 0.5rem);
+    /* Добавляем отступ снизу, чтобы избежать перекрытия с кнопкой Telegram */
+    padding-bottom: 100px;
   }
   
   .transcripts-grid {
@@ -318,6 +325,11 @@
     gap: 0.25rem;
   }
   
+  .pagination-container {
+    /* Добавляем отступ снизу для пагинации, чтобы избежать перекрытия с кнопкой Telegram */
+    margin-bottom: 130px;
+  }
+  
   .page-link {
     padding: 0.4rem 0.6rem;
     min-width: 36px;
@@ -326,12 +338,28 @@
   
   /* Адаптивность модального окна */
   .delete-modal {
-    padding: var(--spacing-2, 0.5rem);
+    align-items: flex-end;
+    padding: 0;
   }
   
   .delete-modal-content {
     max-width: none;
-    width: calc(100% - var(--spacing-4, 1rem));
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+    border-radius: var(--radius-md, 10px) var(--radius-md, 10px) 0 0;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+    position: relative;
+    animation: slideUpModal 0.3s ease;
+  }
+  
+  @keyframes slideUpModal {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
   }
   
   .delete-modal-title {

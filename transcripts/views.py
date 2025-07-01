@@ -767,7 +767,6 @@ def delete_transcript(request, transcript_id):
         if request.user.is_authenticated and request.user == transcript.user:
             # Check if the transcript is in a state that allows deletion
             allowed_statuses = [
-                "uploading",
                 "waiting_for_transcription",
                 "completed",
                 "error",
