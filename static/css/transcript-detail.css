@@ -50,6 +50,11 @@
   animation: pulse 2s ease-in-out infinite;
 }
 
+.uploading-animation .animation-icon {
+  color: var(--uploading-color);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
 .animation-text {
   font-size: 1.5rem;
   font-weight: 500;
@@ -69,6 +74,10 @@
 
 .queued-animation .animation-text {
   color: var(--queued-color);
+}
+
+.uploading-animation .animation-text {
+  color: var(--uploading-color);
 }
 
 /* Прогрессбар */
@@ -216,6 +225,11 @@
 .status-indicator.status-processing {
   background-color: rgba(var(--processing-color-rgb), 0.12) !important;
   color: var(--processing-color) !important;
+}
+
+.status-indicator.status-uploading {
+  background-color: rgba(var(--uploading-color-rgb), 0.12) !important;
+  color: var(--uploading-color) !important;
 }
 
 .status-indicator.status-waiting {

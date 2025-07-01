@@ -69,7 +69,7 @@
 }
 
 .transcript-card:hover {
-  background-color: var(--surface1);
+  background-color: rgba(var(--color-primary-rgb), 0.04);
 }
 
 .card-header {
@@ -143,7 +143,17 @@
 
 .card-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-actions-left {
+  flex: 1;
+}
+
+.card-actions-right {
+  display: flex;
+  align-items: center;
 }
 
 .card-action-hint {
@@ -157,6 +167,30 @@
 
 .card-action-hint i {
   font-size: 0.85rem;
+}
+
+/* Кнопка удаления */
+.card-delete-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background-color: transparent;
+  border: none;
+  border-radius: var(--radius-sm, 6px);
+  color: var(--text-medium);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.card-delete-btn:hover {
+  background-color: rgba(var(--color-error-rgb), 0.1);
+  color: var(--color-error);
+}
+
+.card-delete-btn i {
+  font-size: 0.9rem;
 }
 
 /* Пустое состояние */
@@ -289,4 +323,159 @@
     min-width: 36px;
     font-size: 0.9rem;
   }
+  
+  /* Адаптивность модального окна */
+  .delete-modal {
+    padding: var(--spacing-2, 0.5rem);
+  }
+  
+  .delete-modal-content {
+    max-width: none;
+    width: calc(100% - var(--spacing-4, 1rem));
+  }
+  
+  .delete-modal-title {
+    font-size: 1.1rem;
+  }
+  
+  .delete-modal-actions {
+    flex-direction: column;
+    gap: var(--spacing-2, 0.5rem);
+  }
+  
+  .btn-cancel, .btn-delete {
+    width: 100%;
+    padding: 0.75rem;
+  }
+}
+
+/* Модальное окно удаления */
+.delete-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-4, 1rem);
+}
+
+.delete-modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.delete-modal-content {
+  position: relative;
+  background-color: var(--surface0);
+  border-radius: var(--radius-md, 10px);
+  box-shadow: var(--elevation-24);
+  max-width: 400px;
+  width: 100%;
+  z-index: 1001;
+}
+
+.delete-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-4, 1rem) var(--spacing-4, 1rem) var(--spacing-3, 0.75rem);
+}
+
+.delete-modal-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-high);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  margin-right: var(--spacing-2, 0.5rem);
+}
+
+.close-modal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: transparent;
+  border: none;
+  color: var(--text-medium);
+  cursor: pointer;
+  border-radius: var(--radius-sm, 6px);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.close-modal:hover {
+  background-color: var(--surface1);
+  color: var(--text-high);
+}
+
+.delete-modal-body {
+  padding: 0 var(--spacing-4, 1rem) var(--spacing-4, 1rem);
+}
+
+.delete-modal-body p {
+  margin: 0 0 var(--spacing-3, 0.75rem) 0;
+  color: var(--text-high);
+  line-height: 1.5;
+}
+
+.delete-warning {
+  color: var(--text-medium);
+  font-size: 0.9rem;
+}
+
+#delete-transcript-name {
+  font-weight: 600;
+  color: var(--color-primary);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  display: inline;
+}
+
+.delete-modal-actions {
+  display: flex;
+  gap: var(--spacing-3, 0.75rem);
+  padding: var(--spacing-4, 1rem);
+  justify-content: flex-end;
+}
+
+.btn-cancel, .btn-delete {
+  padding: 0.6rem 1.2rem;
+  border-radius: var(--radius-sm, 6px);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  border: none;
+  font-size: 0.9rem;
+}
+
+.btn-cancel {
+  background-color: var(--surface1);
+  color: var(--text-high);
+}
+
+.btn-cancel:hover {
+  background-color: var(--border-color);
+}
+
+.btn-delete {
+  background-color: var(--color-error);
+  color: white;
+}
+
+.btn-delete:hover {
+  background-color: var(--danger-color);
 } 

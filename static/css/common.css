@@ -41,6 +41,11 @@
   color: var(--processing-color);
 }
 
+.status-indicator.status-uploading {
+  background-color: rgba(var(--uploading-color-rgb), 0.12);
+  color: var(--uploading-color);
+}
+
 .status-indicator.status-waiting {
   background-color: rgba(var(--waiting-color-rgb), 0.12);
   color: var(--waiting-color);

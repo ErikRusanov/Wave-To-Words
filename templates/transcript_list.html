@@ -29,12 +29,15 @@
             <div class="card-title">{{ transcript.name|truncatechars:35 }}</div>
             <div class="card-status">
               <div class="status-indicator 
+                {% if transcript.status == 'uploading' %}status-uploading{% endif %}
                 {% if transcript.status == 'waiting_for_transcription' %}status-waiting{% endif %}
                 {% if transcript.status == 'queued' %}status-queued{% endif %}
                 {% if transcript.status == 'processing' %}status-processing{% endif %}
                 {% if transcript.status == 'completed' %}status-completed{% endif %}
                 {% if transcript.status == 'error' %}status-error{% endif %}">
-                {% if transcript.status == "waiting_for_transcription" %}
+                {% if transcript.status == "uploading" %}
+                  <i class="bi bi-cloud-upload-fill"></i> Загрузка
+                {% elif transcript.status == "waiting_for_transcription" %}
                   <i class="bi bi-pause-circle"></i> Не запущено
                 {% elif transcript.status == "queued" %}
                   <i class="bi bi-hourglass-split"></i> В очереди
@@ -80,18 +83,31 @@
           
           <div class="card-footer">
             <div class="card-actions">
-              {% if transcript.status == "completed" %}
-                <span class="card-action-hint">
-                  <i class="bi bi-eye"></i> Открыть
-                </span>
-              {% elif transcript.status == "waiting_for_transcription" %}
-                <span class="card-action-hint">
-                  <i class="bi bi-play-fill"></i> Запустить
-                </span>
-              {% else %}
-                <span class="card-action-hint">
-                  <i class="bi bi-eye"></i> Посмотреть
-                </span>
+              <div class="card-actions-left">
+                {% if transcript.status == "uploading" %}
+                  <span class="card-action-hint">
+                    <i class="bi bi-hourglass-split"></i> Загружается
+                  </span>
+                {% elif transcript.status == "completed" %}
+                  <span class="card-action-hint">
+                    <i class="bi bi-eye"></i> Открыть
+                  </span>
+                {% elif transcript.status == "waiting_for_transcription" %}
+                  <span class="card-action-hint">
+                    <i class="bi bi-play-fill"></i> Запустить
+                  </span>
+                {% else %}
+                  <span class="card-action-hint">
+                    <i class="bi bi-eye"></i> Посмотреть
+                  </span>
+                {% endif %}
+              </div>
+              {% if transcript.status in "uploading,waiting_for_transcription,completed,error" %}
+              <div class="card-actions-right">
+                <button class="card-delete-btn" onclick="event.stopPropagation(); confirmDelete('{{ transcript.id }}', '{{ transcript.name|escapejs }}')" title="Удалить транскрипт">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
               {% endif %}
             </div>
           </div>
@@ -149,4 +165,79 @@
     </div>
   {% endif %}
 </div>
+
+<!-- Модальное окно подтверждения удаления -->
+<div id="delete-modal" class="delete-modal" style="display: none;">
+  <div class="delete-modal-overlay" onclick="closeDeleteModal()"></div>
+  <div class="delete-modal-content">
+    <div class="delete-modal-header">
+      <h3 class="delete-modal-title">Удалить транскрипт?</h3>
+      <button type="button" class="close-modal" onclick="closeDeleteModal()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div class="delete-modal-body">
+      <p id="delete-confirm-text">Вы уверены, что хотите удалить транскрипт "<span id="delete-transcript-name"></span>"?</p>
+      <p class="delete-warning">Это действие нельзя отменить.</p>
+    </div>
+    <div class="delete-modal-actions">
+      <button type="button" class="btn-cancel" onclick="closeDeleteModal()">Отмена</button>
+      <button type="button" class="btn-delete" id="confirm-delete-btn">Удалить</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let transcriptToDelete = null;
+
+function confirmDelete(transcriptId, transcriptName) {
+  transcriptToDelete = transcriptId;
+  document.getElementById('delete-transcript-name').textContent = transcriptName;
+  document.getElementById('delete-modal').style.display = 'flex';
+}
+
+function closeDeleteModal() {
+  document.getElementById('delete-modal').style.display = 'none';
+  transcriptToDelete = null;
+}
+
+function deleteTranscript() {
+  if (!transcriptToDelete) return;
+  
+  // Получаем CSRF токен из cookie
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  
+  const csrftoken = getCookie('csrftoken');
+  
+  // Отправляем запрос на удаление (GET запрос, так как функция view ожидает GET)
+  window.location.href = `/transcripts/${transcriptToDelete}/delete/`;
+}
+
+// Добавляем обработчик события для кнопки подтверждения
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('confirm-delete-btn').addEventListener('click', deleteTranscript);
+  
+  // Закрытие модального окна по ESC
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && document.getElementById('delete-modal').style.display === 'flex') {
+      closeDeleteModal();
+    }
+  });
+});
+</script>
 {% endblock %} 

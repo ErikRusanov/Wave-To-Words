@@ -7,11 +7,12 @@ import uuid
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import Http404, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
 from config.utils.admin_notifications import send_transcript_error_email
@@ -497,10 +498,10 @@ def upload_file(request):
                 s3_key=s3_key,
                 file_size_bytes=file.size,
                 audio_duration_seconds=int(audio_duration),
-                status="processing",  # Статус "processing" до завершения загрузки в S3
+                status="uploading",  # Статус "uploading" во время загрузки в S3
             )
             logger.info(
-                f"Создана запись в БД с ID: {transcript.id} со статусом 'processing'"
+                f"Создана запись в БД с ID: {transcript.id} со статусом 'uploading'"
             )
 
             # Сохраняем файл во временное хранилище
@@ -765,23 +766,21 @@ def delete_transcript(request, transcript_id):
         # Only the owner can delete their transcript
         if request.user.is_authenticated and request.user == transcript.user:
             # Check if the transcript is in a state that allows deletion
-            allowed_statuses = ["waiting_for_transcription", "completed", "error"]
+            allowed_statuses = [
+                "uploading",
+                "waiting_for_transcription",
+                "completed",
+                "error",
+            ]
             if transcript.status not in allowed_statuses:
                 logger.warning(
                     f"Попытка удаления транскрипта {transcript_id} в запрещенном статусе '{transcript.status}'"
                 )
-                return render(
+                messages.error(
                     request,
-                    "index.html",
-                    {
-                        "messages": [
-                            {
-                                "tags": "danger",
-                                "message": "Невозможно удалить транскрипт в статусе обработки. Дождитесь завершения",
-                            }
-                        ]
-                    },
+                    "Невозможно удалить транскрипт в статусе обработки. Дождитесь завершения.",
                 )
+                return redirect("transcript_list")
 
             # Store the name for the confirmation message
             transcript_name = transcript.name
@@ -793,18 +792,11 @@ def delete_transcript(request, transcript_id):
                 f"Транскрипт {transcript_id} успешно удален пользователем {request.user}"
             )
 
-            return render(
-                request,
-                "index.html",
-                {
-                    "messages": [
-                        {
-                            "tags": "success",
-                            "message": f'Транскрипт "{transcript_name}" успешно удален.',
-                        }
-                    ]
-                },
-            )
+            # Добавляем сообщение об успешном удалении
+            messages.success(request, f'Транскрипт "{transcript_name}" успешно удален.')
+
+            # Перенаправляем на страницу списка транскриптов
+            return redirect("transcript_list")
         else:
             logger.warning(
                 f"Попытка несанкционированного удаления транскрипта {transcript_id}"
@@ -873,6 +865,7 @@ def update_transcript(request, transcript_id):
         # Обновляем статус, если он предоставлен и валиден
         if "status" in data:
             valid_statuses = [
+                "uploading",
                 "waiting_for_transcription",
                 "queued",
                 "processing",

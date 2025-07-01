@@ -10,6 +10,7 @@ class Transcript(models.Model):
     """
 
     STATUS_CHOICES = (
+        ("uploading", "Загрузка"),
         ("queued", "В очереди"),
         ("processing", "Обработка"),
         ("completed", "Завершено"),
@@ -25,7 +26,9 @@ class Transcript(models.Model):
     s3_key = models.CharField(max_length=255)
     file_size_bytes = models.BigIntegerField()
     audio_duration_seconds = models.IntegerField()
-    status = models.CharField(max_length=255, choices=STATUS_CHOICES, default="queued")
+    status = models.CharField(
+        max_length=255, choices=STATUS_CHOICES, default="uploading"
+    )
     processing_started_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
