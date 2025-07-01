@@ -92,6 +92,12 @@
           <div class="navbar-nav ms-auto nav-right">
             {% if user.is_authenticated %}
             <div class="nav-item">
+              <span class="nav-link minutes-counter">
+                <i class="bi bi-clock"></i>
+                <span>{{ user.minutes_left }} мин</span>
+              </span>
+            </div>
+            <div class="nav-item">
               <a class="nav-link nav-link-animated logout-link" href="{% url 'logout' %}">
                 <i class="bi bi-box-arrow-right"></i>
                 <span>Выйти</span>

@@ -110,7 +110,24 @@
   background-color: rgba(var(--color-primary-rgb), 0.08);
 }
 
+/* Стили для отображения оставшихся минут */
+.minutes-counter {
+  color: var(--text-medium);
+  font-weight: 500;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  margin: 0 0.25rem;
+  white-space: nowrap;
+  cursor: default;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
 
+.minutes-counter:hover {
+  color: var(--text-medium);
+  background-color: transparent;
+}
 
 /* Адаптивность для мобильных устройств */
 @media (max-width: 992px) {
@@ -154,6 +171,14 @@
   }
   
   .nav-link-animated span {
+    font-size: 0.9rem;
+  }
+  
+  .minutes-counter {
+    padding: 0.75rem;
+  }
+  
+  .minutes-counter span {
     font-size: 0.9rem;
   }
 }
