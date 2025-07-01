@@ -189,6 +189,14 @@
       const formData = new FormData(form);
       formData.append("client_upload_id", clientUploadId);
       
+      // Начинаем симуляцию прогресса
+      let currentProgress = 0;
+      const progressInterval = setInterval(() => {
+        currentProgress = Math.min(currentProgress + Math.random() * 15, 90);
+        updateProgress(Math.floor(currentProgress));
+        uploadStatusText.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> Обработка файла...`;
+      }, 500);
+      
       // Fetch API
       fetch(form.action, {
         method: "POST",
@@ -204,12 +212,20 @@
           return response.json();
         })
         .then((data) => {
+          clearInterval(progressInterval);
           console.log("Успешный ответ:", data);
           
-          // Отслеживаем прогресс загрузки до 100%
-          startProgressMonitoring(data.upload_id, data.redirect_url);
+          // Завершаем прогресс и перенаправляем
+          updateProgress(100);
+          uploadStatusText.innerHTML = `<i class="bi bi-check-circle"></i> Готово, переходим...`;
+          
+          // Редирект через короткую задержку
+          setTimeout(function() {
+            window.location.href = data.redirect_url;
+          }, 1000);
         })
         .catch((error) => {
+          clearInterval(progressInterval);
           console.error("Ошибка:", error);
           showError(error.message);
           uploadButton.disabled = false;
@@ -233,17 +249,7 @@
       uploadButton.innerHTML = '<i class="bi bi-cloud-arrow-up-fill"></i> Загрузить';
     }
     
-    // Убрали функцию startProgressMonitoring с SSE - больше не используется
-    function startProgressMonitoring(uploadId, redirectUrl) {
-      // Просто показываем завершение и делаем редирект
-      updateProgress(100);
-      uploadStatusText.innerHTML = `<i class="bi bi-check-circle"></i> Готово, переходим...`;
-      
-      // Редирект через короткую задержку
-      setTimeout(function() {
-        window.location.href = redirectUrl;
-      }, 1000);
-    }
+    // Функция startProgressMonitoring больше не нужна, так как загрузка происходит синхронно
   });
 </script>
 {% endblock %}
