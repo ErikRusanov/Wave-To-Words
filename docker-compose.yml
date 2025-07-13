@@ -34,6 +34,8 @@ services:
     environment:
       - DATABASE_HOST=db
       - DATABASE_PORT=5432
+      - GUNICORN_TIMEOUT=300
+      - GUNICORN_GRACEFUL_TIMEOUT=300
     depends_on:
       db:
         condition: service_healthy

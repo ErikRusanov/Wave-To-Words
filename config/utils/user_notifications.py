@@ -29,7 +29,7 @@ def send_transcription_completed_email(transcript):
         audio_duration_minutes = None
         if transcript.audio_duration_seconds:
             audio_duration_minutes = round(transcript.audio_duration_seconds / 60, 1)
-            
+
         email_context = {
             "user_name": user.name,
             "transcript_name": transcript.name,
@@ -99,7 +99,7 @@ def send_transcription_error_email(transcript, error_message=None):
         audio_duration_minutes = None
         if transcript.audio_duration_seconds:
             audio_duration_minutes = round(transcript.audio_duration_seconds / 60, 1)
-        
+
         email_context = {
             "user_name": user.name,
             "transcript_name": transcript.name,

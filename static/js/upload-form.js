@@ -166,7 +166,7 @@ document.addEventListener("DOMContentLoaded", function () {
         
         console.log("Получен статус от сервера:", fileData.status);
 
-        // Просто показываем детали файла сразу после получения ответа
+        // Показываем детали файла сразу после получения ответа
         transcriptDetails.style.display = "block";
         updateFileInfo(fileData);
         
@@ -179,8 +179,11 @@ document.addEventListener("DOMContentLoaded", function () {
           submitButton.disabled = false;
           isUploading = false;
           
-          // Если файл успешно загружен и ожидает транскрипции, перенаправляем на детальную страницу
-          if (fileData.status === "waiting_for_transcription") {
+          // Если файл в статусе "uploading", начинаем проверку статуса
+          if (fileData.status === "uploading") {
+            pollUploadStatus(fileData.id);
+          } else if (fileData.status === "waiting_for_transcription") {
+            // Если файл уже обработан, перенаправляем на детальную страницу
             if (response.redirect_url) {
               window.location.href = response.redirect_url;
             } else {
@@ -296,5 +299,67 @@ document.addEventListener("DOMContentLoaded", function () {
   function capitalizeFirstLetter(string) {
     if (!string) return "";
     return string.charAt(0).toUpperCase() + string.slice(1);
+  }
+
+  // Функция для проверки статуса обработки файла
+  function checkUploadStatus(transcriptId) {
+    return fetch(`/transcripts/${transcriptId}/status/`, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return response.json();
+    });
+  }
+
+  // Функция для периодической проверки статуса
+  function pollUploadStatus(transcriptId, maxAttempts = 60) {
+    let attempts = 0;
+    
+    const poll = () => {
+      attempts++;
+      
+      checkUploadStatus(transcriptId)
+        .then(data => {
+          console.log('Статус обработки:', data.status);
+          
+          if (data.status === 'waiting_for_transcription') {
+            // Обработка завершена, перенаправляем на страницу транскрипта
+            window.location.href = `/transcripts/${transcriptId}/`;
+          } else if (data.status === 'error') {
+            // Произошла ошибка
+            showError('Ошибка при обработке файла. Попробуйте еще раз.');
+            submitButton.disabled = false;
+            isUploading = false;
+          } else if (attempts < maxAttempts) {
+            // Продолжаем проверку
+            setTimeout(poll, 2000); // Проверяем каждые 2 секунды
+          } else {
+            // Превышено максимальное количество попыток
+            showError('Превышено время ожидания обработки файла.');
+            submitButton.disabled = false;
+            isUploading = false;
+          }
+        })
+        .catch(error => {
+          console.error('Ошибка при проверке статуса:', error);
+          if (attempts < maxAttempts) {
+            setTimeout(poll, 2000);
+          } else {
+            showError('Ошибка при проверке статуса обработки.');
+            submitButton.disabled = false;
+            isUploading = false;
+          }
+        });
+    };
+    
+    // Начинаем проверку через 1 секунду
+    setTimeout(poll, 1000);
   }
 }); 

@@ -3,6 +3,7 @@ import logging
 import os
 import tempfile
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
@@ -18,7 +19,7 @@ from django.views.decorators.http import require_http_methods
 from config.utils.admin_notifications import send_transcript_error_email
 
 from .models import MinuteTransaction, Speaker, Transcript, TranscriptSegment
-from .utils.audio import extract_audio_from_file, get_audio_duration
+from .utils.audio import extract_audio_from_file
 from .utils.export import export_to_docx
 from .utils.storage import check_s3_connection, generate_s3_key
 
@@ -30,6 +31,44 @@ active_uploads = {}
 
 # Словарь для хранения информации о временных файлах
 temp_files = {}
+
+# Thread pool для асинхронной обработки
+executor = ThreadPoolExecutor(max_workers=4)
+
+
+def get_audio_duration_from_file(file_path):
+    """
+    Определяет длительность аудио из файла по пути
+    """
+    try:
+        import json
+        import subprocess
+
+        # Используем ffprobe для получения информации о файле
+        cmd = [
+            "ffprobe",
+            "-v",
+            "quiet",
+            "-print_format",
+            "json",
+            "-show_format",
+            file_path,
+        ]
+
+        result = subprocess.run(cmd, capture_output=True, text=True)
+
+        if result.returncode == 0:
+            data = json.loads(result.stdout)
+            duration = float(data["format"]["duration"])
+            return duration
+        else:
+            logger.error(f"Ошибка ffprobe: {result.stderr}")
+            return 0
+
+    except Exception as e:
+        logger.error(f"Ошибка при определении длительности файла {file_path}: {str(e)}")
+        return 0
+
 
 # Create your views here.
 
@@ -419,6 +458,116 @@ def process_file_in_background(
                 del active_uploads[upload_id]
 
 
+def process_file_async(
+    temp_file_path,
+    original_filename,
+    content_type,
+    file_size,
+    s3_key,
+    upload_id,
+    transcript_id,
+    user_email,
+):
+    """
+    Асинхронная обработка файла в отдельном потоке
+    """
+    try:
+        logger.info(f"Начало асинхронной обработки файла {original_filename}")
+
+        # Извлекаем аудио из видео или оптимизируем аудио
+        audio_extension = ".mp3"
+        audio_file_path = os.path.join(
+            os.path.dirname(temp_file_path),
+            f"{os.path.splitext(os.path.basename(temp_file_path))[0]}_audio{audio_extension}",
+        )
+
+        logger.debug(f"Извлечение аудио из файла: {temp_file_path} в {audio_file_path}")
+
+        # Определяем, нужно ли извлечение аудио
+        is_video = content_type.startswith("video/")
+        is_audio = content_type.startswith("audio/")
+
+        extracted_file_path = None
+        if is_video or is_audio:
+            # Извлекаем аудио из видео или оптимизируем аудио файл
+            extracted_file_path = extract_audio_from_file(
+                temp_file_path, audio_file_path
+            )
+            logger.info(f"Аудио обработано и сохранено в файл: {extracted_file_path}")
+        else:
+            raise ValueError(f"Неподдерживаемый тип файла: {content_type}")
+
+        # Настраиваем S3 клиент
+        s3_client = boto3.client(
+            "s3",
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+            endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+            region_name=settings.AWS_S3_REGION_NAME,
+            use_ssl=settings.AWS_S3_USE_SSL,
+        )
+
+        logger.info(
+            f"Начинаем загрузку файла {extracted_file_path} в S3 с ключом {s3_key}"
+        )
+
+        # Загружаем файл в S3
+        with open(extracted_file_path, "rb") as f:
+            s3_client.upload_fileobj(
+                f,
+                settings.AWS_STORAGE_BUCKET_NAME,
+                s3_key,
+                ExtraArgs={"ContentType": "audio/mpeg"},
+            )
+
+        logger.info(f"Файл успешно загружен в S3: {s3_key}")
+
+        # Обновляем статус в базе данных
+        try:
+            transcript = Transcript.objects.get(id=transcript_id)
+            transcript.status = "waiting_for_transcription"
+            transcript.save()
+            logger.info(
+                f"Статус записи в БД {transcript.id} обновлен на 'waiting_for_transcription'"
+            )
+        except Transcript.DoesNotExist:
+            logger.error(f"Транскрипт с ID {transcript_id} не найден")
+
+        # Очищаем временные файлы
+        for temp_path in [temp_file_path, extracted_file_path]:
+            if temp_path and os.path.exists(temp_path):
+                try:
+                    os.unlink(temp_path)
+                    logger.debug(f"Временный файл {temp_path} удален")
+                except Exception as cleanup_error:
+                    logger.warning(
+                        f"Ошибка при удалении временного файла {temp_path}: {str(cleanup_error)}"
+                    )
+
+        logger.info(
+            f"Асинхронная обработка файла {original_filename} завершена успешно"
+        )
+
+    except Exception as e:
+        logger.error(
+            f"Ошибка при асинхронной обработке файла {original_filename}: {str(e)}",
+            exc_info=True,
+        )
+
+        # Обновляем статус на ошибку
+        try:
+            transcript = Transcript.objects.get(id=transcript_id)
+            transcript.status = "error"
+            transcript.save()
+
+            # Отправляем уведомление администратору
+            send_transcript_error_email(
+                transcript, f"Ошибка при асинхронной обработке: {str(e)}"
+            )
+        except Exception as db_error:
+            logger.error(f"Ошибка при обновлении статуса транскрипта: {str(db_error)}")
+
+
 @login_required
 def upload_file(request):
     """
@@ -438,7 +587,7 @@ def upload_file(request):
             logger.warning("Запрос без файла")
             return JsonResponse({"error": "Файл не найден"}, status=400)
 
-        # Логируем информацию о файле для отладки
+        # БЫСТРАЯ ПРОВЕРКА ФАЙЛА
         logger.info(
             f"Получен файл: '{file.name}', размер: {file.size} байт, тип: {file.content_type}"
         )
@@ -450,7 +599,7 @@ def upload_file(request):
             logger.warning(error_msg)
             return JsonResponse({"error": error_msg}, status=400)
 
-        # Проверяем соединение с S3 перед загрузкой
+        # Проверяем соединение с S3
         logger.debug("Проверка соединения с S3")
         s3_connected, s3_message = check_s3_connection()
         if not s3_connected:
@@ -458,7 +607,6 @@ def upload_file(request):
             return JsonResponse(
                 {"error": f"Ошибка подключения к хранилищу: {s3_message}"}, status=500
             )
-        logger.debug(f"Соединение с S3 установлено: {s3_message}")
 
         # Генерируем уникальный S3 ключ
         user_email = request.user.email
@@ -467,176 +615,160 @@ def upload_file(request):
 
         # Проверяем есть ли ID загрузки от клиента
         client_upload_id = request.POST.get("client_upload_id")
-
-        # Создаем уникальный идентификатор для отслеживания прогресса загрузки
         upload_id = client_upload_id or str(uuid.uuid4())
-        logger.debug(
-            f"ID загрузки: {upload_id} (от клиента: {'да' if client_upload_id else 'нет'})"
-        )
 
         transcript = None
         temp_file_path = None
-        extracted_file_path = None
 
         try:
-            # Определяем длительность аудио
-            logger.debug(f"Получение длительности аудио для файла {file.name}")
-            file.seek(0)  # Возвращаем указатель файла на начало
-            audio_duration = get_audio_duration(file)
-            logger.info(f"Определена длительность аудио: {audio_duration} секунд")
-
-            # Сбрасываем указатель на начало файла после определения длительности
-            file.seek(0)
-            logger.debug("Указатель файла сброшен на начало")
-
-            # Создаем запись в базе данных со статусом "processing"
-            logger.debug("Создание записи в базе данных")
+            # БЫСТРОЕ СОЗДАНИЕ ЗАПИСИ В БД
             transcript = Transcript.objects.create(
                 id=file_id,
                 user=request.user,
                 name=file.name,
                 s3_key=s3_key,
                 file_size_bytes=file.size,
-                audio_duration_seconds=int(audio_duration),
-                status="uploading",  # Статус "uploading" во время загрузки в S3
+                audio_duration_seconds=0,  # Временно 0, обновим позже
+                status="uploading",
             )
-            logger.info(
-                f"Создана запись в БД с ID: {transcript.id} со статусом 'uploading'"
-            )
+            logger.info(f"Создана запись в БД с ID: {transcript.id}")
 
             # Сохраняем файл во временное хранилище
-            # Создаем временный файл с правильным расширением
             file_extension = os.path.splitext(file.name)[1]
             fd, temp_file_path = tempfile.mkstemp(suffix=file_extension)
 
-            logger.debug(f"Создан временный файл: {temp_file_path}")
-
-            # Копируем содержимое файла во временный файл
             with os.fdopen(fd, "wb") as temp_file:
-                file.seek(0)  # Возвращаем указатель файла на начало
+                file.seek(0)
                 for chunk in file.chunks():
                     temp_file.write(chunk)
 
-            logger.debug(f"Файл скопирован во временное хранилище: {temp_file_path}")
+            logger.debug(f"Файл сохранен во временное хранилище: {temp_file_path}")
 
-            # Извлекаем аудио из видео или оптимизируем аудио
-            audio_extension = ".mp3"  # По умолчанию используем формат mp3
-            audio_file_path = os.path.join(
-                os.path.dirname(temp_file_path),
-                f"{os.path.splitext(os.path.basename(temp_file_path))[0]}_audio{audio_extension}",
-            )
-
-            logger.debug(
-                f"Извлечение аудио из файла: {temp_file_path} в {audio_file_path}"
-            )
-
-            # Определяем, нужно ли извлечение аудио
-            is_video = file.content_type.startswith("video/")
-            is_audio = file.content_type.startswith("audio/")
-
-            if is_video or is_audio:
-                # Извлекаем аудио из видео или оптимизируем аудио файл
-                extracted_file_path = extract_audio_from_file(
-                    temp_file_path, audio_file_path
-                )
-                logger.info(
-                    f"Аудио обработано и сохранено в файл: {extracted_file_path}"
-                )
-            else:
-                raise ValueError(f"Неподдерживаемый тип файла: {file.content_type}")
-
-            # Настраиваем S3 клиент
-            s3_client = boto3.client(
-                "s3",
-                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-                endpoint_url=settings.AWS_S3_ENDPOINT_URL,
-                region_name=settings.AWS_S3_REGION_NAME,
-                use_ssl=settings.AWS_S3_USE_SSL,
-            )
-
-            logger.info(
-                f"Начинаем загрузку файла {extracted_file_path} в S3 с ключом {s3_key}"
-            )
-
-            # Загружаем файл в S3 синхронно
-            with open(extracted_file_path, "rb") as f:
-                s3_client.upload_fileobj(
-                    f,
-                    settings.AWS_STORAGE_BUCKET_NAME,
-                    s3_key,
-                    ExtraArgs={"ContentType": "audio/mpeg"},
-                )
-
-            logger.info(f"Файл успешно загружен в S3: {s3_key}")
-
-            # Обновляем статус в базе данных на "waiting_for_transcription"
-            transcript.status = "waiting_for_transcription"
-            transcript.save()
-            logger.info(
-                f"Статус записи в БД {transcript.id} обновлен на 'waiting_for_transcription'"
-            )
-
-            # Подготавливаем данные для ответа
+            # ВОЗВРАЩАЕМ БЫСТРЫЙ ОТВЕТ
             response_data = {
                 "id": str(transcript.id),
                 "name": transcript.name,
                 "file_size_bytes": transcript.file_size_bytes,
-                "audio_duration_seconds": transcript.audio_duration_seconds,
-                "status": transcript.status,
+                "audio_duration_seconds": 0,  # Временно 0
+                "status": "uploading",
                 "s3_key": transcript.s3_key,
                 "upload_id": upload_id,
                 "redirect_url": f"/transcripts/{transcript.id}/",
             }
 
-            logger.info(
-                f"Файл успешно загружен и обработан для пользователя {request.user.email}"
-            )
-            logger.debug(f"Отправка ответа с данными: {response_data}")
+            logger.info(f"Быстрый ответ отправлен для файла {file.name}")
 
-            # Возвращаем успешный ответ только после завершения загрузки в S3
+            # ЗАПУСКАЕМ ОБРАБОТКУ В ФОНЕ
+            import threading
+
+            def process_in_background():
+                try:
+                    # Используем сохраненный временный файл вместо оригинального
+                    logger.debug(f"Начало определения длительности файла: {file.name}")
+
+                    # Определяем длительность аудио из временного файла
+                    audio_duration = get_audio_duration_from_file(temp_file_path)
+
+                    # Обновляем длительность в БД
+                    transcript.audio_duration_seconds = int(audio_duration)
+                    transcript.save()
+
+                    # Извлекаем аудио
+                    audio_extension = ".mp3"
+                    audio_file_path = os.path.join(
+                        os.path.dirname(temp_file_path),
+                        f"{os.path.splitext(os.path.basename(temp_file_path))[0]}_audio{audio_extension}",
+                    )
+
+                    extracted_file_path = extract_audio_from_file(
+                        temp_file_path, audio_file_path
+                    )
+
+                    # Загружаем в S3
+                    s3_client = boto3.client(
+                        "s3",
+                        aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+                        aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+                        endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+                        region_name=settings.AWS_S3_REGION_NAME,
+                        use_ssl=settings.AWS_S3_USE_SSL,
+                    )
+
+                    with open(extracted_file_path, "rb") as f:
+                        s3_client.upload_fileobj(
+                            f,
+                            settings.AWS_STORAGE_BUCKET_NAME,
+                            s3_key,
+                            ExtraArgs={"ContentType": "audio/mpeg"},
+                        )
+
+                    # Обновляем статус
+                    transcript.status = "waiting_for_transcription"
+                    transcript.save()
+
+                    # Очищаем временные файлы
+                    for temp_path in [temp_file_path, extracted_file_path]:
+                        if temp_path and os.path.exists(temp_path):
+                            try:
+                                os.unlink(temp_path)
+                            except:
+                                pass
+
+                    logger.info(f"Фоновая обработка файла {file.name} завершена")
+
+                except Exception as e:
+                    logger.error(f"Ошибка в фоновой обработке: {str(e)}")
+                    transcript.status = "error"
+                    transcript.save()
+                    send_transcript_error_email(
+                        transcript, f"Ошибка в фоновой обработке: {str(e)}"
+                    )
+
+            # Запускаем обработку в отдельном потоке
+            thread = threading.Thread(target=process_in_background)
+            thread.daemon = True
+            thread.start()
+
             return JsonResponse(response_data)
 
         except Exception as e:
-            # В случае ошибки при обработке запроса
             error_message = f"Ошибка при обработке запроса: {str(e)}"
             logger.error(error_message, exc_info=True)
 
             if transcript:
-                logger.debug(f"Обновление статуса записи {transcript.id} на 'error'")
                 transcript.status = "error"
                 transcript.save()
-                logger.info(f"Статус записи в БД обновлен на 'error'")
+                send_transcript_error_email(transcript, error_message)
 
-                # Отправляем уведомление администратору
-                send_transcript_error_email(
-                    transcript, f"Ошибка при обработке запроса: {str(e)}"
-                )
-
-            logger.warning(
-                f"Отправка ответа об ошибке пользователю {request.user.email}"
-            )
             return JsonResponse(
                 {"error": error_message, "upload_id": upload_id}, status=500
             )
 
-        finally:
-            # Очищаем временные файлы
-            for temp_path in [temp_file_path, extracted_file_path]:
-                if temp_path and os.path.exists(temp_path):
-                    try:
-                        os.unlink(temp_path)
-                        logger.debug(f"Временный файл {temp_path} удален")
-                    except Exception as cleanup_error:
-                        logger.warning(
-                            f"Ошибка при удалении временного файла {temp_path}: {str(cleanup_error)}"
-                        )
-
     # GET-запрос
-    logger.debug(
-        f"Отображение страницы загрузки файла для пользователя {request.user.email}"
-    )
     return render(request, "upload.html")
+
+
+@login_required
+def check_upload_status(request, transcript_id):
+    """
+    Проверка статуса загрузки файла
+    """
+    try:
+        transcript = Transcript.objects.get(id=transcript_id, user=request.user)
+
+        response_data = {
+            "id": str(transcript.id),
+            "name": transcript.name,
+            "file_size_bytes": transcript.file_size_bytes,
+            "audio_duration_seconds": transcript.audio_duration_seconds,
+            "status": transcript.status,
+            "s3_key": transcript.s3_key,
+        }
+
+        return JsonResponse(response_data)
+
+    except Transcript.DoesNotExist:
+        return JsonResponse({"error": "Транскрипт не найден"}, status=404)
 
 
 def transcript_detail(request, transcript_id):

@@ -115,7 +115,8 @@ class TranscriptionWorker:
                         # Отправляем уведомление пользователю об ошибке
                         try:
                             send_user_transcription_error_email(
-                                transcript, "Ошибка при обработке файла через сервис транскрибации"
+                                transcript,
+                                "Ошибка при обработке файла через сервис транскрибации",
                             )
                             logger.info(
                                 f"Уведомление об ошибке транскрибации отправлено пользователю {transcript.user.email}"

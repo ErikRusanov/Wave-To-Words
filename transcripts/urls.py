@@ -8,6 +8,11 @@ urlpatterns = [
     path("upload/", views.upload_file, name="upload_file"),
     path("<uuid:transcript_id>/", views.transcript_detail, name="transcript_detail"),
     path(
+        "<uuid:transcript_id>/status/",
+        views.check_upload_status,
+        name="check_upload_status",
+    ),
+    path(
         "<uuid:transcript_id>/delete/",
         views.delete_transcript,
         name="delete_transcript",

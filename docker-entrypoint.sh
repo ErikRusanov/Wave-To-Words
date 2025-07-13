@@ -95,9 +95,20 @@ fi
 
 # Запуск Gunicorn
 echo "Запуск Gunicorn с $WORKER_PROCESSES процессами..."
+
+# Получаем таймауты из переменных окружения или используем значения по умолчанию
+GUNICORN_TIMEOUT=${GUNICORN_TIMEOUT:-300}
+GUNICORN_GRACEFUL_TIMEOUT=${GUNICORN_GRACEFUL_TIMEOUT:-300}
+
+echo "Таймаут Gunicorn: ${GUNICORN_TIMEOUT} секунд"
+echo "Graceful таймаут Gunicorn: ${GUNICORN_GRACEFUL_TIMEOUT} секунд"
+
 exec gunicorn config.wsgi:application \
     --bind 0.0.0.0:8000 \
     --workers $WORKER_PROCESSES \
-    --timeout 120 \
+    --timeout $GUNICORN_TIMEOUT \
+    --graceful-timeout $GUNICORN_GRACEFUL_TIMEOUT \
+    --keep-alive 2 \
     --access-logfile - \
-    --error-logfile - 
+    --error-logfile - \
+    --log-level info 

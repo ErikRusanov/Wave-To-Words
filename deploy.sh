@@ -114,9 +114,14 @@ local_deployment() {
     info "Останавливаем запущенные контейнеры..."
     docker-compose down 2>/dev/null || true
     
+    # Удаляем старые образы для полной пересборки с новыми настройками
+    info "Удаляем старые образы для пересборки с новыми настройками таймаутов..."
+    docker-compose rm -f 2>/dev/null || true
+    
     # Сборка и запуск контейнеров
-    info "Собираем и запускаем контейнеры..."
-    docker-compose up -d --build
+    info "Собираем и запускаем контейнеры с новыми настройками таймаутов..."
+    info "Новые настройки: timeout=300s, graceful-timeout=300s"
+    docker-compose up -d --build --force-recreate
     check_status "Контейнеры успешно собраны и запущены" "Ошибка при сборке и запуске контейнеров"
     
     # Ожидание запуска контейнеров с дополнительной проверкой PID-файла
@@ -437,9 +442,10 @@ remote_deployment() {
     ssh "$server" "rm $REMOTE_APP_PATH/${image_name}-${image_tag}.tar"
     
     # Запуск приложения на сервере
-    info "Запуск приложения на сервере..."
+    info "Запуск приложения на сервере с новыми настройками таймаутов..."
+    info "Новые настройки: timeout=300s, graceful-timeout=300s"
     ssh "$server" "cd $REMOTE_APP_PATH && docker-compose down 2>/dev/null || true"
-    ssh "$server" "cd $REMOTE_APP_PATH && docker-compose up -d"
+    ssh "$server" "cd $REMOTE_APP_PATH && docker-compose up -d --force-recreate"
     check_status "Приложение успешно запущено на сервере" "Ошибка при запуске приложения на сервере"
     
     # Запуск collectstatic для сборки статических файлов
