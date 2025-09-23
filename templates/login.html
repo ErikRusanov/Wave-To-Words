@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Вход в аккаунт - Wave to Words{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/css/upload.css">
+<link rel="stylesheet" href="/static/css/auth.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="content-container auth-container">
+      <h2 class="upload-heading text-center">Добро пожаловать</h2>
+      <p class="text-center body-lg mb-4">
+        Войдите, чтобы получить доступ к вашим транскрипциям
+      </p>
+
+      <div class="auth-form-container">
+        <form method="post" class="auth-form">
+          {% csrf_token %}
+
+          <div class="mb-4">
+            <label for="id_username" class="form-label">Ваш email:</label>
+            <input
+              type="text"
+              name="username"
+              class="form-control auth-input"
+              id="id_username"
+              required
+              autofocus
+            />
+          </div>
+
+          <div class="mb-4">
+            <label for="id_password" class="form-label">Ваш пароль:</label>
+            <input type="password" name="password" class="form-control auth-input" id="id_password" required />
+          </div>
+
+          <div class="auth-actions">
+            <button type="submit" class="auth-button">
+              <i class="bi bi-box-arrow-in-right"></i> Войти в аккаунт
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

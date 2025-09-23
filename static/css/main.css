@@ -1,0 +1,346 @@
+/* Основные стили типографики */
+body {
+  font-family: Inter, sans-serif;
+  color: var(--text-high);
+  background-color: var(--surface1);
+  line-height: var(--line-height-normal);
+  font-size: var(--font-size-md);
+  padding-top: 0;
+  margin: 0;
+}
+
+h1 {
+  font-size: var(--font-size-4xl);
+  line-height: 1.2;
+  font-weight: 600;
+  margin-bottom: var(--spacing-5);
+  color: var(--text-high);
+}
+
+h2 {
+  font-size: var(--font-size-3xl);
+  line-height: 1.25;
+  font-weight: 600;
+  margin-bottom: var(--spacing-4);
+  color: var(--text-high);
+}
+
+h3 {
+  font-size: var(--font-size-2xl);
+  line-height: 1.33;
+  font-weight: 600;
+  margin-bottom: var(--spacing-3);
+  color: var(--text-high);
+}
+
+.body-lg {
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-relaxed);
+  color: var(--text-low);
+}
+
+.caption {
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--text-low);
+}
+
+.text-muted {
+  color: var(--text-low) !important;
+}
+
+/* Навигация */
+.navbar {
+  background-color: var(--surface0);
+  box-shadow: var(--elevation-4);
+  padding: var(--spacing-3) 0;
+  margin-bottom: var(--spacing-6);
+  position: relative;
+  z-index: 1000;
+}
+
+.container.main-content {
+  padding-top: var(--spacing-6);
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.navbar-brand:hover {
+  color: var(--color-primary-hover);
+}
+
+.navbar-brand svg, .navbar-brand img {
+  height: 32px;
+  margin-right: var(--spacing-2);
+}
+
+.nav-link {
+  color: var(--text-low);
+}
+
+.nav-link:hover {
+  color: var(--color-primary);
+}
+
+/* Кнопки */
+.btn {
+  border-radius: var(--radius-md);
+  padding: var(--spacing-3) var(--spacing-4);
+  font-weight: 500;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.btn-primary:disabled,
+.btn-primary.disabled {
+  background-color: rgba(var(--color-primary-rgb), 0.65);
+  border-color: rgba(var(--color-primary-rgb), 0.65);
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.btn-secondary {
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
+}
+
+.btn-success {
+  background-color: var(--color-success) !important;
+  border-color: var(--color-success) !important;
+  color: white !important;
+}
+
+/* Контейнеры */
+.upload-container {
+  background-color: var(--surface0);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-4);
+  padding: var(--spacing-6);
+  margin-bottom: var(--spacing-6);
+}
+
+.upload-heading {
+  margin-bottom: var(--spacing-5);
+  color: var(--text-high);
+}
+
+.file-input-container {
+  margin-bottom: var(--spacing-5);
+}
+
+/* Формы */
+.form-control {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  padding: var(--spacing-3);
+  background-color: var(--surface0);
+  color: var(--text-high);
+}
+
+.form-control:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+  background-color: var(--surface0);
+  color: var(--text-high);
+}
+
+/* Прогресс */
+.progress {
+  height: 25px;
+  margin-bottom: var(--spacing-4);
+  display: none;
+  border-radius: var(--radius-sm);
+  background-color: var(--border-color);
+}
+
+.progress-bar {
+  background-color: var(--color-primary);
+}
+
+.progress-bar.bg-success {
+  background-color: var(--color-success) !important;
+}
+
+/* Информация о файле */
+.transcript-details {
+  display: none;
+  margin-top: var(--spacing-5);
+  padding: var(--spacing-5);
+  background-color: var(--surface0);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--color-primary);
+  box-shadow: var(--elevation-4);
+}
+
+.transcript-details h4 {
+  color: var(--color-primary);
+  margin-bottom: var(--spacing-4);
+  font-weight: 600;
+}
+
+.transcript-details .list-group {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.transcript-details .list-group-item {
+  padding: var(--spacing-3) var(--spacing-4);
+  border-left: none;
+  border-right: none;
+  display: flex;
+  align-items: center;
+}
+
+.transcript-details .list-group-item:first-child {
+  border-top: none;
+}
+
+.transcript-details .list-group-item:last-child {
+  border-bottom: none;
+}
+
+.transcript-details .list-group-item strong {
+  color: var(--text-high);
+  font-weight: 600;
+  margin-right: var(--spacing-3);
+  min-width: 120px;
+}
+
+/* Алерты */
+.alert {
+  margin-top: var(--spacing-4);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-3) var(--spacing-4);
+}
+
+.alert-success {
+  background-color: rgba(40, 164, 111, 0.2);
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.alert-info {
+  background-color: rgba(102, 169, 229, 0.2);
+  border-color: var(--color-info);
+  color: var(--color-info);
+}
+
+.alert-warning {
+  background-color: rgba(234, 152, 44, 0.2);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.alert-danger {
+  background-color: rgba(232, 81, 78, 0.2);
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+/* Карточки */
+.card {
+  border-radius: var(--radius-lg);
+  border: none;
+  background-color: var(--surface0);
+}
+
+.card-flat {
+  box-shadow: none;
+}
+
+.card-elev1 {
+  box-shadow: var(--elevation-4);
+}
+
+.card-elev2 {
+  box-shadow: var(--elevation-12);
+}
+
+/* Список группы */
+.list-group-item {
+  background-color: var(--surface0);
+  color: var(--text-high);
+  border-color: var(--border-color);
+}
+
+/* Бейджи */
+.badge.bg-primary {
+  background-color: var(--color-primary) !important;
+  color: #ffffff;
+}
+
+/* Специфичные стили для бейджей форматов файлов */
+.d-flex .badge.bg-primary {
+  background-color: var(--color-primary) !important;
+  color: white !important;
+}
+
+
+
+/* Стили для статусов файлов */
+.file-status {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.file-status-queued {
+    background-color: var(--color-accent-light);
+    color: var(--color-accent-dark);
+}
+
+.file-status-processing {
+    background-color: var(--color-secondary-light);
+    color: var(--color-secondary-dark);
+}
+
+.file-status-completed {
+    background-color: var(--color-success-light);
+    color: var(--color-success-dark);
+}
+
+.file-status-waiting_for_transcription {
+    background-color: var(--color-info-light);
+    color: var(--color-info-dark);
+}
+
+.file-status-error {
+    background-color: var(--color-danger-light);
+    color: var(--color-danger-dark);
+}
+
+/* Стили для блока информации о файле */
+.file-info {
+    margin-top: 8px;
+    padding: 8px;
+    background-color: var(--color-bg-secondary);
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.file-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.file-detail {
+    margin-bottom: 4px;
+} 

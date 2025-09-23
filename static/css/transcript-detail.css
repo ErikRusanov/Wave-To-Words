@@ -1,0 +1,1722 @@
+:root {
+  --queued-color: #ff8c00;
+  --queued-color-rgb: 255, 140, 0;
+  --processing-color: #e6b800;
+  --processing-color-rgb: 230, 184, 0;
+  --completed-color: #52c41a;
+  --completed-color-rgb: 82, 196, 26;
+  --error-color: #f5222d;
+  --error-color-rgb: 245, 34, 45;
+  --waiting-color: #1890ff;
+  --waiting-color-rgb: 24, 144, 255;
+  --highlight-color: #ff9900;
+  --highlight-color-rgb: 255, 153, 0;
+}
+
+/* CSS анимации для статусов "Обработка" и "В очереди" */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.7; }
+}
+
+.status-animation-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 3rem;
+  text-align: center;
+}
+
+.animation-icon {
+  font-size: 4rem;
+  margin-bottom: 1.5rem;
+}
+
+.processing-animation .animation-icon {
+  color: var(--processing-color);
+  animation: spin 2s linear infinite;
+}
+
+.queued-animation .animation-icon {
+  color: var(--queued-color);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.uploading-animation .animation-icon {
+  color: var(--uploading-color);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.animation-text {
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.animation-subtext {
+  font-size: 1rem;
+  color: var(--text-medium);
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.processing-animation .animation-text {
+  color: var(--processing-color);
+}
+
+.queued-animation .animation-text {
+  color: var(--queued-color);
+}
+
+.uploading-animation .animation-text {
+  color: var(--uploading-color);
+}
+
+/* Прогрессбар */
+@keyframes progress-animation {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.progress-common {
+  background-color: rgba(var(--color-primary-rgb), 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-bar-common {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--highlight-color), var(--color-primary));
+  background-size: 200% 100%;
+  border-radius: 4px;
+  animation: progress-animation 1.5s infinite linear;
+}
+
+
+
+/* New layout styles */
+.transcript-page-container {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 100px); /* Adjust based on your navbar height */
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-4);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Fixed header section */
+.fixed-header {
+  background-color: var(--surface0);
+  padding: 1rem 1.5rem 1.25rem;
+  border-bottom: none;
+  width: 100%;
+  z-index: 100;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+  box-shadow: none;
+  position: relative;
+}
+
+.file-title-section {
+  margin-bottom: var(--spacing-2);
+}
+
+.editable-title {
+  font-size: var(--font-size-2xl);
+  font-weight: bold;
+  border: none;
+  background: transparent;
+  color: var(--text-high);
+  width: 100%;
+  max-width: 90%;
+  margin: 0;
+  padding: var(--spacing-1) var(--spacing-2);
+  margin-left: calc(var(--spacing-2) * -1);
+  font-family: inherit;
+  transition: background-color var(--transition-fast), outline-color var(--transition-fast);
+  outline: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.editable-title:not(:focus):hover {
+  background-color: rgba(var(--color-primary-rgb), 0.03);
+  outline-color: rgba(var(--color-primary-rgb), 0.2);
+}
+
+.editable-title:focus {
+  background-color: rgba(var(--color-primary-rgb), 0.07);
+  outline-color: rgba(var(--color-primary-rgb), 0.2);
+}
+
+.file-metadata {
+  width: 100%;
+  padding-top: var(--spacing-1);
+  max-height: 1000px;
+  overflow: hidden;
+  transition: max-height 0.3s ease-in-out, padding-top 0.3s ease;
+}
+
+.file-metadata.collapsed {
+  max-height: 0;
+  padding-top: 0;
+  margin-top: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease-in-out, padding-top 0.3s ease, margin-top 0.3s ease;
+}
+
+.metadata-container {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+  justify-content: flex-start;
+}
+
+.status-actions-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: var(--spacing-3);
+}
+
+.metadata-item-common {
+  display: flex;
+  align-items: center;
+  background-color: transparent;
+  padding: 0.5rem 0;
+  min-width: 160px;
+}
+
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+  background-color: var(--color-info-light);
+  color: var(--color-info-dark);
+  font-size: 0.9rem;
+  border: none;
+  box-shadow: none;
+  transition: none;
+}
+
+.status-indicator i {
+  margin-right: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.status-indicator.status-queued {
+  background-color: rgba(var(--queued-color-rgb), 0.12) !important;
+  color: var(--queued-color) !important;
+}
+
+.status-indicator.status-processing {
+  background-color: rgba(var(--processing-color-rgb), 0.12) !important;
+  color: var(--processing-color) !important;
+}
+
+.status-indicator.status-uploading {
+  background-color: rgba(var(--uploading-color-rgb), 0.12) !important;
+  color: var(--uploading-color) !important;
+}
+
+.status-indicator.status-waiting {
+  background-color: rgba(var(--waiting-color-rgb), 0.12) !important;
+  color: var(--waiting-color) !important;
+}
+
+.status-indicator.status-completed {
+  background-color: rgba(var(--completed-color-rgb), 0.12) !important;
+  color: var(--completed-color) !important;
+}
+
+.status-indicator.status-error {
+  background-color: rgba(var(--error-color-rgb), 0.12) !important;
+  color: var(--error-color) !important;
+}
+
+.metadata-item {
+  display: flex;
+  align-items: center;
+  background-color: transparent;
+  padding: 0.5rem 0;
+  border-radius: 6px;
+  border: none;
+  box-shadow: none;
+  transition: none;
+  min-width: 160px;
+}
+
+.metadata-item:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.metadata-icon {
+  color: var(--text-medium);
+  font-size: 1rem;
+  margin-right: 0.75rem;
+  opacity: 0.7;
+}
+
+.metadata-icon i {
+  font-size: 1.1rem;
+}
+
+.metadata-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.metadata-label {
+  font-size: 0.65rem;
+  color: var(--text-low);
+  margin-bottom: 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.metadata-value {
+  font-weight: 500;
+  color: var(--text-high);
+  font-size: 0.9rem;
+}
+
+/* Main content section */
+.main-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  border-radius: var(--radius-md);
+  width: 100%;
+  margin-bottom: var(--spacing-5);
+}
+
+@media (min-width: 769px) {
+  .main-content {
+    flex-direction: row;
+  }
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    flex-direction: column;
+  }
+  #start-transcription-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Transcript content (left side) */
+.transcript-content {
+  flex: 1;
+  padding: 0 var(--spacing-5);
+  overflow-y: auto;
+  height: 100%;
+  border-right: none;
+  scroll-behavior: smooth;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background-color: var(--surface0);
+}
+
+.transcript-segments-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-bottom: var(--spacing-6);
+}
+
+.transcript-segment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+  padding: var(--spacing-4) var(--spacing-5);
+  border-radius: 0;
+  margin-bottom: 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.05);
+}
+
+.segment-speaker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-2);
+}
+
+.segment-speaker-name {
+  font-weight: 600;
+  color: var(--highlight-color);
+  font-size: var(--font-size-md);
+}
+
+.segment-time {
+  font-size: var(--font-size-xs);
+  color: var(--text-low);
+  opacity: 0.7;
+}
+
+.segment-text {
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+  position: relative;
+}
+
+.segment-text p {
+  margin: 0;
+  color: var(--text-high);
+  line-height: var(--line-height-normal);
+}
+
+/* Speakers sidebar (right side) */
+.speakers-sidebar {
+  width: 280px;
+  background-color: var(--surface0);
+  border-left: none;
+  height: 100%;
+  overflow-y: auto;
+  position: sticky;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.speakers-header {
+  padding: var(--spacing-4) var(--spacing-5);
+  font-weight: 600;
+  color: var(--text-high);
+  border-bottom: 1px solid rgba(128, 128, 128, 0.05);
+  font-size: 16px;
+  background-color: var(--surface0);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 0 var(--radius-md) 0 0;
+}
+
+/* Выравниваем стили счетчика спикеров с оформлением файлового раздела */
+.speakers-header > div:first-child {
+  display: flex;
+  align-items: center;
+}
+
+.speakers-header > div:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  background-color: var(--highlight-color);
+  margin-right: var(--spacing-2);
+  border-radius: var(--radius-pill);
+  opacity: 0.7;
+}
+
+.toggle-all-speakers {
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-pill);
+  color: var(--text-medium);
+  background-color: var(--surface1);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  user-select: none;
+}
+
+.toggle-all-speakers:hover {
+  background-color: rgba(var(--highlight-color-rgb), 0.1);
+  color: var(--highlight-color);
+}
+
+.toggle-all-speakers:active {
+  background-color: rgba(var(--highlight-color-rgb), 0.15);
+}
+
+.speakers-list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-2);
+  gap: var(--spacing-2);
+}
+
+.speaker-item {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-3) var(--spacing-4);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  border: none;
+}
+
+.speaker-item:hover {
+  background-color: var(--surface1);
+}
+
+.speaker-item.active {
+  background-color: rgba(var(--highlight-color-rgb), 0.12);
+}
+
+.speaker-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--highlight-color);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  margin-right: var(--spacing-3);
+  font-size: var(--font-size-md);
+  flex-shrink: 0;
+  transition: none;
+}
+
+.speaker-item:hover .speaker-avatar {
+  transform: none;
+}
+
+.speaker-name-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  overflow: hidden;
+}
+
+.speaker-name {
+  font-weight: 500;
+  color: var(--text-high);
+  font-size: var(--font-size-md);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Highlighted segment styles */
+.segment-highlighted {
+  background-color: rgba(var(--highlight-color-rgb), 0.03);
+}
+
+.segment-highlighted .segment-speaker-name {
+  color: var(--highlight-color);
+  font-weight: 600;
+}
+
+/* Status indicator */
+.transcript-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+  background-color: var(--color-info-light);
+  color: var(--color-info-dark);
+  font-size: 0.9rem;
+  border: none;
+  box-shadow: none;
+  transition: none;
+}
+
+.transcript-status i {
+  margin-right: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.transcript-status:hover {
+  transform: none;
+}
+
+/* Action buttons */
+.actions-container {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+}
+
+/* Обновленные стили кнопок */
+.btn-common {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+  border-radius: 8px;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+  height: 36px;
+  color: var(--text-high);
+  background-color: var(--surface0);
+  cursor: pointer;
+}
+
+.btn-common i {
+  margin-right: 0.1rem;
+  font-size: 0.9rem;
+}
+
+.btn-common:hover, .btn-common:focus {
+  transform: none;
+  box-shadow: none;
+  outline: none;
+  background-color: var(--surface1);
+  border-color: var(--color-primary);
+}
+
+.btn-common.btn-highlight {
+  background-color: var(--highlight-color);
+  color: white;
+  border: none;
+  border-radius: 8px;
+}
+
+.btn-common.btn-highlight:hover, .btn-common.btn-highlight:focus {
+  background-color: rgba(var(--highlight-color-rgb), 0.9);
+}
+
+.btn-common.btn-success {
+  background-color: rgba(var(--color-success-rgb), 0.12);
+  color: var(--color-success);
+}
+
+.btn-common.btn-success:hover, .btn-common.btn-success:focus {
+  background-color: rgba(var(--color-success-rgb), 0.2);
+}
+
+.btn-common.btn-primary {
+  background-color: transparent;
+  color: var(--highlight-color);
+  border: 1px solid var(--highlight-color);
+}
+
+.btn-common.btn-primary:hover, .btn-common.btn-primary:focus {
+  background-color: rgba(var(--highlight-color-rgb), 0.1);
+}
+
+/* Responsive styles */
+@media (max-width: 992px) {
+  .metadata-row {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  
+  .status-actions-row {
+    flex-direction: column;
+    gap: var(--spacing-4);
+    align-items: flex-start;
+  }
+  
+  .actions-container {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 768px) {
+  .transcript-page-container {
+    padding: 0;
+  }
+
+  .status-indicator {
+    width: 100%;
+    justify-content: center;
+  }
+
+  #export-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .fixed-header {
+    padding: var(--spacing-3);
+    border-radius: var(--radius-md);
+    position: relative;
+  }
+  
+  /* Показываем переключатель метаданных */
+  .metadata-toggle {
+    display: flex;
+  }
+  
+  /* Скрываем метаданные по умолчанию на мобильных */
+  .file-metadata.collapsed {
+    max-height: 0;
+    padding-top: 0;
+    margin-top: 0;
+    overflow: hidden;
+  }
+  
+  /* Показываем мобильный переключатель списка спикеров */
+  .speakers-mobile-toggle {
+    display: flex;
+  }
+  
+  .main-content {
+    flex-direction: column;
+    border-radius: var(--radius-md);
+    margin-top: 0;
+    padding-bottom: 20px;
+  }
+  
+  /* Показываем список спикеров, когда он развернут */
+  .speakers-sidebar.expanded {
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  
+  .transcript-content {
+    order: 2;
+    border-right: none;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    flex: 1;
+    /* Увеличиваем высоту контента, когда спикеры свернуты */
+    height: calc(100vh - 250px);
+  }
+  
+  .metadata-row {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  
+  .metadata-item {
+    min-width: 120px;
+  }
+  
+  .speakers-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: var(--spacing-2);
+    padding: var(--spacing-3);
+  }
+  
+  .speaker-item {
+    flex-direction: column;
+    text-align: center;
+    padding: var(--spacing-3) var(--spacing-2);
+  }
+  
+  .speaker-avatar {
+    margin-right: 0;
+    margin-bottom: var(--spacing-2);
+  }
+  
+  .speaker-item.active {
+    background-color: rgba(var(--highlight-color-rgb), 0.12);
+  }
+  
+  .speaker-name {
+    max-width: 100%;
+    text-align: center;
+  }
+  
+  .speakers-header {
+    padding: var(--spacing-3) var(--spacing-4);
+    display: none; /* Скрываем десктопный заголовок на мобильной версии */
+  }
+  
+  .speakers-count {
+    height: 18px;
+    min-width: 18px;
+    font-size: calc(var(--font-size-xs) - 1px);
+    vertical-align: middle;
+    top: 0;
+  }
+  
+  .btn-common {
+    height: 32px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+  }
+  
+  .btn-common i {
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .fixed-header {
+    padding: var(--spacing-2) var(--spacing-3);
+  }
+  
+  .editable-title {
+    font-size: var(--font-size-xl);
+    max-width: 85%;
+    margin-left: 4px;
+  }
+}
+
+/* Additional media query for very narrow mobile screens */
+@media (max-width: 400px) {
+  .status-actions-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-3);
+  }
+
+  .actions-container {
+    flex-direction: column;
+    width: 100%;
+    gap: var(--spacing-2);
+  }
+
+  .btn-common {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .btn-common i {
+    margin-right: 0.3rem;
+  }
+  
+
+  
+  .metadata-container {
+    flex-direction: column;
+    gap: var(--spacing-2);
+  }
+  
+  .metadata-item-common {
+    width: 100%;
+  }
+  
+  .editable-title {
+    max-width: 75%;
+    font-size: var(--font-size-lg);
+  }
+  
+  .metadata-toggle {
+    padding: var(--spacing-2) 0;
+  }
+  
+  .speakers-mobile-toggle {
+    padding: var(--spacing-3) 0;
+    font-size: var(--font-size-md);
+  }
+  
+  /* Еще больше увеличиваем пространство для контента */
+  .transcript-content {
+    height: calc(100vh - 200px);
+    padding: var(--spacing-3);
+  }
+  
+  /* Меньше высота для списка спикеров */
+  .speakers-sidebar.expanded {
+    max-height: 200px;
+  }
+  
+  /* Уменьшаем размер карточек спикеров */
+  .speakers-list {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  }
+  
+  /* Более компактная верстка сегментов текста */
+  .transcript-segment {
+    padding: var(--spacing-3);
+  }
+  
+  .segment-speaker {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .segment-time {
+    margin-top: var(--spacing-1);
+  }
+}
+
+/* Scroll to top button */
+.scroll-to-top {
+  position: fixed;
+  bottom: var(--spacing-6);
+  right: var(--spacing-6);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--highlight-color);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-normal);
+  z-index: 100;
+  box-shadow: none;
+}
+
+.scroll-to-top.visible {
+  opacity: 1;
+}
+
+.scroll-to-top:hover {
+  background-color: rgba(var(--highlight-color-rgb), 0.8);
+}
+
+/* Add a subtle visual pattern to the speakers sidebar */
+.speakers-sidebar::before {
+  display: none;
+}
+
+/* Current speaker counter */
+.speakers-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--text-medium);
+  background-color: var(--surface1);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--spacing-2);
+  height: 20px;
+  min-width: 20px;
+  margin-left: var(--spacing-2);
+  position: relative;
+  top: 0;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+/* Глобальный стиль для ссылок - удаление нижнего подчеркивания */
+a {
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: none;
+}
+
+/* Стили для переключателя метаданных */
+.metadata-toggle {
+  display: none; /* По умолчанию скрыт на десктопах */
+  padding: var(--spacing-2) 0;
+  color: var(--text-high);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: none;
+  margin-bottom: var(--spacing-2);
+  position: relative;
+  transition: color var(--transition-fast);
+  background-color: transparent;
+  font-size: 16px;
+}
+
+/* Убираем цветной градиентный бордер */
+.metadata-toggle::after {
+  display: none;
+}
+
+/* Убираем изменение фона при активации */
+.metadata-toggle:active,
+.metadata-toggle.active {
+  background-color: transparent;
+}
+
+
+
+.metadata-toggle-text {
+  display: flex;
+  align-items: center;
+}
+
+.metadata-toggle-text::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  background-color: var(--highlight-color);
+  margin-right: var(--spacing-2);
+  border-radius: var(--radius-pill);
+  opacity: 0.7;
+}
+
+.metadata-toggle i {
+  transition: transform var(--transition-fast);
+  color: var(--highlight-color);
+  font-size: var(--font-size-lg);
+}
+
+/* Убираем инверсию трансформации, управляем напрямую через className в JS */
+.metadata-toggle.active i {
+  /* Убираем вращение, оно будет управляться через JavaScript */
+}
+
+/* Стили для мобильного переключателя списка спикеров */
+.speakers-mobile-toggle {
+  display: none; /* По умолчанию скрыт на десктопах */
+  padding: var(--spacing-3);
+  background-color: var(--surface0);
+  color: var(--text-high);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  width: 100%;
+  z-index: 10;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  justify-content: space-between;
+  align-items: center; /* Выравнивание по вертикали */
+  font-size: 16px;
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.05);
+  position: relative;
+  transition: color var(--transition-fast);
+  background-color: transparent;
+}
+
+/* Убираем цветной градиентный бордер */
+.speakers-mobile-toggle::after {
+  display: none;
+}
+
+/* Убираем изменение фона при активации */
+.speakers-mobile-toggle:active,
+.speakers-mobile-toggle.active {
+  background-color: transparent;
+}
+
+
+
+.speakers-mobile-toggle i {
+  transition: transform var(--transition-fast);
+  color: var(--highlight-color);
+  font-size: var(--font-size-lg);
+}
+
+/* Убираем инверсию трансформации, управляем напрямую через className в JS */
+.speakers-mobile-toggle.active i {
+  /* Убираем вращение, оно будет управляться через JavaScript */
+}
+
+.speakers-mobile-toggle div {
+  display: flex;
+  align-items: center; /* Выравнивание по вертикали */
+  height: 100%; /* Для лучшего выравнивания */
+}
+
+.speakers-mobile-toggle div::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 16px;
+  background-color: var(--highlight-color);
+  margin-right: var(--spacing-2);
+  border-radius: var(--radius-pill);
+  opacity: 0.7;
+}
+
+/* Модификации для мобильной версии */
+@media (max-width: 768px) {
+  .transcript-page-container {
+    padding: 0;
+  }
+
+  .fixed-header {
+    padding: var(--spacing-3);
+    border-radius: var(--radius-md);
+    position: relative;
+  }
+  
+  /* Показываем переключатель метаданных */
+  .metadata-toggle {
+    display: flex;
+  }
+  
+  /* Скрываем метаданные по умолчанию на мобильных */
+  .file-metadata.collapsed {
+    max-height: 0;
+    padding-top: 0;
+    margin-top: 0;
+    overflow: hidden;
+  }
+  
+  /* Показываем мобильный переключатель списка спикеров */
+  .speakers-mobile-toggle {
+    display: flex;
+  }
+  
+  .main-content {
+    flex-direction: column;
+    border-radius: var(--radius-md);
+    margin-top: 0;
+  }
+  
+  /* Показываем список спикеров, когда он развернут */
+  .speakers-sidebar.expanded {
+    max-height: 250px;
+    overflow-y: auto;
+  }
+  
+  .transcript-content {
+    order: 2;
+    border-right: none;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    flex: 1;
+    /* Увеличиваем высоту контента, когда спикеры свернуты */
+    height: calc(100vh - 250px);
+  }
+  
+  .metadata-row {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  
+  .metadata-item {
+    min-width: 120px;
+  }
+  
+  .speakers-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: var(--spacing-2);
+    padding: var(--spacing-3);
+  }
+  
+  .speaker-item {
+    flex-direction: column;
+    text-align: center;
+    padding: var(--spacing-3) var(--spacing-2);
+  }
+  
+  .speaker-avatar {
+    margin-right: 0;
+    margin-bottom: var(--spacing-2);
+  }
+  
+  .speaker-item.active {
+    background-color: rgba(var(--highlight-color-rgb), 0.12);
+  }
+  
+  .speaker-name {
+    max-width: 100%;
+    text-align: center;
+  }
+  
+  .speakers-header {
+    padding: var(--spacing-3) var(--spacing-4);
+    display: none; /* Скрываем десктопный заголовок на мобильной версии */
+  }
+  
+  .speakers-count {
+    height: 18px;
+    min-width: 18px;
+    font-size: calc(var(--font-size-xs) - 1px);
+    vertical-align: middle;
+    top: 0;
+  }
+  
+  .btn-common {
+    height: 32px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+  }
+  
+  .btn-common i {
+    font-size: 0.85rem;
+  }
+}
+
+/* Стили для модального окна экспорта */
+.export-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: none;
+  justify-content: center;
+  align-items: center;
+}
+
+.export-modal.active {
+  display: flex;
+}
+
+.export-modal-content {
+  background-color: var(--surface0);
+  border-radius: var(--radius-md);
+  width: 90%;
+  max-width: 500px;
+  max-height: 70vh;
+  overflow-y: auto;
+  box-shadow: var(--elevation-16);
+}
+
+.export-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-4) var(--spacing-4) var(--spacing-2);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.export-modal-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  color: var(--text-high);
+  font-weight: 600;
+}
+
+.close-modal {
+  background: transparent;
+  border: none;
+  color: var(--text-medium);
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+  padding: var(--spacing-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  transition: background-color 0.2s;
+}
+
+.close-modal:hover {
+  background-color: var(--surface1);
+  color: var(--text-high);
+}
+
+.export-modal-tabs {
+  display: flex;
+  background-color: var(--surface0);
+  padding: 0 var(--spacing-4);
+  position: relative;
+}
+
+.export-modal-tabs::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background-color: var(--border-color);
+  opacity: 0.5;
+}
+
+.export-tab {
+  padding: var(--spacing-3) var(--spacing-2);
+  margin: 0 var(--spacing-2);
+  cursor: pointer;
+  color: var(--text-medium);
+  font-weight: 600;
+  font-size: var(--font-size-md);
+  transition: color 0.2s ease;
+  border-bottom: none !important;
+  position: relative;
+  text-align: center;
+  overflow: hidden;
+}
+
+.export-tab:hover {
+  color: var(--color-primary);
+}
+
+.export-tab.active {
+  color: var(--color-primary);
+}
+
+.export-tab::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  height: 3px;
+  background-color: var(--color-primary);
+  transition: width 0.3s ease, left 0.3s ease;
+  border-radius: 3px 3px 0 0;
+  opacity: 0;
+}
+
+.export-tab:hover::after {
+  width: 30%;
+  left: 35%;
+  opacity: 0.5;
+}
+
+.export-tab.active::after {
+  width: 100%;
+  left: 0;
+  opacity: 1;
+}
+
+.export-modal-body {
+  padding: var(--spacing-4);
+}
+
+.export-tab-content {
+  display: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.export-tab-content.active {
+  display: block;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.export-tab-content p {
+  margin-bottom: var(--spacing-3);
+  color: var(--text-medium);
+}
+
+.btn-full-width {
+  width: 100%;
+  margin-top: 0;
+  padding: var(--spacing-3);
+  justify-content: center;
+  font-weight: 500;
+  font-size: 15px;
+  border-radius: 8px;
+}
+
+.export-options {
+  margin-top: var(--spacing-3);
+  background-color: transparent;
+  border-radius: 8px;
+  color: var(--text-medium);
+  text-align: center;
+  padding: 0;
+}
+
+/* Адаптивные стили для модального окна на мобильных устройствах */
+@media (max-width: 480px) {
+  .export-modal {
+    align-items: flex-end;
+    padding-top: 0;
+  }
+  
+  .export-modal-content {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 70vh;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+    position: relative;
+    animation: slideUpModal 0.3s ease;
+  }
+  
+  @keyframes slideUpModal {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  
+  .export-modal-header {
+    padding: 16px;
+    position: sticky;
+    top: 0;
+    background-color: var(--surface0);
+    z-index: 1;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+  
+  .export-modal-title {
+    font-size: 18px;
+  }
+  
+  .close-modal {
+    width: 36px;
+    height: 36px;
+  }
+  
+  .export-modal-tabs {
+    position: sticky;
+    top: 56px; /* Высота хедера */
+    z-index: 1;
+    background-color: var(--surface0);
+    padding: 0;
+  }
+  
+  .export-tab {
+    flex: 1;
+    text-align: center;
+    padding: 14px 4px;
+    font-size: 15px;
+    margin: 0;
+  }
+  
+  .export-modal-body {
+    padding: 20px 16px;
+    overflow-y: auto;
+    max-height: calc(95vh - 110px); /* Высота за вычетом хедера и табов */
+  }
+  
+  .btn-full-width {
+    padding: 14px;
+    border-radius: var(--radius-md);
+  }
+  
+  .export-tab.active::after {
+    height: 3px;
+    opacity: 1;
+  }
+}
+
+/* Styles for speaker name editing */
+.speaker-name-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.speaker-name {
+  font-weight: 500;
+  color: var(--text-high);
+  font-size: var(--font-size-md);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.speaker-name-input {
+  width: 100%;
+  background-color: var(--surface0);
+  border: 1px solid rgba(var(--highlight-color-rgb), 0.5);
+  color: var(--text-high);
+  font-size: var(--font-size-md);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.speaker-name-input:focus {
+  border-color: var(--highlight-color);
+}
+
+.edit-speaker-btn,
+.save-speaker-btn {
+  display: none;
+  background: none;
+  border: none;
+  padding: 6px;
+  margin-left: 12px;
+  color: var(--text-medium);
+  cursor: pointer;
+  font-size: 16px;
+  border-radius: var(--radius-sm);
+  opacity: 0.7;
+  transition: color 0.2s, opacity 0.2s;
+  min-width: 32px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+}
+
+.speaker-item:hover .edit-speaker-btn {
+  display: flex;
+}
+
+.edit-speaker-btn:hover,
+.save-speaker-btn:hover {
+  color: var(--highlight-color);
+  opacity: 1;
+  background-color: rgba(var(--highlight-color-rgb), 0.1);
+}
+
+/* Media query for mobile */
+@media (max-width: 768px) {
+  /* Стили для кнопок редактирования спикеров */
+  .edit-speaker-btn {
+    display: flex !important; /* Принудительно отображаем на мобильных */
+    opacity: 0.8;
+    padding: 4px;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    margin-left: 0;
+    z-index: 5;
+  }
+  
+  .save-speaker-btn {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    margin-left: 0;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+    padding: 4px;
+    z-index: 5;
+  }
+  
+  /* Переопределяем стандартное поведение показа/скрытия кнопки */
+  .speaker-item:hover .edit-speaker-btn {
+    display: flex !important;
+  }
+  
+  .speaker-name-container {
+    justify-content: center;
+    width: 100%;
+    position: static;
+    margin-top: 24px;
+  }
+  
+  .speaker-item {
+    position: relative;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    box-sizing: border-box;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  /* Стили для сетки спикеров на мобильных */
+  .speakers-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: var(--spacing-2);
+    padding: var(--spacing-3);
+  }
+  
+  .speaker-avatar {
+    margin-right: 0;
+    margin-bottom: var(--spacing-2);
+  }
+  
+  /* Стили для редактирования сегментов на мобильных */
+  .edit-segment-btn {
+    display: flex !important;
+    opacity: 0.7;
+    padding: 3px;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+    position: absolute;
+    right: 4px;
+    top: 2px;
+    z-index: 5;
+  }
+  
+  .save-segment-btn {
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+    padding: 3px;
+    position: absolute;
+    right: 4px;
+    top: 2px;
+    z-index: 5;
+  }
+  
+  /* Принудительно показываем кнопку редактирования сегмента на мобильных */
+  .transcript-segment:hover .edit-segment-btn {
+    display: flex !important;
+  }
+  
+  .segment-text-content {
+    padding-right: 28px; /* Меньший отступ на мобильных устройствах */
+  }
+  
+  .segment-text-container {
+    position: relative;
+  }
+}
+
+/* Стили для редактирования сегментов */
+.segment-text-container {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+
+.segment-text-content {
+  margin: 0;
+  color: var(--text-high);
+  line-height: var(--line-height-normal);
+  flex: 1;
+  padding-right: 40px; /* Добавляем отступ справа для кнопки */
+}
+
+.segment-text-input {
+  width: 100%;
+  min-height: auto;
+  height: auto;
+  background-color: transparent;
+  border: none;
+  color: var(--text-high);
+  font-size: var(--font-size-md);
+  padding: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+  line-height: var(--line-height-normal);
+  box-shadow: none;
+  transition: background-color 0.2s, padding 0.2s;
+  border-radius: 0;
+  padding-right: 40px; /* Отступ для кнопки */
+}
+
+.segment-text-input:focus {
+  background-color: rgba(var(--highlight-color-rgb), 0.03);
+  padding: 4px 8px;
+  margin: -4px -8px;
+}
+
+.edit-segment-btn,
+.save-segment-btn {
+  display: none;
+  background: none;
+  border: none;
+  padding: 6px;
+  color: var(--text-medium);
+  cursor: pointer;
+  font-size: 16px;
+  border-radius: var(--radius-sm);
+  opacity: 0.7;
+  transition: color 0.2s, opacity 0.2s;
+  min-width: 32px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  position: absolute; /* Делаем кнопку абсолютно позиционированной */
+  right: 0; /* Размещаем справа */
+  top: 0; /* Выравниваем по верхнему краю */
+}
+
+.transcript-segment:hover .edit-segment-btn {
+  display: flex;
+}
+
+.edit-segment-btn:hover,
+.save-segment-btn:hover {
+  color: var(--highlight-color);
+  opacity: 1;
+  background-color: rgba(var(--highlight-color-rgb), 0.1);
+}
+
+/* Media query for mobile */
+@media (max-width: 768px) {
+  .edit-segment-btn {
+    display: flex;
+    opacity: 0.7;
+    padding: 3px;
+    min-width: 24px;
+    min-height: 24px;
+    font-size: 14px;
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+  
+  .segment-text-content {
+    padding-right: 28px; /* Меньший отступ на мобильных устройствах */
+  }
+}
+
+/* Ensure speakers-sidebar is visible on desktop */
+@media (min-width: 769px) {
+  .speakers-sidebar {
+    display: flex;
+    max-height: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* Ensuring speakers-sidebar has necessary properties for mobile */
+@media (max-width: 768px) {
+  .speakers-sidebar {
+    width: 100%;
+    height: auto;
+    max-height: 0;
+    overflow: hidden;
+    order: 1;
+    border-bottom: none;
+    border-left: none;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    transition: max-height 0.3s ease-in-out, opacity 0.3s ease;
+    opacity: 0;
+    position: relative; /* Добавляем позиционирование */
+    z-index: 5; /* Слой выше, чем основное содержимое */
+  }
+  
+  .speakers-sidebar.expanded {
+    max-height: 250px;
+    overflow-y: auto;
+    opacity: 1;
+  }
+  
+  /* Показываем переключатель списка спикеров на мобильных */
+  .speakers-mobile-toggle {
+    display: flex;
+  }
+  
+  /* Стили для отображения панели спикеров */
+  .speakers-list {
+    padding-bottom: var(--spacing-3); /* Добавляем отступ снизу */
+  }
+  
+  /* Стили для транскрипта при развернутой панели спикеров */
+  .transcript-content {
+    margin-top: 0;
+  }
+}
+
+/* Desktop-specific styles for main content to center the animation */
+@media (min-width: 769px) {
+  .main-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .main-content .status-animation-container,
+  .main-content > div:only-child {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+} 

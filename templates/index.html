@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Wave to Words - Любое интервью в текст за пару минут{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/css/landing.css">
+{% endblock %}
+
+{% block content %}
+<div class="landing-container">
+  <!-- Секция героя -->
+  <section class="hero-section">
+    <div class="hero-container">
+      <img src="/static/images/wave2words.svg" alt="Wave to Words Logo" class="hero-logo">
+      <h1 class="hero-title">Любое интервью в текст за пару минут</h1>
+      <h2 class="hero-subtitle">Анализируй, а не расшифровывай</h2>
+      <p class="hero-description">Незаменимый инструмент для UX-исследователей и ресерчеров</p>
+      <div class="hero-cta">
+        <a href="{% url 'upload_file' %}" class="cta-button">
+          Попробовать бесплатно
+        </a>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Секция с болевыми точками -->
+  <section class="pain-points-section">
+    <div class="pain-points">
+      <h2 class="pain-points-title">Знакомые проблемы?</h2>
+      <div class="pain-point-container">
+        <div class="pain-point">Записаны 10 интервью — и теперь перед тобой 6 часов аудио, а дедлайн уже завтра?</div>
+        <div class="pain-point">Платишь стенографисту втридорога, чтобы получить текст только к концу недели?</div>
+        <div class="pain-point">Без тебя расшифровка и анализ встанут?</div>
+      </div>
+      <p class="pain-conclusion">Мы знаем, как это исправить</p>
+    </div>
+  </section>
+  
+  <!-- Секция с решением -->
+  <section class="solution-section">
+    <div class="solution-container">
+      <h2 class="solution-title">Как мы решаем твою проблему</h2>
+      <div class="solution-steps">
+        <div class="solution-step">
+          <div class="step-number">1</div>
+          <h3 class="step-title">Загрузи файл</h3>
+          <p class="step-description">Загрузи аудио или видео файл любого формата или вставь ссылку на запись</p>
+        </div>
+        <div class="solution-step">
+          <div class="step-number">2</div>
+          <h3 class="step-title">ИИ расшифровывает</h3>
+          <p class="step-description">Наша система быстро обрабатывает файл с высокой точностью распознавания</p>
+        </div>
+        <div class="solution-step">
+          <div class="step-number">3</div>
+          <h3 class="step-title">Получи текст</h3>
+          <p class="step-description">Скачай готовую расшифровку в удобном формате или работай с ней онлайн</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Секция с преимуществами -->
+  <section class="features-section">
+    <div class="features-container">
+      <h2 class="features-title">Почему Wave to Words?</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-value">5 мин</div>
+          <h3 class="feature-title">Скорость</h3>
+          <p class="feature-description">Вместо 4 часов ручной работы получи готовый текст в считанные минуты</p>
+        </div>
+        
+        <div class="feature-card">
+          <div class="feature-value">95%</div>
+          <h3 class="feature-title">Точность</h3>
+          <p class="feature-description">Наши алгоритмы обеспечивают высокую точность даже при наличии фонового шума</p>
+        </div>
+        
+        <div class="feature-card">
+          <div class="feature-value">×6</div>
+          <h3 class="feature-title">Экономия</h3>
+          <p class="feature-description">В 6 раз дешевле услуг стенографиста при более высокой скорости работы</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Секция с ценовым акцентом -->
+  <section class="pricing-highlight-section">
+    <div class="pricing-highlight">
+      <p>5 рублей в минуту дорого? 4 часа жизни ещё дороже.<br><strong>Трать время на анализ интервью, а не его расшифровку</strong></p>
+    </div>
+  </section>
+  
+  <!-- Секция с форматами -->
+  <section class="formats-section">
+    <div class="formats-container">
+      <h3 class="formats-title">Поддерживаем множество форматов</h3>
+      <div class="format-badges-wrapper">
+        <span class="format-badge">MP3</span>
+        <span class="format-badge">WAV</span>
+        <span class="format-badge">MP4</span>
+        <span class="format-badge">AVI</span>
+        <span class="format-badge">MOV</span>
+        <span class="format-badge">WMA</span>
+        <span class="format-badge">OGG</span>
+        <span class="format-badge">M4A</span>
+        <span class="format-badge">и другие</span>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Секция призыва к действию -->
+  <section class="cta-section">
+    <div class="cta-container">
+      <h2 class="cta-title">Готов к быстрой расшифровке?</h2>
+      <a href="{% url 'upload_file' %}" class="cta-button">
+        Попробовать бесплатно
+      </a>
+      
+      {% if not user.is_authenticated %}
+      <div class="secondary-cta">
+        Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

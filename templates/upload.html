@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Загрузить аудио или видео - Wave to Words{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/css/upload.css">
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-10">
+    <div class="content-container upload-container">
+      <h2 class="upload-heading text-center">Превратить аудио в текст</h2>
+      <p class="text-center body-lg mb-4">
+        Загрузите файл и получите готовую расшифровку
+      </p>
+      
+      <div class="format-badges-container text-center mb-4">
+        <div class="format-badges-wrapper">
+          <span class="format-badge">MP3</span>
+          <span class="format-badge">WAV</span>
+          <span class="format-badge">MP4</span>
+          <span class="format-badge">AVI</span>
+          <span class="format-badge">MOV</span>
+          <span class="format-badge">OGG</span>
+          <span class="format-badge">M4A</span>
+        </div>
+      </div>
+
+      <!-- Сообщение об ошибке -->
+      <div id="errorMessage" class="alert alert-danger mb-4" style="display: none"></div>
+
+      <form id="uploadForm" method="post" enctype="multipart/form-data" action="{% url 'upload_file' %}">
+        {% csrf_token %}
+        
+        <!-- Дроп-бокс для файлов -->
+        <div class="file-drop-container">
+          <input type="file" class="file-input" id="file" name="file" accept="audio/*,video/*" required />
+          <div class="file-drop-area">
+            <div class="file-drop-icon">
+              <i class="bi bi-file-earmark-music"></i>
+            </div>
+            <div class="file-drop-content">
+              <p class="file-select-hint">Перетащите файл сюда или нажмите, чтобы выбрать</p>
+              <p class="file-name-display text-medium" id="fileName"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Прогресс загрузки -->
+        <div class="upload-progress-container" style="display: none;">
+          <div class="progress-label-container">
+            <span class="progress-label">Загрузка файла</span>
+            <span class="progress-percentage">0%</span>
+          </div>
+          <div class="progress progress-common mb-2">
+            <div
+              class="progress-bar progress-bar-common"
+              role="progressbar"
+              style="width: 0%"
+              aria-valuenow="0"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            ></div>
+          </div>
+          <div class="upload-status text-center mb-3">
+            <span id="uploadStatusText" class="text-medium">
+              <i class="bi bi-arrow-repeat spin"></i> Подготовка...
+            </span>
+          </div>
+        </div>
+
+        <!-- Кнопка загрузки -->
+        <div class="upload-actions">
+          <button type="submit" class="upload-btn" id="uploadButton">
+            <i class="bi bi-cloud-arrow-up-fill"></i> Загрузить
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // JavaScript для обработки загрузки файла
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("uploadForm");
+    const fileInput = document.getElementById("file");
+    const fileNameDisplayElement = document.querySelector(".file-name-display");
+    const fileDropArea = document.querySelector(".file-drop-area");
+    const progressBar = document.querySelector(".progress-bar");
+    const progressPercentage = document.querySelector(".progress-percentage");
+    const errorMessage = document.getElementById("errorMessage");
+    const uploadStatus = document.querySelector(".upload-status");
+    const uploadStatusText = document.getElementById("uploadStatusText");
+    const uploadProgressContainer = document.querySelector(".upload-progress-container");
+    const uploadButton = document.getElementById("uploadButton");
+    
+    // Генерируем уникальный ID для отслеживания загрузки
+    function generateUploadId() {
+      return "upload_" + Math.random().toString(36).substring(2, 9) + "_" + Date.now();
+    }
+    const clientUploadId = generateUploadId();
+    // Убрали eventSource - больше не используется
+    
+    // Весь дроп-бокс кликабельный
+    fileDropArea.addEventListener("click", function() {
+      fileInput.click();
+    });
+    
+    // Отображение имени выбранного файла
+    fileInput.addEventListener("change", function() {
+      if (fileInput.files.length > 0) {
+        fileNameDisplayElement.textContent = fileInput.files[0].name;
+        fileNameDisplayElement.style.display = "block";
+        fileDropArea.classList.add("has-file");
+      } else {
+        fileNameDisplayElement.textContent = "";
+        fileNameDisplayElement.style.display = "none";
+        fileDropArea.classList.remove("has-file");
+      }
+    });
+    
+    // Обработка перетаскивания файлов (drag and drop)
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      fileDropArea.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    
+    ['dragenter', 'dragover'].forEach(eventName => {
+      fileDropArea.addEventListener(eventName, function() {
+        fileDropArea.classList.add("drag-active");
+      }, false);
+    });
+    
+    ['dragleave', 'drop'].forEach(eventName => {
+      fileDropArea.addEventListener(eventName, function() {
+        fileDropArea.classList.remove("drag-active");
+      }, false);
+    });
+    
+    fileDropArea.addEventListener("drop", function(e) {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      
+      if (files.length > 0) {
+        fileInput.files = files;
+        fileNameDisplayElement.textContent = files[0].name;
+        fileNameDisplayElement.style.display = "block";
+        fileDropArea.classList.add("has-file");
+      }
+    }, false);
+    
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      
+      const file = fileInput.files[0];
+      if (!file) {
+        showError("Пожалуйста, выберите файл для загрузки");
+        return;
+      }
+      
+      // Проверка размера файла (максимум 2GB)
+      if (file.size > 2 * 1024 * 1024 * 1024) {
+        showError("Размер файла превышает 2GB. Пожалуйста, выберите файл меньшего размера.");
+        return;
+      }
+      
+      // Проверяем тип файла
+      const fileType = file.type;
+      if (!fileType.startsWith('audio/') && !fileType.startsWith('video/')) {
+        showError("Поддерживаются только аудио и видео файлы.");
+        return;
+      }
+      
+      // Скрываем ошибки и показываем прогресс
+      errorMessage.style.display = "none";
+      uploadProgressContainer.style.display = "block";
+      uploadButton.disabled = true;
+      uploadButton.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Загрузка...';
+      
+      // Создаем объект FormData для отправки файла
+      const formData = new FormData(form);
+      formData.append("client_upload_id", clientUploadId);
+      
+      // Начинаем симуляцию прогресса
+      let currentProgress = 0;
+      const progressInterval = setInterval(() => {
+        currentProgress = Math.min(currentProgress + Math.random() * 15, 90);
+        updateProgress(Math.floor(currentProgress));
+        uploadStatusText.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> Обработка файла...`;
+      }, 500);
+      
+      // Fetch API
+      fetch(form.action, {
+        method: "POST",
+        body: formData,
+        credentials: "same-origin",
+      })
+        .then((response) => {
+          if (!response.ok) {
+            return response.json().then((data) => {
+              throw new Error(data.error || "Произошла ошибка при загрузке файла");
+            });
+          }
+          return response.json();
+        })
+        .then((data) => {
+          clearInterval(progressInterval);
+          console.log("Успешный ответ:", data);
+          
+          // Завершаем прогресс и перенаправляем
+          updateProgress(100);
+          uploadStatusText.innerHTML = `<i class="bi bi-check-circle"></i> Готово, переходим...`;
+          
+          // Редирект через короткую задержку
+          setTimeout(function() {
+            window.location.href = data.redirect_url;
+          }, 1000);
+        })
+        .catch((error) => {
+          clearInterval(progressInterval);
+          console.error("Ошибка:", error);
+          showError(error.message);
+          uploadButton.disabled = false;
+          uploadButton.innerHTML = '<i class="bi bi-cloud-arrow-up-fill"></i> Загрузить';
+        });
+    });
+    
+    // Обновление прогресс-бара
+    function updateProgress(value) {
+      progressBar.style.width = value + "%";
+      progressPercentage.textContent = value + "%";
+      progressBar.setAttribute("aria-valuenow", value);
+    }
+    
+    // Отображение ошибки
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.style.display = "block";
+      uploadProgressContainer.style.display = "none";
+      uploadButton.disabled = false;
+      uploadButton.innerHTML = '<i class="bi bi-cloud-arrow-up-fill"></i> Загрузить';
+    }
+    
+    // Функция startProgressMonitoring больше не нужна, так как загрузка происходит синхронно
+  });
+</script>
+{% endblock %}

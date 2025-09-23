@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ошибка транскрибации - Wave to Words</title>
+    <style type="text/css">
+        /* Email-safe CSS reset */
+        body, table, td, p, h1, h2, h3, h4, h5, h6 {
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #1A1A1A;
+            background-color: #f8f9fa;
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+        
+        table {
+            border-collapse: collapse;
+            mso-table-lspace: 0pt;
+            mso-table-rspace: 0pt;
+        }
+        
+        img {
+            border: 0;
+            outline: none;
+            text-decoration: none;
+            -ms-interpolation-mode: bicubic;
+        }
+        
+        a {
+            color: #FF8C00;
+            text-decoration: none;
+        }
+        
+        a:hover {
+            text-decoration: underline;
+        }
+        
+        /* Responsive */
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                width: 100% !important;
+            }
+            
+            .mobile-padding {
+                padding: 15px !important;
+            }
+            
+            .mobile-text-center {
+                text-align: center !important;
+            }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 20px; font-family: Arial, Helvetica, sans-serif; background-color: #f8f9fa;">
+    <!-- Main container -->
+    <table class="email-container" align="center" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); overflow: hidden;">
+        
+        <!-- Header -->
+        <tr>
+            <td style="background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%); background-color: #EF4444; padding: 32px; text-align: center;">
+                <!-- Logo -->
+                <table align="center" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px;">
+                    <tr>
+                        <td style="width: 80px; height: 80px; text-align: center; vertical-align: middle;">
+                            <img src="{{ logo_url }}" alt="Wave to Words Logo" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.3);">
+                        </td>
+                    </tr>
+                </table>
+                
+                <!-- Error Icon -->
+                <div style="font-size: 48px; margin-bottom: 16px;">❌</div>
+                
+                <!-- Title -->
+                <h1 style="font-size: 28px; font-weight: 700; margin: 0 0 12px; line-height: 1.2; color: white; font-family: Arial, Helvetica, sans-serif;">
+                    Ошибка транскрибации
+                </h1>
+                
+                <!-- Subtitle -->
+                <p style="font-size: 16px; margin: 0; color: rgba(255, 255, 255, 0.9); font-family: Arial, Helvetica, sans-serif;">
+                    К сожалению, не удалось обработать ваш файл
+                </p>
+            </td>
+        </tr>
+        
+        <!-- Body -->
+        <tr>
+            <td class="mobile-padding" style="padding: 32px;">
+                
+                <!-- Greeting -->
+                <p style="font-size: 18px; margin: 0 0 24px; color: #1A1A1A; text-align: center; font-family: Arial, Helvetica, sans-serif;">
+                    Здравствуйте, <strong>{{ user_name }}</strong>!<br>
+                    При обработке вашего файла произошла ошибка.
+                </p>
+                
+                <!-- File Info Card -->
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FEF2F2; border-radius: 10px; margin: 24px 0; border-left: 4px solid #EF4444;">
+                    <tr>
+                        <td style="padding: 24px;">
+                            <h3 style="font-size: 18px; font-weight: 600; margin: 0 0 16px; color: #1A1A1A; font-family: Arial, Helvetica, sans-serif;">
+                                📄 Информация о файле
+                            </h3>
+                            
+                            <!-- File name -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 12px;">
+                                <tr>
+                                    <td style="font-weight: 600; color: #717171; padding: 8px 0; font-family: Arial, Helvetica, sans-serif; width: 120px;">
+                                        Название:
+                                    </td>
+                                    <td style="padding: 8px 0; color: #1A1A1A; font-family: Arial, Helvetica, sans-serif; font-weight: 600;">
+                                        {{ transcript_name }}
+                                    </td>
+                                </tr>
+                            </table>
+                            
+                            <!-- Duration -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 12px;">
+                                <tr>
+                                    <td style="font-weight: 600; color: #717171; padding: 8px 0; font-family: Arial, Helvetica, sans-serif; width: 120px;">
+                                        Длительность:
+                                    </td>
+                                    <td style="padding: 8px 0; color: #1A1A1A; font-family: Arial, Helvetica, sans-serif;">
+                                        {{ audio_duration_minutes }} мин.
+                                    </td>
+                                </tr>
+                            </table>
+                            
+                            <!-- Error time -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <tr>
+                                    <td style="font-weight: 600; color: #717171; padding: 8px 0; font-family: Arial, Helvetica, sans-serif; width: 120px;">
+                                        Ошибка:
+                                    </td>
+                                    <td style="padding: 8px 0; color: #1A1A1A; font-family: Arial, Helvetica, sans-serif;">
+                                        {{ error_occurred_at }}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+                
+                <!-- Error Info -->
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FEF2F2; border: 1px solid #FECACA; border-radius: 10px; margin: 24px 0;">
+                    <tr>
+                        <td style="padding: 16px; font-size: 14px; color: #991B1B; font-family: Arial, Helvetica, sans-serif;">
+                            ⚠️ <strong>Причина ошибки:</strong> {{ error_message }}
+                        </td>
+                    </tr>
+                </table>
+                
+                <!-- What to do -->
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0;">
+                    <tr>
+                        <td style="font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #1A1A1A; padding: 0 0 12px 0; font-family: Arial, Helvetica, sans-serif;">
+                            Что делать дальше:
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
+                            🔄 Попробовать загрузить файл заново
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
+                            🔧 Проверить формат файла (поддерживаются MP3, WAV, M4A и др.)
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
+                            📞 Обратиться в поддержку, если ошибка повторяется
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
+                            💰 Ваши минуты уже возвращены на счет
+                        </td>
+                    </tr>
+                </table>
+                
+                <!-- CTA Buttons -->
+                <table align="center" cellpadding="0" cellspacing="0" border="0" style="margin: 32px 0;">
+                    <tr>
+                        <td style="padding: 0 8px;">
+                            <table cellpadding="0" cellspacing="0" border="0" style="display: inline-block;">
+                                <tr>
+                                    <td style="background: linear-gradient(135deg, #FF8C00 0%, #E67E00 100%); background-color: #FF8C00; padding: 16px 24px; border-radius: 10px; text-align: center;">
+                                        <a href="{{ upload_url }}" style="color: white; text-decoration: none; font-weight: 600; font-size: 16px; font-family: Arial, Helvetica, sans-serif;">
+                                            Попробовать снова
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                        <td style="padding: 0 8px;">
+                            <table cellpadding="0" cellspacing="0" border="0" style="display: inline-block;">
+                                <tr>
+                                    <td style="background-color: #6B7280; padding: 16px 24px; border-radius: 10px; text-align: center;">
+                                        <a href="{{ support_url }}" style="color: white; text-decoration: none; font-weight: 600; font-size: 16px; font-family: Arial, Helvetica, sans-serif;">
+                                            Связаться с поддержкой
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+                
+                <!-- Reassurance -->
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #E0F2FE; border: 1px solid #7DD3FC; border-radius: 10px; margin: 24px 0;">
+                    <tr>
+                        <td style="padding: 16px; font-size: 14px; color: #0C4A6E; font-family: Arial, Helvetica, sans-serif;">
+                            💡 <strong>Не переживайте!</strong> Технические сбои случаются редко. Наша команда уже знает о проблеме и работает над её устранением. Вы можете попробовать загрузить файл снова.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        
+        <!-- Footer -->
+        <tr>
+            <td style="background-color: #EAEEF3; padding: 24px; text-align: center; font-size: 14px; color: #717171; border-top: 1px solid #eee; font-family: Arial, Helvetica, sans-serif;">
+                <p style="margin: 0 0 12px;">Мы приносим извинения за неудобства</p>
+                
+                <p style="margin: 12px 0;">
+                    <a href="{{ site_url }}" style="color: #FF8C00; text-decoration: none; margin: 0 12px; font-weight: 500;">Перейти на сайт</a>
+                    <a href="{{ support_url }}" style="color: #FF8C00; text-decoration: none; margin: 0 12px; font-weight: 500;">Поддержка</a>
+                </p>
+                
+                <p style="margin: 16px 0 0; font-size: 12px; opacity: 0.7;">
+                    © 2025 Wave to Words. Все права защищены.
+                </p>
+            </td>
+        </tr>
+    </table>
+</body>
+</html> 

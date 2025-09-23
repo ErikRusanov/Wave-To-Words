@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест настроек SMTP - Wave to Words</title>
+    <style type="text/css">
+        /* Email-safe CSS reset */
+        body, table, td, p, h1, h2, h3, h4, h5, h6 {
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #1A1A1A;
+            background-color: #f8f9fa;
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+        
+        table {
+            border-collapse: collapse;
+            mso-table-lspace: 0pt;
+            mso-table-rspace: 0pt;
+        }
+        
+        img {
+            border: 0;
+            outline: none;
+            text-decoration: none;
+            -ms-interpolation-mode: bicubic;
+        }
+        
+        a {
+            color: #FF8C00;
+            text-decoration: none;
+        }
+        
+        a:hover {
+            text-decoration: underline;
+        }
+        
+        /* Responsive */
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                width: 100% !important;
+            }
+            
+            .mobile-padding {
+                padding: 15px !important;
+            }
+        }
+    </style>
+</head>
+<body style="margin: 0; padding: 20px; font-family: Arial, Helvetica, sans-serif; background-color: #f8f9fa;">
+    <!-- Main container -->
+    <table class="email-container" align="center" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); overflow: hidden;">
+        
+        <!-- Header -->
+        <tr>
+            <td style="background: linear-gradient(135deg, #28A46F 0%, #1E8057 100%); background-color: #28A46F; padding: 32px; text-align: center;">
+                <!-- Logo -->
+                <table align="center" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px;">
+                    <tr>
+                        <td style="width: 80px; height: 80px; text-align: center; vertical-align: middle;">
+                            <img src="{{ logo_url }}" alt="Wave to Words Logo" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.3);">
+                        </td>
+                    </tr>
+                </table>
+                
+                <!-- Title -->
+                <h1 style="font-size: 28px; font-weight: 700; margin: 0 0 12px; line-height: 1.2; color: white; font-family: Arial, Helvetica, sans-serif;">
+                    Тест настроек SMTP
+                </h1>
+                
+                <!-- Subtitle -->
+                <p style="font-size: 16px; margin: 0; color: rgba(255, 255, 255, 0.9); font-family: Arial, Helvetica, sans-serif;">
+                    Wave to Words
+                </p>
+            </td>
+        </tr>
+        
+        <!-- Body -->
+        <tr>
+            <td class="mobile-padding" style="padding: 32px; text-align: center;">
+                
+                <!-- Success icon -->
+                <p style="font-size: 48px; color: #28A46F; margin: 0 0 16px;">✅</p>
+                
+                <!-- Test message -->
+                <p style="font-size: 18px; margin: 0 0 24px; color: #1A1A1A; font-family: Arial, Helvetica, sans-serif;">
+                    <strong>Поздравляем!</strong><br>
+                    Настройки SMTP работают корректно.
+                </p>
+                
+                <!-- Info Box -->
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #EAEEF3; border-radius: 10px; margin: 24px 0; text-align: left;">
+                    <tr>
+                        <td style="padding: 24px;">
+                            <h3 style="font-size: 16px; font-weight: 600; margin: 0 0 12px; color: #1A1A1A; font-family: Arial, Helvetica, sans-serif;">
+                                Информация о тестовой отправке:
+                            </h3>
+                            
+                            <!-- Info items -->
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <tr>
+                                    <td style="font-weight: 600; color: #717171; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.05); font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                        Время отправки:
+                                    </td>
+                                    <td style="color: #1A1A1A; font-family: monospace; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.05); font-size: 14px; text-align: right;">
+                                        {{ sent_time }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: 600; color: #717171; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.05); font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                        SMTP сервер:
+                                    </td>
+                                    <td style="color: #1A1A1A; font-family: monospace; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.05); font-size: 14px; text-align: right;">
+                                        {{ smtp_host }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: 600; color: #717171; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.05); font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                        Порт:
+                                    </td>
+                                    <td style="color: #1A1A1A; font-family: monospace; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.05); font-size: 14px; text-align: right;">
+                                        {{ smtp_port }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: 600; color: #717171; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.05); font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                        Отправитель:
+                                    </td>
+                                    <td style="color: #1A1A1A; font-family: monospace; padding: 12px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.05); font-size: 14px; text-align: right;">
+                                        {{ from_email }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: 600; color: #717171; padding: 12px 0; font-size: 14px; font-family: Arial, Helvetica, sans-serif;">
+                                        Получатель:
+                                    </td>
+                                    <td style="color: #1A1A1A; font-family: monospace; padding: 12px 0; font-size: 14px; text-align: right;">
+                                        {{ recipient_email }}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+                
+                <!-- Additional info -->
+                <p style="font-size: 14px; margin: 24px 0 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
+                    Теперь вы можете создавать пользователей через админку,<br>
+                    и им будут автоматически отправляться красивые письма с данными для входа.
+                </p>
+            </td>
+        </tr>
+        
+        <!-- Footer -->
+        <tr>
+            <td style="background-color: #EAEEF3; padding: 24px; text-align: center; font-size: 14px; color: #717171; border-top: 1px solid #eee; font-family: Arial, Helvetica, sans-serif;">
+                <p style="margin: 0 0 8px; font-size: 12px;">
+                    Это автоматическое тестовое письмо из системы Wave to Words
+                </p>
+                <p style="margin: 0; font-size: 12px; opacity: 0.7;">
+                    © 2024 Wave to Words. Все права защищены.
+                </p>
+            </td>
+        </tr>
+    </table>
+</body>
+</html> 
