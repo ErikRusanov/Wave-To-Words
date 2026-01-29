@@ -86,4 +86,6 @@ pytest.ini
 .ipynb_checkpoints
 
 # mypy
-.mypy_cache/ 
+.mypy_cache/
+
+.claude/

@@ -23,30 +23,30 @@ logger = logging.getLogger("transcripts")
 
 class TranscriptionWorker:
     """
-    Воркер для обработки транскриптов.
-    Берет из БД записи в статусе "В очереди" (queued) и обрабатывает их параллельно.
+    Worker to process transcripts.
+    Fetches records with status "В очереди" (queued) and processes them in parallel.
     """
 
     def __init__(self, batch_size=20, max_workers=None):
         """
-        Инициализация воркера.
+        Initialize worker.
 
         Args:
-            batch_size (int): Максимальное количество транскриптов для одновременной обработки
-            max_workers (int, optional): Максимальное количество потоков для параллельной обработки.
-                                        Если None, будет использовано значение batch_size
+            batch_size (int): Maximum number of transcripts for simultaneous processing
+            max_workers (int, optional): Maximum number of threads for parallel processing.
+                                        If None, will use value batch_size
         """
         self.batch_size = batch_size
         self.max_workers = max_workers if max_workers is not None else batch_size
 
-        # AssemblyAI API параметры
+        # AssemblyAI API parameters
         self.assemblyai_api_key = settings.ASSEMBLYAI_API_KEY
         self.assemblyai_base_url = "https://api.assemblyai.com/v2"
 
     def process_transcripts(self):
         """
-        Обработка транскриптов, находящихся в очереди.
-        Обрабатывает транскрипты параллельно.
+        Process transcripts in queue.
+        Process transcripts in parallel.
 
         Returns:
             int: Количество обработанных транскриптов
@@ -158,7 +158,7 @@ class TranscriptionWorker:
             with open(json_file_path, "r", encoding="utf-8") as f:
                 json_data = json.load(f)
 
-            # Извлекаем ID транскрипта из JSON
+            # Извлекаем ID транскрипта  out of  JSON
             transcript_id = json_data.get("transcript_id")
             if not transcript_id:
                 logger.error(f"ID транскрипта не найден в JSON-файле: {json_file_path}")
@@ -177,7 +177,7 @@ class TranscriptionWorker:
                 logger.error(f"Некорректный формат ID транскрипта: {transcript_id}")
                 return False
 
-            # Получаем результаты транскрипции из JSON
+            # Получаем результаты транскрипции  out of  JSON
             transcription_result = json_data.get("result")
             if not transcription_result:
                 logger.error(
@@ -185,7 +185,7 @@ class TranscriptionWorker:
                 )
                 return False
 
-            # Создаем Speaker и TranscriptSegment на основе данных из JSON
+            # Создаем Speaker и TranscriptSegment на основе данных  out of  JSON
             success = self._create_speakers_and_segments(
                 transcript, transcription_result
             )
@@ -255,7 +255,7 @@ class TranscriptionWorker:
             bool: True в случае успеха, False в случае ошибки
         """
         try:
-            # Получаем utterances из результата транскрипции
+            # Получаем utterances  out of  результата транскрипции
             utterances = transcription_result.get("utterances", [])
             if not utterances:
                 logger.warning(
@@ -327,7 +327,7 @@ class TranscriptionWorker:
                     logger.warning(f"Спикер {speaker_id} не найден в словаре спикеров")
                     continue
 
-                # Извлекаем время начала и окончания для этого utterance из слов
+                # Извлекаем время начала и окончания для этого utterance  out of  слов
                 start_seconds, end_seconds = self._get_utterance_time_range(
                     utterance, words
                 )
@@ -356,16 +356,16 @@ class TranscriptionWorker:
 
     def _get_utterance_time_range(self, utterance, words):
         """
-        Извлекает время начала и окончания для utterance из JSON.
+        Извлекает время начала и окончания для utterance  out of  JSON.
 
         Args:
-            utterance (dict): Utterance из результата транскрипции
+            utterance (dict): Utterance  out of  результата транскрипции
             words (list): Список слов с временными метками (не используется в этой версии)
 
         Returns:
             tuple: (start_seconds, end_seconds)
         """
-        # Получаем значения start и end непосредственно из utterance и конвертируем в секунды
+        # Получаем значения start и end непосредственно  out of  utterance и конвертируем в секунды
         start_ms = utterance.get("start", 0)
         end_ms = utterance.get("end", 0)
 
@@ -386,7 +386,7 @@ class TranscriptionWorker:
 
     def _process_single_transcript(self, transcript):
         """
-        Обрабатывает один транскрипт: получает URL из S3 и отправляет в AssemblyAI для транскрибации.
+        Обрабатывает один транскрипт: получает URL  out of  S3 и отправляет в AssemblyAI для транскрибации.
 
         Args:
             transcript: Объект транскрипта для обработки
@@ -400,13 +400,13 @@ class TranscriptionWorker:
 
         try:
             # Получаем прямую ссылку на файл в S3 для передачи в AssemblyAI
-            logger.info(f"Получение URL файла из S3: {s3_key}")
+            logger.info(f"Получение URL файла  out of  S3: {s3_key}")
             s3_file_url = get_s3_file_url(s3_key)
 
             if not s3_file_url:
-                logger.error(f"Не удалось получить URL файла из S3: {s3_key}")
+                logger.error(f"Не удалось получить URL файла  out of  S3: {s3_key}")
                 transcript.status = "error"
-                transcript.error_message = "Не удалось получить URL файла из S3"
+                transcript.error_message = "Не удалось получить URL файла  out of  S3"
                 transcript.completed_at = timezone.now()
                 transcript.save()
 
@@ -431,7 +431,7 @@ class TranscriptionWorker:
                     # Сохраняем результат транскрибации
                     transcript.text = transcription_result.get("text", "")
 
-                    # Получаем информацию о говорящих из utterances
+                    # Получаем информацию о говорящих  out of  utterances
                     utterances = transcription_result.get("utterances", [])
                     speakers = set()
                     for utterance in utterances:
@@ -564,10 +564,10 @@ class TranscriptionWorker:
             "content-type": "application/json",
         }
 
-        # Получаем настройки из конфигурации
+        # Получаем настройки  out of  конфигурации
         assemblyai_settings = getattr(settings, "ASSEMBLYAI_SETTINGS", {})
 
-        # Формируем параметры транскрибации с использованием настроек из settings.py
+        # Формируем параметры транскрибации с использованием настроек  out of  settings.py
         transcript_params = {
             "audio_url": file_url,  # Прямой URL к файлу в S3
             "punctuate": assemblyai_settings.get("PUNCTUATE", True),
@@ -585,7 +585,7 @@ class TranscriptionWorker:
             transcript_params["language_code"] = language_code
             logger.info(f"Установлен язык: {language_code}")
 
-        # Добавляем настройки диаризации (определения говорящих)
+        # Добавляем настройки диар out of ации (определения говорящих)
         if assemblyai_settings.get("SPEAKER_LABELS", True):
             transcript_params["speaker_labels"] = True
 
@@ -598,11 +598,11 @@ class TranscriptionWorker:
             ):
                 transcript_params["speakers_expected"] = speakers_expected
                 logger.info(
-                    f"Включена диаризация с указанием количества говорящих: {speakers_expected}"
+                    f"Включена диар out of ация с указанием количества говорящих: {speakers_expected}"
                 )
             else:
                 logger.info(
-                    f"Включена диаризация с автоматическим определением количества говорящих"
+                    f"Включена диар out of ация с автоматическим определением количества говорящих"
                 )
 
         # Выводим информацию о настройках транскрибации
@@ -636,7 +636,7 @@ class TranscriptionWorker:
 
                 return polling_response_json
             elif polling_response_json["status"] == "error":
-                error_message = polling_response_json.get("error", "Неизвестная ошибка")
+                error_message = polling_response_json.get("error", "Не out of вестная ошибка")
                 logger.error(f"Ошибка при транскрибации: {error_message}")
                 return None
 
@@ -695,7 +695,7 @@ class TranscriptionWorker:
             )
 
             logger.info(
-                f"Автоматически возвращено {refund_minutes} минут пользователю {user.email} из-за ошибки транскрибации транскрипта {transcript.id}"
+                f"Автоматически возвращено {refund_minutes} минут пользователю {user.email}  out of -за ошибки транскрибации транскрипта {transcript.id}"
             )
 
         except Exception as refund_error:

@@ -193,7 +193,7 @@ def upload_file_to_s3(file, s3_key, on_progress=None, upload_id=None):
 
     # Загружаем файл в S3
     logger.debug(
-        f"Загрузка файла в S3 с ключом: {s3_key}, в бакет: {settings.AWS_STORAGE_BUCKET_NAME}"
+        f"Uploading file to S3 с ключом: {s3_key}, в бакет: {settings.AWS_STORAGE_BUCKET_NAME}"
     )
     s3_client.upload_fileobj(
         file,
@@ -213,7 +213,7 @@ def upload_file_to_s3(file, s3_key, on_progress=None, upload_id=None):
 
 def delete_file_from_s3(s3_key):
     """
-    Удаляет файл из S3 хранилища по ключу
+    Удаляет файл  out of  S3 хранилища по ключу
 
     Args:
         s3_key: Ключ файла в S3
@@ -222,9 +222,9 @@ def delete_file_from_s3(s3_key):
         bool: Успешность удаления
 
     Raises:
-        ClientError: Ошибка при удалении из S3
+        ClientError: Ошибка при удалении  out of  S3
     """
-    logger.debug(f"Начало удаления файла из S3 с ключом: {s3_key}")
+    logger.debug(f"Начало удаления файла  out of  S3 с ключом: {s3_key}")
 
     try:
         # Настраиваем соединение с S3
@@ -241,9 +241,9 @@ def delete_file_from_s3(s3_key):
         )
         logger.debug("Клиент S3 настроен успешно")
 
-        # Удаляем файл из S3
+        # Удаляем файл  out of  S3
         s3_client.delete_object(Bucket=settings.AWS_STORAGE_BUCKET_NAME, Key=s3_key)
-        logger.info(f"Файл с ключом '{s3_key}' успешно удален из S3")
+        logger.info(f"Файл с ключом '{s3_key}' успешно удален  out of  S3")
         return True
 
     except NoCredentialsError:
@@ -255,14 +255,14 @@ def delete_file_from_s3(s3_key):
         logger.error(error_msg, exc_info=True)
         return False
     except Exception as e:
-        error_msg = f"Непредвиденная ошибка при удалении файла из S3: {str(e)}"
+        error_msg = f"Непредвиденная ошибка при удалении файла  out of  S3: {str(e)}"
         logger.error(error_msg, exc_info=True)
         return False
 
 
 def delete_multiple_files_from_s3(s3_keys):
     """
-    Удаляет несколько файлов из S3 хранилища по списку ключей
+    Удаляет несколько файлов  out of  S3 хранилища по списку ключей
 
     Args:
         s3_keys: Список ключей файлов в S3
@@ -271,13 +271,13 @@ def delete_multiple_files_from_s3(s3_keys):
         tuple: (success, errors) - Успешность удаления и список ошибок
 
     Raises:
-        ClientError: Ошибка при удалении из S3
+        ClientError: Ошибка при удалении  out of  S3
     """
     if not s3_keys:
-        logger.warning("Пустой список ключей для удаления из S3")
+        logger.warning("Пустой список ключей для удаления  out of  S3")
         return True, []
 
-    logger.debug(f"Начало пакетного удаления {len(s3_keys)} файлов из S3")
+    logger.debug(f"Начало пакетного удаления {len(s3_keys)} файлов  out of  S3")
 
     try:
         # Настраиваем соединение с S3
@@ -297,7 +297,7 @@ def delete_multiple_files_from_s3(s3_keys):
         # Формируем список объектов для удаления
         objects = [{"Key": key} for key in s3_keys]
 
-        # Удаляем файлы пакетно из S3
+        # Удаляем файлы пакетно  out of  S3
         response = s3_client.delete_objects(
             Bucket=settings.AWS_STORAGE_BUCKET_NAME,
             Delete={"Objects": objects, "Quiet": False},
@@ -307,9 +307,9 @@ def delete_multiple_files_from_s3(s3_keys):
         deleted = response.get("Deleted", [])
         errors = response.get("Errors", [])
 
-        logger.info(f"Успешно удалено {len(deleted)} из {len(s3_keys)} файлов из S3")
+        logger.info(f"Успешно удалено {len(deleted)}  out of  {len(s3_keys)} файлов  out of  S3")
         if errors:
-            logger.warning(f"Ошибки при удалении {len(errors)} файлов из S3: {errors}")
+            logger.warning(f"Ошибки при удалении {len(errors)} файлов  out of  S3: {errors}")
 
         return len(errors) == 0, errors
 
@@ -323,7 +323,7 @@ def delete_multiple_files_from_s3(s3_keys):
         return False, [{"Key": key, "Message": error_msg} for key in s3_keys]
     except Exception as e:
         error_msg = (
-            f"Непредвиденная ошибка при пакетном удалении файлов из S3: {str(e)}"
+            f"Непредвиденная ошибка при пакетном удалении файлов  out of  S3: {str(e)}"
         )
         logger.error(error_msg, exc_info=True)
         return False, [{"Key": key, "Message": error_msg} for key in s3_keys]
@@ -353,7 +353,7 @@ def get_s3_client():
 
 def download_file_from_s3(s3_key, local_file_path):
     """
-    Скачивает файл из S3-совместимого хранилища.
+    Скачивает файл  out of  S3-совместимого хранилища.
 
     Args:
         s3_key (str): Ключ объекта в S3
@@ -373,7 +373,7 @@ def download_file_from_s3(s3_key, local_file_path):
 
         # Скачиваем файл
         logger.info(
-            f"Скачивание файла из бакета {settings.AWS_STORAGE_BUCKET_NAME}, ключ: {s3_key}"
+            f"Скачивание файла  out of  бакета {settings.AWS_STORAGE_BUCKET_NAME}, ключ: {s3_key}"
         )
         s3_client.download_file(
             settings.AWS_STORAGE_BUCKET_NAME, s3_key, local_file_path
@@ -381,10 +381,10 @@ def download_file_from_s3(s3_key, local_file_path):
         logger.info(f"Файл успешно скачан: {local_file_path}")
         return True
     except ClientError as e:
-        logger.error(f"Ошибка при скачивании файла из S3: {str(e)}")
+        logger.error(f"Ошибка при скачивании файла  out of  S3: {str(e)}")
         return False
     except Exception as e:
-        logger.error(f"Непредвиденная ошибка при скачивании файла из S3: {str(e)}")
+        logger.error(f"Непредвиденная ошибка при скачивании файла  out of  S3: {str(e)}")
         return False
 
 
@@ -394,7 +394,7 @@ def get_s3_file_url(s3_key, expires_in=3600):
 
     Args:
         s3_key (str): Ключ объекта в S3
-        expires_in (int): Время жизни ссылки в секундах (по умолчанию 1 час)
+        expires_in (int): Время ж out of ни ссылки в секундах (по умолчанию 1 час)
 
     Returns:
         str: URL для доступа к файлу или None в случае ошибки
@@ -416,10 +416,10 @@ def get_s3_file_url(s3_key, expires_in=3600):
         )
         return url
     except ClientError as e:
-        logger.error(f"Ошибка при создании URL для файла из S3: {str(e)}")
+        logger.error(f"Ошибка при создании URL для файла  out of  S3: {str(e)}")
         return None
     except Exception as e:
         logger.error(
-            f"Непредвиденная ошибка при создании URL для файла из S3: {str(e)}"
+            f"Непредвиденная ошибка при создании URL для файла  out of  S3: {str(e)}"
         )
         return None

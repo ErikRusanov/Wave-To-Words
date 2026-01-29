@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
   const form = document.getElementById("uploadForm");
-  if (!form) return; // Выходим, если формы нет на странице
+  if (!form) return; // Exit if form is not on page
   
   const progressBar = document.querySelector(".progress");
   const progressValue = document.querySelector(".progress-bar");
@@ -10,16 +10,16 @@ document.addEventListener("DOMContentLoaded", function () {
   const errorMessage = document.getElementById("errorMessage");
   const submitButton = form.querySelector('button[type="submit"]');
 
-  // Скрываем все элементы прогресса при загрузке страницы
+  // Hide all progress elements on page load
   progressBar.style.display = "none";
   uploadStatus.style.display = "none";
   transcriptDetails.style.display = "none";
 
-  // Убрали переменные для SSE - больше не используются
-  let isUploading = false; // Флаг для отслеживания состояния загрузки
-  let fileData = null; // Сохраняем данные о файле
+  // Removed SSE variables - no longer used
+  let isUploading = false; // Flag to track upload state
+  let fileData = null; // Save file data
 
-  // Получаем CSRF токен из cookie
+  // Get CSRF token from cookie
   function getCookie(name) {
     let cookieValue = null;
     if (document.cookie && document.cookie !== "") {
@@ -36,49 +36,49 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   const csrftoken = getCookie("csrftoken");
 
-  // Убрали функцию initEventSource - больше не используется для избежания постоянных обновлений
+  // Removed initEventSource function - no longer used to avoid constant updates
 
-  // Функция для обновления информации о файле
+  // Function to update file information
   function updateFileInfo(fileData) {
     console.log(`Обновление информации о файле, статус: ${fileData.status}`);
     
-    // Обновляем информацию в блоке деталей
+    // Update information in details block
     document.getElementById("fileName").textContent = fileData.name || "";
     document.getElementById("fileSize").textContent = formatBytes(fileData.file_size_bytes || 0);
     document.getElementById("duration").textContent = formatTime(fileData.audio_duration_seconds || 0);
     
-    // Формируем статус для отображения
-    let statusDisplay = 'Неизвестно';
+    // Format status for display
+    let statusDisplay = 'Unknown';
     switch (fileData.status) {
         case 'queued':
-            statusDisplay = 'В очереди';
+            statusDisplay = 'Queued';
             break;
         case 'processing':
-            statusDisplay = 'Обработка';
+            statusDisplay = 'Processing';
             break;
         case 'completed':
-            statusDisplay = 'Завершено';
+            statusDisplay = 'Completed';
             break;
         case 'waiting_for_transcription':
-            statusDisplay = 'Не запущено';
+            statusDisplay = 'Awaiting Transcription';
             break;
         case 'error':
-            statusDisplay = 'Ошибка';
+            statusDisplay = 'Error';
             break;
         default:
-            statusDisplay = fileData.status || 'Неизвестно';
+            statusDisplay = fileData.status || 'Unknown';
     }
     
-    // Устанавливаем статус с соответствующим классом
+    // Set status with corresponding class
     const statusElement = document.getElementById("status");
     statusElement.textContent = statusDisplay;
     
-    // Очищаем предыдущие классы статуса
+    // Clear previous status classes
     statusElement.className = '';
     statusElement.classList.add('file-status', `file-status-${fileData.status}`);
   }
 
-  // Функция для создания уникального ID загрузки
+  // Function to create unique upload ID
   function generateUploadId() {
     return "upload_" + Math.random().toString(36).substr(2, 9) + "_" + Date.now();
   }
@@ -86,15 +86,15 @@ document.addEventListener("DOMContentLoaded", function () {
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     
-    // Проверяем, не происходит ли уже загрузка
+    // Check if upload is already in progress
     if (isUploading) {
       console.log("Загрузка уже выполняется, игнорируем новый запрос");
       return;
     }
 
-    // Скрываем сообщения об ошибках при новой попытке
+    // Hide error messages on new attempt
     errorMessage.style.display = "none";
-    // Скрываем блок с информацией о файле при новой загрузке
+    // Hide file information block on new upload
     transcriptDetails.style.display = "none";
 
     const formData = new FormData(form);

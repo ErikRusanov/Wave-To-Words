@@ -11,35 +11,35 @@ logger = logging.getLogger(__name__)
 
 def send_critical_error_email(error_type, error_message, context=None):
     """
-    Отправляет email администратору о критической ошибке
+    Send email to admin about critical error.
 
     Args:
-        error_type: Тип ошибки (например, "Транскрипция", "Система")
-        error_message: Сообщение об ошибке
-        context: Дополнительный контекст (словарь)
+        error_type: Error type (e.g., "Transcription", "System")
+        error_message: Error message
+        context: Additional context (dict)
     """
     try:
         admin_email = getattr(settings, "ADMIN_EMAIL", None)
         if not admin_email:
             logger.warning(
-                "ADMIN_EMAIL не настроен в settings, пропускаем отправку уведомления"
+                "ADMIN_EMAIL not configured in settings, skipping notification"
             )
             return False
 
-        # Подготавливаем контекст для шаблона
+        # Prepare context for template
         email_context = {
             "error_type": error_type,
             "error_message": error_message,
-            "timestamp": datetime.now().strftime("%d.%m.%Y %H:%M:%S"),
+            "timestamp": datetime.now().strftime("%m/%d/%Y %H:%M:%S"),
             "logo_url": getattr(settings, "COMPANY_LOGO_URL", ""),
             "context": context or {},
         }
 
-        # Рендерим HTML шаблон
-        subject = f"🚨 Критическая ошибка - {error_type}"
+        # Render HTML template
+        subject = f"🚨 Critical Error - {error_type}"
         html_content = render_to_string("emails/critical_error.html", email_context)
 
-        # Создаем HTML письмо
+        # Create HTML email
         email = EmailMultiAlternatives(
             subject=subject,
             body=html_content,
@@ -48,26 +48,26 @@ def send_critical_error_email(error_type, error_message, context=None):
         )
         email.content_subtype = "html"
 
-        # Отправляем письмо
+        # Send email
         email.send()
 
         logger.info(
-            f"Уведомление о критической ошибке отправлено администратору: {admin_email}"
+            f"Critical error notification sent to admin: {admin_email}"
         )
         return True
 
     except Exception as e:
-        logger.error(f"Ошибка при отправке email администратору: {str(e)}")
+        logger.error(f"Error sending email to admin: {str(e)}")
         return False
 
 
 def send_transcript_error_email(transcript, error_message):
     """
-    Отправляет email администратору об ошибке транскрипции
+    Send email to admin about transcription error.
 
     Args:
-        transcript: Объект транскрипции
-        error_message: Сообщение об ошибке
+        transcript: Transcript object
+        error_message: Error message
     """
     context = {
         "transcript_id": str(transcript.id),
@@ -77,34 +77,34 @@ def send_transcript_error_email(transcript, error_message):
         "file_size": transcript.file_size_bytes,
         "audio_duration": transcript.audio_duration_seconds,
         "s3_key": transcript.s3_key,
-        "created_at": transcript.created_at.strftime("%d.%m.%Y %H:%M:%S"),
+        "created_at": transcript.created_at.strftime("%m/%d/%Y %H:%M:%S"),
     }
 
     return send_critical_error_email(
-        error_type="Ошибка транскрипции", error_message=error_message, context=context
+        error_type="Transcription Error", error_message=error_message, context=context
     )
 
 
 class AdminEmailHandler(logging.Handler):
     """
-    Кастомный handler для отправки критических ошибок администратору
+    Custom handler to send critical errors to admin.
     """
 
     def emit(self, record):
         """
-        Отправляет email при получении ERROR или CRITICAL логов
+        Send email on ERROR or CRITICAL logs.
         """
         try:
-            # Отправляем только ERROR и CRITICAL
+            # Only send ERROR and CRITICAL logs
             if record.levelno >= logging.ERROR:
-                # Формируем сообщение об ошибке
+                # Format error message
                 error_message = self.format(record)
 
-                # Добавляем traceback если есть
+                # Add traceback if available
                 if record.exc_info:
                     error_message += f"\n\nTraceback:\n{''.join(traceback.format_exception(*record.exc_info))}"
 
-                # Контекст с информацией о логе
+                # Context with log information
                 context = {
                     "logger_name": record.name,
                     "module": record.module,
@@ -115,13 +115,13 @@ class AdminEmailHandler(logging.Handler):
                     "process": record.process,
                 }
 
-                # Отправляем уведомление
+                # Send notification
                 send_critical_error_email(
-                    error_type=f"Системная ошибка - {record.levelname}",
+                    error_type=f"System Error - {record.levelname}",
                     error_message=error_message,
                     context=context,
                 )
 
         except Exception:
-            # Не логируем ошибки в самом handler'е чтобы избежать рекурсии
+            # Don't log errors in handler to avoid recursion
             pass

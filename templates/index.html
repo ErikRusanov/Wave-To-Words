@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Wave to Words - Любое интервью в текст за пару минут{% endblock %}
+{% block title %}Wave to Words - Convert Any Interview to Text in Minutes{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/css/landing.css">
@@ -8,73 +8,73 @@
 
 {% block content %}
 <div class="landing-container">
-  <!-- Секция героя -->
+  <!-- Hero section -->
   <section class="hero-section">
     <div class="hero-container">
       <img src="/static/images/wave2words.svg" alt="Wave to Words Logo" class="hero-logo">
-      <h1 class="hero-title">Любое интервью в текст за пару минут</h1>
-      <h2 class="hero-subtitle">Анализируй, а не расшифровывай</h2>
-      <p class="hero-description">Незаменимый инструмент для UX-исследователей и ресерчеров</p>
+      <h1 class="hero-title">Convert Any Interview to Text in Minutes</h1>
+      <h2 class="hero-subtitle">Analyze, don't transcribe</h2>
+      <p class="hero-description">Essential tool for UX researchers and user research professionals</p>
       <div class="hero-cta">
         <a href="{% url 'upload_file' %}" class="cta-button">
-          Попробовать бесплатно
+          Try for Free
         </a>
       </div>
     </div>
   </section>
   
-  <!-- Секция с болевыми точками -->
+  <!-- Pain points section -->
   <section class="pain-points-section">
     <div class="pain-points">
-      <h2 class="pain-points-title">Знакомые проблемы?</h2>
+      <h2 class="pain-points-title">Familiar problems?</h2>
       <div class="pain-point-container">
-        <div class="pain-point">Записаны 10 интервью — и теперь перед тобой 6 часов аудио, а дедлайн уже завтра?</div>
-        <div class="pain-point">Платишь стенографисту втридорога, чтобы получить текст только к концу недели?</div>
-        <div class="pain-point">Без тебя расшифровка и анализ встанут?</div>
+        <div class="pain-point">Recorded 10 interviews and now you're facing 6 hours of audio with tomorrow's deadline?</div>
+        <div class="pain-point">Paying a transcriber premium rates to get the text by end of week?</div>
+        <div class="pain-point">Everything stops without you to handle transcription and analysis?</div>
       </div>
-      <p class="pain-conclusion">Мы знаем, как это исправить</p>
+      <p class="pain-conclusion">We know how to fix this</p>
     </div>
   </section>
   
-  <!-- Секция с решением -->
+  <!-- Solution section -->
   <section class="solution-section">
     <div class="solution-container">
-      <h2 class="solution-title">Как мы решаем твою проблему</h2>
+      <h2 class="solution-title">How We Solve Your Problem</h2>
       <div class="solution-steps">
         <div class="solution-step">
           <div class="step-number">1</div>
-          <h3 class="step-title">Загрузи файл</h3>
-          <p class="step-description">Загрузи аудио или видео файл любого формата или вставь ссылку на запись</p>
+          <h3 class="step-title">Upload File</h3>
+          <p class="step-description">Upload any audio or video file or paste a link to the recording</p>
         </div>
         <div class="solution-step">
           <div class="step-number">2</div>
-          <h3 class="step-title">ИИ расшифровывает</h3>
-          <p class="step-description">Наша система быстро обрабатывает файл с высокой точностью распознавания</p>
+          <h3 class="step-title">AI Transcribes</h3>
+          <p class="step-description">Our system quickly processes the file with high recognition accuracy</p>
         </div>
         <div class="solution-step">
           <div class="step-number">3</div>
-          <h3 class="step-title">Получи текст</h3>
-          <p class="step-description">Скачай готовую расшифровку в удобном формате или работай с ней онлайн</p>
+          <h3 class="step-title">Get Text</h3>
+          <p class="step-description">Download the finished transcription in a convenient format or work with it online</p>
         </div>
       </div>
     </div>
   </section>
   
-  <!-- Секция с преимуществами -->
+  <!-- Features section -->
   <section class="features-section">
     <div class="features-container">
-      <h2 class="features-title">Почему Wave to Words?</h2>
+      <h2 class="features-title">Why Wave to Words?</h2>
       <div class="features-grid">
         <div class="feature-card">
-          <div class="feature-value">5 мин</div>
-          <h3 class="feature-title">Скорость</h3>
-          <p class="feature-description">Вместо 4 часов ручной работы получи готовый текст в считанные минуты</p>
+          <div class="feature-value">5 min</div>
+          <h3 class="feature-title">Speed</h3>
+          <p class="feature-description">Get finished text in minutes instead of 4 hours of manual work</p>
         </div>
         
         <div class="feature-card">
           <div class="feature-value">95%</div>
-          <h3 class="feature-title">Точность</h3>
-          <p class="feature-description">Наши алгоритмы обеспечивают высокую точность даже при наличии фонового шума</p>
+          <h3 class="feature-title">Accuracy</h3>
+          <p class="feature-description">Our algorithms ensure high accuracy even with background noise</p>
         </div>
         
         <div class="feature-card">
@@ -116,7 +116,7 @@
     <div class="cta-container">
       <h2 class="cta-title">Готов к быстрой расшифровке?</h2>
       <a href="{% url 'upload_file' %}" class="cta-button">
-        Попробовать бесплатно
+        Try for Free
       </a>
       
       {% if not user.is_authenticated %}

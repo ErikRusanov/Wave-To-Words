@@ -23,28 +23,28 @@ from .utils.audio import extract_audio_from_file
 from .utils.export import export_to_docx
 from .utils.storage import check_s3_connection, generate_s3_key
 
-# Настройка логирования
+# Configure logging
 logger = logging.getLogger(__name__)
 
-# Словарь для хранения информации о загрузках
+# Dictionary for storing upload information
 active_uploads = {}
 
-# Словарь для хранения информации о временных файлах
+# Dictionary for storing temporary file information
 temp_files = {}
 
-# Thread pool для асинхронной обработки
+# Thread pool for asynchronous processing
 executor = ThreadPoolExecutor(max_workers=4)
 
 
 def get_audio_duration_from_file(file_path):
     """
-    Определяет длительность аудио из файла по пути
+    Determine audio duration from file path.
     """
     try:
         import json
         import subprocess
 
-        # Используем ffprobe для получения информации о файле
+        # Use ffprobe to get file information
         cmd = [
             "ffprobe",
             "-v",
@@ -62,11 +62,11 @@ def get_audio_duration_from_file(file_path):
             duration = float(data["format"]["duration"])
             return duration
         else:
-            logger.error(f"Ошибка ffprobe: {result.stderr}")
+            logger.error(f"ffprobe error: {result.stderr}")
             return 0
 
     except Exception as e:
-        logger.error(f"Ошибка при определении длительности файла {file_path}: {str(e)}")
+        logger.error(f"Error determining file duration {file_path}: {str(e)}")
         return 0
 
 
@@ -76,15 +76,15 @@ def get_audio_duration_from_file(file_path):
 @login_required
 def home(request):
     """
-    Главная страница с последними транскриптами пользователя
+    Home page with user's recent transcripts.
     """
-    # Получаем транскрипты пользователя, отсортированные по дате создания
+    # Get user's transcripts sorted by creation date
     user_transcripts = Transcript.objects.filter(user=request.user).order_by(
         "-created_at"
     )
 
-    # Добавляем пагинацию
-    paginator = Paginator(user_transcripts, 20)  # 20 транскриптов на страницу
+    # Add pagination
+    paginator = Paginator(user_transcripts, 20)  # 20 transcripts per page
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
 
@@ -94,17 +94,17 @@ def home(request):
 @login_required
 def transcript_list(request):
     """
-    Страница со списком всех транскриптов пользователя
+    Page with list of all user transcripts.
     """
-    # Получаем транскрипты пользователя, отсортированные по дате создания
+    # Get user's transcripts sorted by creation date
     user_transcripts = Transcript.objects.filter(user=request.user).order_by(
         "-created_at"
     )
 
-    # Добавляем пагинацию
+    # Add pagination
     paginator = Paginator(
         user_transcripts, 12
-    )  # 12 транскриптов на страницу для плитки
+    )  # 12 transcripts per page for tiles
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
 
@@ -113,19 +113,19 @@ def transcript_list(request):
 
 def update_upload_progress(upload_id, s3_progress, total_progress, message=None):
     """
-    Обновляет информацию о прогрессе загрузки
+    Update upload progress information.
     """
     if upload_id not in active_uploads:
         active_uploads[upload_id] = {}
 
-    # Масштабируем прогресс S3 от 80% до 100%
-    scaled_progress = 80 + (s3_progress * 0.2)  # от 80% до 100%
+    # Scale S3 progress from 80% to 100%
+    scaled_progress = 80 + (s3_progress * 0.2)  # from 80% to 100%
 
     active_uploads[upload_id].update(
         {
             "s3_progress": s3_progress,
             "total_progress": scaled_progress,
-            "message": message or f"Загрузка в хранилище: {s3_progress}%",
+            "message": message or f"Загрузка  to  хранилище: {s3_progress}%",
         }
     )
     logger.debug(
@@ -135,16 +135,16 @@ def update_upload_progress(upload_id, s3_progress, total_progress, message=None)
 
 def mark_upload_completed(upload_id):
     """
-    Отмечает загрузку как завершенную
+    Mark upload as completed.
     """
     if upload_id in active_uploads:
         active_uploads[upload_id]["completed"] = True
         active_uploads[upload_id]["s3_progress"] = 100
         active_uploads[upload_id]["total_progress"] = 100
-        active_uploads[upload_id]["message"] = "Файл загружен, ожидает транскрипции"
+        active_uploads[upload_id]["message"] = "File uploaded, awaiting transcription"
         active_uploads[upload_id]["status"] = "waiting_for_transcription"
         logger.debug(
-            f"Загрузка {upload_id} отмечена как завершенная, статус: waiting_for_transcription"
+            f"Загрузка {upload_id} отмечена как за to ершенная, статус: waiting_for_transcription"
         )
 
 
@@ -159,71 +159,71 @@ def process_file_in_background(
     user_email,
 ):
     """
-    Функция обработки файла в фоновом режиме
+    Function to process file in background.
     """
     try:
-        logger.debug(f"Начало фоновой загрузки файла в S3 с ID: {upload_id}")
+        logger.debug(f"Starting background file upload to S3 with ID: {upload_id}")
 
-        # Обновляем статус для клиента (но без отправки через SSE)
+        # Update status for client (but without sending via SSE)
         if upload_id in active_uploads:
             active_uploads[upload_id].update(
                 {
                     "s3_progress": 0,
                     "total_progress": 50,
-                    "message": "Извлекаем аудио...",
+                    "message": "Extracting audio...",
                 }
             )
 
-        # Извлекаем аудио из видео или оптимизируем аудио
+        # Extract audio from video or optimize audio
         audio_extension = ".mp3"  # По умолчанию используем формат mp3
         audio_file_path = os.path.join(
             os.path.dirname(temp_file_path),
             f"{os.path.splitext(os.path.basename(temp_file_path))[0]}_audio{audio_extension}",
         )
 
-        logger.debug(f"Извлечение аудио из файла: {temp_file_path} в {audio_file_path}")
+        logger.debug(f"Extracting audio from file: {temp_file_path}  to  {audio_file_path}")
 
-        # Обновляем прогресс до 60%
+        # Обно to ляем прогресс до 60%
         if upload_id in active_uploads:
             active_uploads[upload_id].update(
                 {
                     "total_progress": 60,
-                    "message": "Оптимизация аудио для распознавания...",
+                    "message": "Optimizing audio for recognition...",
                 }
             )
 
-        # Убрали имитацию прогресса в реальном времени - больше не нужна
+        # Убрали имитацию прогресса  to  реальном  to ремени - больше не нужна
 
         try:
-            # Определяем, нужно ли извлечение аудио
+            # Determine if audio extraction is needed
             is_video = content_type.startswith("video/")
             is_audio = content_type.startswith("audio/")
 
             if is_video or is_audio:
-                # Извлекаем аудио из видео или оптимизируем аудио файл
+                # Extract audio from video or optimize audio файл
                 extracted_file_path = extract_audio_from_file(
                     temp_file_path, audio_file_path
                 )
                 logger.info(
-                    f"Аудио обработано и сохранено в файл: {extracted_file_path}"
+                    f"Audio processed and saved to file: {extracted_file_path}"
                 )
             else:
-                raise ValueError(f"Неподдерживаемый тип файла: {content_type}")
+                raise ValueError(f"Неподдержи to аемый тип файла: {content_type}")
 
         except Exception as e:
-            logger.error(f"Ошибка при обработке аудио: {str(e)}")
+            logger.error(f"Error processing audio: {str(e)}")
             raise
 
-        # Обновляем прогресс после извлечения аудио
+        # Обно to ляем прогресс после из to лечения аудио
         if upload_id in active_uploads:
             active_uploads[upload_id].update(
                 {
                     "total_progress": 70,
-                    "message": "Подготавливаем к загрузке в хранилище...",
+                    "message": "Подгота to ли to аем к загрузке  to  хранилище...",
                 }
             )
 
-        # Загружаем в S3
+        # Загружаем  to  S3
         s3_client = boto3.client(
             "s3",
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
@@ -233,7 +233,7 @@ def process_file_in_background(
             use_ssl=settings.AWS_S3_USE_SSL,
         )
 
-        # Функция для отслеживания прогресса загрузки в S3
+        # Функция для отслежи to ания прогресса загрузки  to  S3
         def upload_callback(bytes_transferred):
             if upload_id in active_uploads:
                 # Получаем размер файла
@@ -247,10 +247,10 @@ def process_file_in_background(
                 active_uploads[upload_id]["total_progress"] = int(total_progress)
                 active_uploads[upload_id][
                     "message"
-                ] = f"Загружаем в хранилище... {int((bytes_transferred / file_size) * 100)}%"
+                ] = f"Загружаем  to  хранилище... {int((bytes_transferred / file_size) * 100)}%"
 
         logger.info(
-            f"Начинаем загрузку файла {extracted_file_path} в S3 с ключом {s3_key}"
+            f"Начинаем загрузку файла {extracted_file_path}  to  S3 с ключом {s3_key}"
         )
 
         try:
@@ -262,46 +262,46 @@ def process_file_in_background(
                     Callback=upload_callback,
                 )
 
-            logger.info(f"Файл успешно загружен в S3: {s3_key}")
+            logger.info(f"File successfully uploaded to S3: {s3_key}")
         except Exception as e:
-            logger.error(f"Ошибка при загрузке файла в S3: {str(e)}")
+            logger.error(f"Error uploading file to S3: {str(e)}")
             raise
 
-        # Очищаем временные файлы
+        # Очищаем  to ременные файлы
         try:
             if os.path.exists(temp_file_path):
                 os.unlink(temp_file_path)
-                logger.debug(f"Временный файл {temp_file_path} удален")
+                logger.debug(f"Temporary file {temp_file_path} deleted")
 
             if os.path.exists(extracted_file_path):
                 os.unlink(extracted_file_path)
-                logger.debug(f"Извлеченный аудиофайл {extracted_file_path} удален")
+                logger.debug(f"Extracted audio file {extracted_file_path} deleted")
 
-            # Удаляем запись о временном файле
+            # Удаляем запись о  to ременном файле
             if upload_id in temp_files:
                 del temp_files[upload_id]
         except Exception as e:
-            logger.warning(f"Ошибка при удалении временного файла: {str(e)}")
+            logger.warning(f"Ошибка при deletedии  to ременного файла: {str(e)}")
 
-        # Отмечаем загрузку как завершенную
+        # Отмечаем загрузку как за to ершенную
         mark_upload_completed(upload_id)
 
-        # Обновляем статус в базе данных
+        # Обно to ляем статус  to  базе данных
         transcript = Transcript.objects.get(id=transcript_id)
         if transcript.status == "error":
             logger.warning(
-                f"Транскрипт {transcript_id} был помечен как ошибочный, но загрузка в S3 успешна"
+                f"Transcript {transcript_id} marked as error but S3 upload successful"
             )
-        # Устанавливаем статус "waiting_for_transcription" после успешной загрузки
+        # Устана to ли to аем статус "waiting_for_transcription" после успешной загрузки
         transcript.status = "waiting_for_transcription"
         transcript.save()
         logger.info(
-            f"Статус записи в БД {transcript_id} обновлен на 'waiting_for_transcription'"
+            f"Database record status {transcript_id} updated to 'waiting_for_transcription'"
         )
 
-        logger.info(f"Фоновая загрузка для пользователя {user_email} завершена успешно")
+        logger.info(f"Background upload for user {user_email} completed successfully")
 
-        # Находим пользователя и возвращаем ему минуты
+        # Находим пользо to ателя и  to оз to ращаем ему минуты
         from django.contrib.auth import get_user_model
 
         User = get_user_model()
@@ -309,13 +309,13 @@ def process_file_in_background(
         try:
             user = User.objects.get(email=user_email)
 
-            # Проверяем, есть ли транзакция списания для этого транскрипта
+            # Про to еряем, есть ли транзакция списания для этого транскрипта
             deduct_transaction = MinuteTransaction.objects.filter(
                 transcript=transcript, status="deducted"
             ).first()
 
             if deduct_transaction:
-                # Проверяем, не была ли уже сделана транзакция возврата
+                # Про to еряем, не была ли уже сделана транзакция  to оз to рата
                 refund_transaction = MinuteTransaction.objects.filter(
                     transcript=transcript, status="refunded"
                 ).first()
@@ -326,7 +326,7 @@ def process_file_in_background(
                     user.minutes_left += refund_minutes
                     user.save()
 
-                    # Создаем транзакцию возврата
+                    # Создаем транзакцию  to оз to рата
                     MinuteTransaction.objects.create(
                         user=user,
                         transcript=transcript,
@@ -335,70 +335,70 @@ def process_file_in_background(
                     )
 
                     logger.info(
-                        f"Автоматически возвращено {refund_minutes} минут пользователю {user_email} из-за ошибки транскрипции"
+                        f"А to томатически  to оз to ращено {refund_minutes} минут пользо to ателю {user_email} из-за ошибки транскрипции"
                     )
                 else:
                     logger.info(
-                        f"Минуты для транскрипта {transcript.id} уже были возвращены"
+                        f"Минуты для транскрипта {transcript.id} уже были  to оз to ращены"
                     )
             else:
                 logger.info(
-                    f"Транзакция списания для транскрипта {transcript.id} не найдена, возврат не требуется"
+                    f"Транзакция списания для транскрипта {transcript.id} not foundа,  to оз to рат не требуется"
                 )
 
         except User.DoesNotExist:
             logger.error(
-                f"Не удалось найти пользователя {user_email} для возврата минут"
+                f"Не удалось найти пользо to ателя {user_email} для  to оз to рата минут"
             )
         except Exception as refund_error:
-            logger.error(f"Ошибка при возврате минут: {str(refund_error)}")
+            logger.error(f"Error refunding minutes: {str(refund_error)}")
 
     except NoCredentialsError:
-        logger.error("AWS учетные данные не найдены")
-        # Обновляем статус в базе данных
+        logger.error("AWS credentials not found")
+        # Обно to ляем статус  to  базе данных
         try:
             transcript = Transcript.objects.get(id=transcript_id)
             transcript.status = "error"
             transcript.save()
-            logger.info(f"Статус записи в БД {transcript_id} обновлен на 'error'")
+            logger.info(f"Database record status {transcript_id} updated to 'error'")
 
-            # Отправляем уведомление администратору
-            send_transcript_error_email(transcript, "AWS учетные данные не найдены")
+            # Отпра to ляем у to едомление администратору
+            send_transcript_error_email(transcript, "AWS credentials not found")
         except Exception as db_error:
-            logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
+            logger.error(f"Error updating status in database: {str(db_error)}")
 
     except (BotoCoreError, ClientError) as e:
-        logger.error(f"Ошибка при работе с AWS S3: {str(e)}")
-        # Обновляем статус в базе данных
+        logger.error(f"Error working with AWS S3: {str(e)}")
+        # Обно to ляем статус  to  базе данных
         try:
             transcript = Transcript.objects.get(id=transcript_id)
             transcript.status = "error"
             transcript.save()
-            logger.info(f"Статус записи в БД {transcript_id} обновлен на 'error'")
+            logger.info(f"Database record status {transcript_id} updated to 'error'")
 
-            # Отправляем уведомление администратору
+            # Отпра to ляем у to едомление администратору
             send_transcript_error_email(
-                transcript, f"Ошибка при работе с AWS S3: {str(e)}"
+                transcript, f"Error working with AWS S3: {str(e)}"
             )
         except Exception as db_error:
-            logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
+            logger.error(f"Error updating status in database: {str(db_error)}")
 
     except Exception as e:
-        logger.error(f"Ошибка при фоновой загрузке файла: {str(e)}", exc_info=True)
+        logger.error(f"Error during background file upload: {str(e)}", exc_info=True)
 
-        # Обновляем статус в базе данных
+        # Обно to ляем статус  to  базе данных
         try:
             transcript = Transcript.objects.get(id=transcript_id)
             transcript.status = "error"
             transcript.save()
-            logger.info(f"Статус записи в БД {transcript_id} обновлен на 'error'")
+            logger.info(f"Database record status {transcript_id} updated to 'error'")
 
-            # Отправляем уведомление администратору
+            # Отпра to ляем у to едомление администратору
             send_transcript_error_email(
-                transcript, f"Ошибка при фоновой загрузке файла: {str(e)}"
+                transcript, f"Error during background file upload: {str(e)}"
             )
 
-            # Находим пользователя и возвращаем ему минуты
+            # Находим пользо to ателя и  to оз to ращаем ему минуты
             from django.contrib.auth import get_user_model
 
             User = get_user_model()
@@ -406,13 +406,13 @@ def process_file_in_background(
             try:
                 user = User.objects.get(email=user_email)
 
-                # Проверяем, есть ли транзакция списания для этого транскрипта
+                # Про to еряем, есть ли транзакция списания для этого транскрипта
                 deduct_transaction = MinuteTransaction.objects.filter(
                     transcript=transcript, status="deducted"
                 ).first()
 
                 if deduct_transaction:
-                    # Проверяем, не была ли уже сделана транзакция возврата
+                    # Про to еряем, не была ли уже сделана транзакция  to оз to рата
                     refund_transaction = MinuteTransaction.objects.filter(
                         transcript=transcript, status="refunded"
                     ).first()
@@ -423,7 +423,7 @@ def process_file_in_background(
                         user.minutes_left += refund_minutes
                         user.save()
 
-                        # Создаем транзакцию возврата
+                        # Создаем транзакцию  to оз to рата
                         MinuteTransaction.objects.create(
                             user=user,
                             transcript=transcript,
@@ -432,25 +432,25 @@ def process_file_in_background(
                         )
 
                         logger.info(
-                            f"Автоматически возвращено {refund_minutes} минут пользователю {user_email} из-за ошибки транскрипции"
+                            f"А to томатически  to оз to ращено {refund_minutes} минут пользо to ателю {user_email} из-за ошибки транскрипции"
                         )
                     else:
                         logger.info(
-                            f"Минуты для транскрипта {transcript.id} уже были возвращены"
+                            f"Минуты для транскрипта {transcript.id} уже были  to оз to ращены"
                         )
                 else:
                     logger.info(
-                        f"Транзакция списания для транскрипта {transcript.id} не найдена, возврат не требуется"
+                        f"Транзакция списания для транскрипта {transcript.id} not foundа,  to оз to рат не требуется"
                     )
             except User.DoesNotExist:
                 logger.error(
-                    f"Не удалось найти пользователя {user_email} для возврата минут"
+                    f"Не удалось найти пользо to ателя {user_email} для  to оз to рата минут"
                 )
             except Exception as refund_error:
-                logger.error(f"Ошибка при возврате минут: {str(refund_error)}")
+                logger.error(f"Error refunding minutes: {str(refund_error)}")
 
         except Exception as db_error:
-            logger.error(f"Ошибка при обновлении статуса в БД: {str(db_error)}")
+            logger.error(f"Error updating status in database: {str(db_error)}")
 
         finally:
             # Удаляем информацию о загрузке
@@ -469,35 +469,35 @@ def process_file_async(
     user_email,
 ):
     """
-    Асинхронная обработка файла в отдельном потоке
+    Асинхронная обработка файла  to  отдельном потоке
     """
     try:
-        logger.info(f"Начало асинхронной обработки файла {original_filename}")
+        logger.info(f"Starting asynchronous file processing {original_filename}")
 
-        # Извлекаем аудио из видео или оптимизируем аудио
+        # Extract audio from video or optimize audio
         audio_extension = ".mp3"
         audio_file_path = os.path.join(
             os.path.dirname(temp_file_path),
             f"{os.path.splitext(os.path.basename(temp_file_path))[0]}_audio{audio_extension}",
         )
 
-        logger.debug(f"Извлечение аудио из файла: {temp_file_path} в {audio_file_path}")
+        logger.debug(f"Extracting audio from file: {temp_file_path}  to  {audio_file_path}")
 
-        # Определяем, нужно ли извлечение аудио
+        # Determine if audio extraction is needed
         is_video = content_type.startswith("video/")
         is_audio = content_type.startswith("audio/")
 
         extracted_file_path = None
         if is_video or is_audio:
-            # Извлекаем аудио из видео или оптимизируем аудио файл
+            # Extract audio from video or optimize audio файл
             extracted_file_path = extract_audio_from_file(
                 temp_file_path, audio_file_path
             )
-            logger.info(f"Аудио обработано и сохранено в файл: {extracted_file_path}")
+            logger.info(f"Audio processed and saved to file: {extracted_file_path}")
         else:
-            raise ValueError(f"Неподдерживаемый тип файла: {content_type}")
+            raise ValueError(f"Неподдержи to аемый тип файла: {content_type}")
 
-        # Настраиваем S3 клиент
+        # Настраи to аем S3 клиент
         s3_client = boto3.client(
             "s3",
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
@@ -508,10 +508,10 @@ def process_file_async(
         )
 
         logger.info(
-            f"Начинаем загрузку файла {extracted_file_path} в S3 с ключом {s3_key}"
+            f"Начинаем загрузку файла {extracted_file_path}  to  S3 с ключом {s3_key}"
         )
 
-        # Загружаем файл в S3
+        # Загружаем файл  to  S3
         with open(extracted_file_path, "rb") as f:
             s3_client.upload_fileobj(
                 f,
@@ -520,90 +520,90 @@ def process_file_async(
                 ExtraArgs={"ContentType": "audio/mpeg"},
             )
 
-        logger.info(f"Файл успешно загружен в S3: {s3_key}")
+        logger.info(f"File successfully uploaded to S3: {s3_key}")
 
-        # Обновляем статус в базе данных
+        # Обно to ляем статус  to  базе данных
         try:
             transcript = Transcript.objects.get(id=transcript_id)
             transcript.status = "waiting_for_transcription"
             transcript.save()
             logger.info(
-                f"Статус записи в БД {transcript.id} обновлен на 'waiting_for_transcription'"
+                f"Database record status {transcript.id} updated to 'waiting_for_transcription'"
             )
         except Transcript.DoesNotExist:
-            logger.error(f"Транскрипт с ID {transcript_id} не найден")
+            logger.error(f"Transcript с ID {transcript_id} not found")
 
-        # Очищаем временные файлы
+        # Очищаем  to ременные файлы
         for temp_path in [temp_file_path, extracted_file_path]:
             if temp_path and os.path.exists(temp_path):
                 try:
                     os.unlink(temp_path)
-                    logger.debug(f"Временный файл {temp_path} удален")
+                    logger.debug(f"Temporary file {temp_path} deleted")
                 except Exception as cleanup_error:
                     logger.warning(
-                        f"Ошибка при удалении временного файла {temp_path}: {str(cleanup_error)}"
+                        f"Ошибка при deletedии  to ременного файла {temp_path}: {str(cleanup_error)}"
                     )
 
         logger.info(
-            f"Асинхронная обработка файла {original_filename} завершена успешно"
+            f"Асинхронная обработка файла {original_filename} completed successfully"
         )
 
     except Exception as e:
         logger.error(
-            f"Ошибка при асинхронной обработке файла {original_filename}: {str(e)}",
+            f"Error during asynchronous processing файла {original_filename}: {str(e)}",
             exc_info=True,
         )
 
-        # Обновляем статус на ошибку
+        # Обно to ляем статус на ошибку
         try:
             transcript = Transcript.objects.get(id=transcript_id)
             transcript.status = "error"
             transcript.save()
 
-            # Отправляем уведомление администратору
+            # Отпра to ляем у to едомление администратору
             send_transcript_error_email(
-                transcript, f"Ошибка при асинхронной обработке: {str(e)}"
+                transcript, f"Error during asynchronous processing: {str(e)}"
             )
         except Exception as db_error:
-            logger.error(f"Ошибка при обновлении статуса транскрипта: {str(db_error)}")
+            logger.error(f"Error updating transcript status: {str(db_error)}")
 
 
 @login_required
 def upload_file(request):
     """
-    Страница для загрузки аудио/видео файлов.
+    Страница для загрузки аудио/ to идео файло to .
     """
     logger.debug(
-        f"Запрос страницы загрузки файлов от пользователя {request.user.email}"
+        f"Запрос страницы загрузки файло to  от пользо to ателя {request.user.email}"
     )
 
     if request.method == "POST":
         logger.info(
-            f"Начало обработки POST-запроса от пользователя {request.user.email}"
+            f"Начало обработки POST-запроса от пользо to ателя {request.user.email}"
         )
 
         file = request.FILES.get("file")
         if not file:
-            logger.warning("Запрос без файла")
-            return JsonResponse({"error": "Файл не найден"}, status=400)
+            logger.warning("Request without file")
+            return JsonResponse({"error": "Файл not found"}, status=400)
 
         # БЫСТРАЯ ПРОВЕРКА ФАЙЛА
         logger.info(
             f"Получен файл: '{file.name}', размер: {file.size} байт, тип: {file.content_type}"
         )
 
-        # Проверка на допустимый тип файла
+        # Про to ерка на допустимый тип файла
         accepted_types = ["audio/", "video/"]
         if not any(file.content_type.startswith(t) for t in accepted_types):
-            error_msg = f"Недопустимый тип файла: {file.content_type}. Поддерживаются только аудио и видео файлы."
+            error_msg = f"Недопустимый тип файла: {file.content_type}. Поддержи to аются только аудио и  to идео файлы."
             logger.warning(error_msg)
             return JsonResponse({"error": error_msg}, status=400)
 
-        # Проверяем соединение с S3
-        logger.debug("Проверка соединения с S3")
+        # Про to еряем соединение с S3
+        logger.debug("Checking S3 connection")
         s3_connected, s3_message = check_s3_connection()
         if not s3_connected:
-            logger.error(f"Ошибка S3: {s3_message}")
+            logger.error(f"S3 error: {s3_message}")
             return JsonResponse(
                 {"error": f"Ошибка подключения к хранилищу: {s3_message}"}, status=500
             )
@@ -611,9 +611,9 @@ def upload_file(request):
         # Генерируем уникальный S3 ключ
         user_email = request.user.email
         file_id, s3_key = generate_s3_key(user_email, file.name)
-        logger.info(f"Сгенерированный S3 ключ: {s3_key}")
+        logger.info(f"Generated S3 key: {s3_key}")
 
-        # Проверяем есть ли ID загрузки от клиента
+        # Про to еряем есть ли ID загрузки от клиента
         client_upload_id = request.POST.get("client_upload_id")
         upload_id = client_upload_id or str(uuid.uuid4())
 
@@ -628,12 +628,12 @@ def upload_file(request):
                 name=file.name,
                 s3_key=s3_key,
                 file_size_bytes=file.size,
-                audio_duration_seconds=0,  # Временно 0, обновим позже
+                audio_duration_seconds=0,  # Временно 0, обно to им позже
                 status="uploading",
             )
-            logger.info(f"Создана запись в БД с ID: {transcript.id}")
+            logger.info(f"Создана запись  to  БД с ID: {transcript.id}")
 
-            # Сохраняем файл во временное хранилище
+            # Сохраняем файл  to о  to ременное хранилище
             file_extension = os.path.splitext(file.name)[1]
             fd, temp_file_path = tempfile.mkstemp(suffix=file_extension)
 
@@ -642,7 +642,7 @@ def upload_file(request):
                 for chunk in file.chunks():
                     temp_file.write(chunk)
 
-            logger.debug(f"Файл сохранен во временное хранилище: {temp_file_path}")
+            logger.debug(f"Файл сохранен  to о  to ременное хранилище: {temp_file_path}")
 
             # ВОЗВРАЩАЕМ БЫСТРЫЙ ОТВЕТ
             response_data = {
@@ -656,24 +656,24 @@ def upload_file(request):
                 "redirect_url": f"/transcripts/{transcript.id}/",
             }
 
-            logger.info(f"Быстрый ответ отправлен для файла {file.name}")
+            logger.info(f"Быстрый от to ет отпра to лен для файла {file.name}")
 
             # ЗАПУСКАЕМ ОБРАБОТКУ В ФОНЕ
             import threading
 
             def process_in_background():
                 try:
-                    # Используем сохраненный временный файл вместо оригинального
+                    # Используем сохраненный  to ременный файл  to место оригинального
                     logger.debug(f"Начало определения длительности файла: {file.name}")
 
-                    # Определяем длительность аудио из временного файла
+                    # Определяем длительность аудио из  to ременного файла
                     audio_duration = get_audio_duration_from_file(temp_file_path)
 
-                    # Обновляем длительность в БД
+                    # Обно to ляем длительность  to  БД
                     transcript.audio_duration_seconds = int(audio_duration)
                     transcript.save()
 
-                    # Извлекаем аудио
+                    # Из to лекаем аудио
                     audio_extension = ".mp3"
                     audio_file_path = os.path.join(
                         os.path.dirname(temp_file_path),
@@ -684,7 +684,7 @@ def upload_file(request):
                         temp_file_path, audio_file_path
                     )
 
-                    # Загружаем в S3
+                    # Загружаем  to  S3
                     s3_client = boto3.client(
                         "s3",
                         aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
@@ -702,11 +702,11 @@ def upload_file(request):
                             ExtraArgs={"ContentType": "audio/mpeg"},
                         )
 
-                    # Обновляем статус
+                    # Обно to ляем статус
                     transcript.status = "waiting_for_transcription"
                     transcript.save()
 
-                    # Очищаем временные файлы
+                    # Очищаем  to ременные файлы
                     for temp_path in [temp_file_path, extracted_file_path]:
                         if temp_path and os.path.exists(temp_path):
                             try:
@@ -714,17 +714,17 @@ def upload_file(request):
                             except:
                                 pass
 
-                    logger.info(f"Фоновая обработка файла {file.name} завершена")
+                    logger.info(f"Фоно to ая обработка файла {file.name} за to ершена")
 
                 except Exception as e:
-                    logger.error(f"Ошибка в фоновой обработке: {str(e)}")
+                    logger.error(f"Ошибка  to  фоно to ой обработке: {str(e)}")
                     transcript.status = "error"
                     transcript.save()
                     send_transcript_error_email(
-                        transcript, f"Ошибка в фоновой обработке: {str(e)}"
+                        transcript, f"Ошибка  to  фоно to ой обработке: {str(e)}"
                     )
 
-            # Запускаем обработку в отдельном потоке
+            # Запускаем обработку  to  отдельном потоке
             thread = threading.Thread(target=process_in_background)
             thread.daemon = True
             thread.start()
@@ -751,7 +751,7 @@ def upload_file(request):
 @login_required
 def check_upload_status(request, transcript_id):
     """
-    Проверка статуса загрузки файла
+    Про to ерка статуса загрузки файла
     """
     try:
         transcript = Transcript.objects.get(id=transcript_id, user=request.user)
@@ -768,7 +768,7 @@ def check_upload_status(request, transcript_id):
         return JsonResponse(response_data)
 
     except Transcript.DoesNotExist:
-        return JsonResponse({"error": "Транскрипт не найден"}, status=404)
+        return JsonResponse({"error": "Transcript not found"}, status=404)
 
 
 def transcript_detail(request, transcript_id):
@@ -791,7 +791,7 @@ def transcript_detail(request, transcript_id):
         if s3_key.startswith("/"):
             s3_key = s3_key[1:]
 
-        # Формируем полную ссылку для скачивания
+        # Формируем полную ссылку для скачи to ания
         download_url = f"{s3_url}/{s3_bucket}/{s3_key}"
 
         # Форматируем размер файла
@@ -821,30 +821,30 @@ def transcript_detail(request, transcript_id):
             "audio_duration": audio_duration,
         }
 
-        # Если статус транскрипта "Завершено", добавляем информацию о спикерах и транскрипте
+        # Если статус транскрипта "За to ершено", доба to ляем информацию о спикерах и транскрипте
         if transcript.status == "completed":
-            # Получаем всех спикеров для данного транскрипта
+            # Получаем  to сех спикеро to  для данного транскрипта
             speakers = transcript.speakers.all()
 
-            # Изменяем структуру данных для более простого доступа в шаблоне
+            # Изменяем структуру данных для более простого доступа  to  шаблоне
             speaker_data = []
 
-            # Создаем плоский список всех сегментов для нового интерфейса
+            # Создаем плоский список  to сех сегменто to  для но to ого интерфейса
             all_segments = []
 
-            # Для каждого спикера получаем его сегменты и сортируем их по времени начала
+            # Для каждого спикера получаем его сегменты и сортируем их по  to ремени начала
             for speaker in speakers:
                 segments = speaker.segments.all().order_by("start_seconds")
 
-                # Форматируем время начала и окончания для каждого сегмента
+                # Форматируем  to ремя начала и окончания для каждого сегмента
                 formatted_segments = []
                 for segment in segments:
-                    # Форматируем время начала
+                    # Форматируем  to ремя начала
                     start_minutes = int(segment.start_seconds // 60)
                     start_seconds = int(segment.start_seconds % 60)
                     start_time = f"{start_minutes:02d}:{start_seconds:02d}"
 
-                    # Форматируем время окончания
+                    # Форматируем  to ремя окончания
                     end_minutes = int(segment.end_seconds // 60)
                     end_seconds = int(segment.end_seconds % 60)
                     end_time = f"{end_minutes:02d}:{end_seconds:02d}"
@@ -870,21 +870,21 @@ def transcript_detail(request, transcript_id):
                     }
                 )
 
-            # Сортируем все сегменты по времени начала
+            # Сортируем  to се сегменты по  to ремени начала
             all_segments.sort(key=lambda x: x["start_seconds"])
 
-            # Добавляем информацию о спикерах и сегментах в контекст
+            # Доба to ляем информацию о спикерах и сегментах  to  контекст
             context["speakers"] = speakers
             context["speaker_data"] = speaker_data
             context["segments"] = all_segments
 
         return render(request, "transcript_detail.html", context)
     except Transcript.DoesNotExist:
-        logger.warning(f"Транскрипт с ID {transcript_id} не найден")
-        raise Http404(f"Транскрипт с ID {transcript_id} не найден")
+        logger.warning(f"Transcript с ID {transcript_id} not found")
+        raise Http404(f"Transcript с ID {transcript_id} not found")
     except Exception as e:
         logger.error(f"Ошибка при получении транскрипта: {str(e)}", exc_info=True)
-        # Для 500 ошибки нужно просто пробросить исключение выше
+        # Для 500 ошибки нужно просто пробросить исключение  to ыше
         raise
 
 
@@ -905,11 +905,11 @@ def delete_transcript(request, transcript_id):
             ]
             if transcript.status not in allowed_statuses:
                 logger.warning(
-                    f"Попытка удаления транскрипта {transcript_id} в запрещенном статусе '{transcript.status}'"
+                    f"Попытка deletedия транскрипта {transcript_id}  to  запрещенном статусе '{transcript.status}'"
                 )
                 messages.error(
                     request,
-                    "Невозможно удалить транскрипт в статусе обработки. Дождитесь завершения.",
+                    "Не to озможно удалить транскрипт  to  статусе обработки. Дождитесь за to ершения.",
                 )
                 return redirect("transcript_list")
 
@@ -920,42 +920,42 @@ def delete_transcript(request, transcript_id):
             transcript.delete()
 
             logger.info(
-                f"Транскрипт {transcript_id} успешно удален пользователем {request.user}"
+                f"Transcript {transcript_id} успешно deleted пользо to ателем {request.user}"
             )
 
-            # Добавляем сообщение об успешном удалении
-            messages.success(request, f'Транскрипт "{transcript_name}" успешно удален.')
+            # Доба to ляем сообщение об успешном deletedии
+            messages.success(request, f'Transcript "{transcript_name}" успешно deleted.')
 
-            # Перенаправляем на страницу списка транскриптов
+            # Перенапра to ляем на страницу списка транскрипто to 
             return redirect("transcript_list")
         else:
             logger.warning(
-                f"Попытка несанкционированного удаления транскрипта {transcript_id}"
+                f"Попытка несанкциониро to анного deletedия транскрипта {transcript_id}"
             )
-            raise PermissionDenied("У вас нет прав для удаления этого транскрипта")
+            raise PermissionDenied("У  to ас нет пра to  для deletedия этого транскрипта")
 
     except Transcript.DoesNotExist:
         logger.warning(
-            f"Транскрипт с ID {transcript_id} не найден при попытке удаления"
+            f"Transcript с ID {transcript_id} not found при попытке deletedия"
         )
-        raise Http404(f"Транскрипт с ID {transcript_id} не найден")
+        raise Http404(f"Transcript с ID {transcript_id} not found")
     except Exception as e:
         if isinstance(e, PermissionDenied):
             raise
-        logger.error(f"Ошибка при удалении транскрипта: {str(e)}", exc_info=True)
+        logger.error(f"Ошибка при deletedии транскрипта: {str(e)}", exc_info=True)
         raise
 
 
 def handler404(request, exception):
     """
-    Обработчик ошибки 404 (страница не найдена)
+    Обработчик ошибки 404 (страница not foundа)
     """
     return render(request, "404.html", status=404)
 
 
 def handler500(request):
     """
-    Обработчик ошибки 500 (внутренняя ошибка сервера)
+    Обработчик ошибки 500 ( to нутренняя ошибка сер to ера)
     """
     return render(request, "500.html", status=500)
 
@@ -964,9 +964,9 @@ def handler500(request):
 @require_http_methods(["PATCH", "OPTIONS"])
 def update_transcript(request, transcript_id):
     """
-    Обновление данных транскрипта
+    Обно to ление данных транскрипта
     """
-    # Обработка OPTIONS запроса для предварительной проверки CORS
+    # Обработка OPTIONS запроса для пред to арительной про to ерки CORS
     if request.method == "OPTIONS":
         response = JsonResponse({"status": "ok"})
         response["Allow"] = "PATCH, OPTIONS"
@@ -979,21 +979,21 @@ def update_transcript(request, transcript_id):
         # Получаем транскрипт
         transcript = Transcript.objects.get(id=transcript_id)
 
-        # Проверяем, что пользователь имеет право изменять этот транскрипт
+        # Про to еряем, что пользо to атель имеет пра to о изменять этот транскрипт
         if request.user != transcript.user:
             logger.warning(
-                f"Попытка несанкционированного изменения транскрипта {transcript_id}"
+                f"Попытка несанкциониро to анного изменения транскрипта {transcript_id}"
             )
             return JsonResponse(
-                {"error": "У вас нет прав для изменения этого транскрипта"}, status=403
+                {"error": "У  to ас нет пра to  для изменения этого транскрипта"}, status=403
             )
 
-        # Обновляем имя, если оно предоставлено
+        # Обно to ляем имя, если оно предоста to лено
         if "name" in data:
             transcript.name = data["name"]
             logger.info(f"Имя транскрипта {transcript_id} изменено на '{data['name']}'")
 
-        # Обновляем статус, если он предоставлен и валиден
+        # Обно to ляем статус, если он предоста to лен и  to алиден
         if "status" in data:
             valid_statuses = [
                 "uploading",
@@ -1010,7 +1010,7 @@ def update_transcript(request, transcript_id):
                 )
             else:
                 logger.warning(
-                    f"Попытка установить недопустимый статус '{data['status']}' для транскрипта {transcript_id}"
+                    f"Попытка устано to ить недопустимый статус '{data['status']}' для транскрипта {transcript_id}"
                 )
                 return JsonResponse(
                     {"error": f"Недопустимый статус: {data['status']}"}, status=400
@@ -1019,7 +1019,7 @@ def update_transcript(request, transcript_id):
         # Сохраняем изменения
         transcript.save()
 
-        # Возвращаем обновленные данные
+        # Воз to ращаем обно to ленные данные
         return JsonResponse(
             {
                 "id": str(transcript.id),
@@ -1031,49 +1031,49 @@ def update_transcript(request, transcript_id):
 
     except Transcript.DoesNotExist:
         logger.warning(
-            f"Транскрипт с ID {transcript_id} не найден при попытке обновления"
+            f"Transcript с ID {transcript_id} not found при попытке обно to ления"
         )
         return JsonResponse(
-            {"error": f"Транскрипт с ID {transcript_id} не найден"}, status=404
+            {"error": f"Transcript с ID {transcript_id} not found"}, status=404
         )
     except json.JSONDecodeError:
         logger.warning(
-            f"Неверный формат JSON в запросе на обновление транскрипта {transcript_id}"
+            f"Не to ерный формат JSON  to  запросе на обно to ление транскрипта {transcript_id}"
         )
-        return JsonResponse({"error": "Неверный формат данных"}, status=400)
+        return JsonResponse({"error": "Не to ерный формат данных"}, status=400)
     except Exception as e:
-        logger.error(f"Ошибка при обновлении транскрипта: {str(e)}", exc_info=True)
+        logger.error(f"Ошибка при обно to лении транскрипта: {str(e)}", exc_info=True)
         return JsonResponse(
-            {"error": f"Ошибка при обновлении транскрипта: {str(e)}"}, status=500
+            {"error": f"Ошибка при обно to лении транскрипта: {str(e)}"}, status=500
         )
 
 
 def export_transcript_docx(request, transcript_id):
     """
-    Экспортирует транскрипт в формат .docx и возвращает его для скачивания
+    Экспортирует транскрипт  to  формат .docx и  to оз to ращает его для скачи to ания
     """
     try:
         # Получаем транскрипт
         transcript = Transcript.objects.get(id=transcript_id)
 
-        # Проверяем, завершена ли обработка транскрипта
+        # Про to еряем, за to ершена ли обработка транскрипта
         if transcript.status != "completed":
             logger.warning(
-                f"Попытка экспорта незавершенного транскрипта {transcript_id}"
+                f"Попытка экспорта неза to ершенного транскрипта {transcript_id}"
             )
             return JsonResponse(
-                {"error": "Нельзя экспортировать незавершенный транскрипт"}, status=400
+                {"error": "Нельзя экспортиро to ать неза to ершенный транскрипт"}, status=400
             )
 
-        # Генерируем документ и возвращаем его для скачивания
-        logger.info(f"Экспорт транскрипта {transcript_id} в формат .docx")
+        # Генерируем документ и  to оз to ращаем его для скачи to ания
+        logger.info(f"Экспорт транскрипта {transcript_id}  to  формат .docx")
         return export_to_docx(transcript_id)
 
     except Transcript.DoesNotExist:
         logger.warning(
-            f"Транскрипт с ID {transcript_id} не найден при попытке экспорта"
+            f"Transcript с ID {transcript_id} not found при попытке экспорта"
         )
-        raise Http404(f"Транскрипт с ID {transcript_id} не найден")
+        raise Http404(f"Transcript с ID {transcript_id} not found")
     except Exception as e:
         logger.error(f"Ошибка при экспорте транскрипта: {str(e)}", exc_info=True)
         return JsonResponse({"error": "Произошла ошибка при экспорте"}, status=500)
@@ -1082,13 +1082,13 @@ def export_transcript_docx(request, transcript_id):
 @require_http_methods(["PATCH", "OPTIONS"])
 def update_speaker(request, speaker_id):
     """
-    Обновление имени спикера
+    Обно to ление имени спикера
     """
-    # Обработка OPTIONS запроса для предварительной проверки CORS
+    # Обработка OPTIONS запроса для пред to арительной про to ерки CORS
     if request.method == "OPTIONS":
         response = JsonResponse({"status": "ok"})
         response["Allow"] = "PATCH, OPTIONS"
-        # Добавляем CORS заголовки
+        # Доба to ляем CORS заголо to ки
         response["Access-Control-Allow-Origin"] = "*"
         response["Access-Control-Allow-Methods"] = "PATCH, OPTIONS"
         response["Access-Control-Allow-Headers"] = "Content-Type, X-CSRFToken"
@@ -1101,7 +1101,7 @@ def update_speaker(request, speaker_id):
         # Получаем спикера
         speaker = Speaker.objects.get(id=speaker_id)
 
-        # Обновляем имя, если оно предоставлено
+        # Обно to ляем имя, если оно предоста to лено
         if "name" in data:
             old_name = speaker.name
             speaker.name = data["name"]
@@ -1113,30 +1113,30 @@ def update_speaker(request, speaker_id):
             response = JsonResponse(
                 {"id": str(speaker.id), "name": speaker.name, "success": True}
             )
-            # Добавляем CORS заголовки в ответ
+            # Доба to ляем CORS заголо to ки  to  от to ет
             return response
         else:
             response = JsonResponse(
-                {"error": "Имя спикера не предоставлено"}, status=400
+                {"error": "Имя спикера не предоста to лено"}, status=400
             )
             return response
 
     except Speaker.DoesNotExist:
-        logger.warning(f"Спикер с ID {speaker_id} не найден при попытке обновления")
+        logger.warning(f"Спикер с ID {speaker_id} not found при попытке обно to ления")
         response = JsonResponse(
-            {"error": f"Спикер с ID {speaker_id} не найден"}, status=404
+            {"error": f"Спикер с ID {speaker_id} not found"}, status=404
         )
         return response
     except json.JSONDecodeError:
         logger.warning(
-            f"Неверный формат JSON в запросе на обновление спикера {speaker_id}"
+            f"Не to ерный формат JSON  to  запросе на обно to ление спикера {speaker_id}"
         )
-        response = JsonResponse({"error": "Неверный формат данных"}, status=400)
+        response = JsonResponse({"error": "Не to ерный формат данных"}, status=400)
         return response
     except Exception as e:
-        logger.error(f"Ошибка при обновлении спикера: {str(e)}", exc_info=True)
+        logger.error(f"Ошибка при обно to лении спикера: {str(e)}", exc_info=True)
         response = JsonResponse(
-            {"error": f"Ошибка при обновлении спикера: {str(e)}"}, status=500
+            {"error": f"Ошибка при обно to лении спикера: {str(e)}"}, status=500
         )
         return response
 
@@ -1144,13 +1144,13 @@ def update_speaker(request, speaker_id):
 @require_http_methods(["PATCH", "OPTIONS"])
 def update_segment(request, segment_id):
     """
-    Обновление текста сегмента транскрипта
+    Обно to ление текста сегмента транскрипта
     """
-    # Обработка OPTIONS запроса для предварительной проверки CORS
+    # Обработка OPTIONS запроса для пред to арительной про to ерки CORS
     if request.method == "OPTIONS":
         response = JsonResponse({"status": "ok"})
         response["Allow"] = "PATCH, OPTIONS"
-        # Добавляем CORS заголовки
+        # Доба to ляем CORS заголо to ки
         response["Access-Control-Allow-Origin"] = "*"
         response["Access-Control-Allow-Methods"] = "PATCH, OPTIONS"
         response["Access-Control-Allow-Headers"] = "Content-Type, X-CSRFToken"
@@ -1163,11 +1163,11 @@ def update_segment(request, segment_id):
         # Получаем сегмент
         segment = TranscriptSegment.objects.get(id=segment_id)
 
-        # Обновляем текст, если он предоставлен
+        # Обно to ляем текст, если он предоста to лен
         if "text" in data:
             old_text = segment.text
             segment.text = data["text"]
-            # Логируем только первые 50 символов текста для краткости
+            # Логируем только пер to ые 50 сим to оло to  текста для краткости
             logger.info(
                 f"Текст сегмента {segment_id} изменен с '{old_text[:50]}...' на '{data['text'][:50]}...'"
             )
@@ -1176,34 +1176,34 @@ def update_segment(request, segment_id):
             response = JsonResponse(
                 {"id": str(segment.id), "text": segment.text, "success": True}
             )
-            # Добавляем CORS заголовки в ответ
+            # Доба to ляем CORS заголо to ки  to  от to ет
             response["Access-Control-Allow-Origin"] = "*"
             return response
         else:
             response = JsonResponse(
-                {"error": "Текст сегмента не предоставлен"}, status=400
+                {"error": "Текст сегмента не предоста to лен"}, status=400
             )
             response["Access-Control-Allow-Origin"] = "*"
             return response
 
     except TranscriptSegment.DoesNotExist:
-        logger.warning(f"Сегмент с ID {segment_id} не найден при попытке обновления")
+        logger.warning(f"Сегмент с ID {segment_id} not found при попытке обно to ления")
         response = JsonResponse(
-            {"error": f"Сегмент с ID {segment_id} не найден"}, status=404
+            {"error": f"Сегмент с ID {segment_id} not found"}, status=404
         )
         response["Access-Control-Allow-Origin"] = "*"
         return response
     except json.JSONDecodeError:
         logger.warning(
-            f"Неверный формат JSON в запросе на обновление сегмента {segment_id}"
+            f"Не to ерный формат JSON  to  запросе на обно to ление сегмента {segment_id}"
         )
-        response = JsonResponse({"error": "Неверный формат данных"}, status=400)
+        response = JsonResponse({"error": "Не to ерный формат данных"}, status=400)
         response["Access-Control-Allow-Origin"] = "*"
         return response
     except Exception as e:
-        logger.error(f"Ошибка при обновлении сегмента: {str(e)}", exc_info=True)
+        logger.error(f"Ошибка при обно to лении сегмента: {str(e)}", exc_info=True)
         response = JsonResponse(
-            {"error": f"Ошибка при обновлении сегмента: {str(e)}"}, status=500
+            {"error": f"Ошибка при обно to лении сегмента: {str(e)}"}, status=500
         )
         response["Access-Control-Allow-Origin"] = "*"
         return response
@@ -1213,25 +1213,25 @@ def update_segment(request, segment_id):
 @require_http_methods(["POST"])
 def check_minutes_balance(request, transcript_id):
     """
-    Проверяет, достаточно ли минут у пользователя для транскрибации файла
+    Про to еряет, достаточно ли минут у пользо to ателя для транскрибации файла
     """
     try:
         transcript = Transcript.objects.get(id=transcript_id)
 
-        # Проверяем, что пользователь имеет право транскрибировать этот файл
+        # Про to еряем, что пользо to атель имеет пра to о транскрибиро to ать этот файл
         if request.user != transcript.user:
             logger.warning(
-                f"Попытка несанкционированного доступа к транскрипту {transcript_id}"
+                f"Попытка несанкциониро to анного доступа к транскрипту {transcript_id}"
             )
             return JsonResponse(
-                {"error": "У вас нет прав для этого действия"}, status=403
+                {"error": "У  to ас нет пра to  для этого дейст to ия"}, status=403
             )
 
-        # Получаем количество секунд в файле и переводим в минуты
+        # Получаем количест to о секунд  to  файле и пере to одим  to  минуты
         audio_duration_minutes = transcript.audio_duration_seconds / 60
-        required_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+        required_minutes = int(audio_duration_minutes) + 1  # Округляем  to  to ерх
 
-        # Проверяем баланс пользователя
+        # Про to еряем баланс пользо to ателя
         user = request.user
         minutes_left = user.minutes_left
 
@@ -1257,15 +1257,15 @@ def check_minutes_balance(request, transcript_id):
 
     except Transcript.DoesNotExist:
         logger.warning(
-            f"Транскрипт с ID {transcript_id} не найден при проверке баланса минут"
+            f"Transcript с ID {transcript_id} not found при про to ерке баланса минут"
         )
         return JsonResponse(
-            {"error": f"Транскрипт с ID {transcript_id} не найден"}, status=404
+            {"error": f"Transcript с ID {transcript_id} not found"}, status=404
         )
     except Exception as e:
-        logger.error(f"Ошибка при проверке баланса минут: {str(e)}", exc_info=True)
+        logger.error(f"Ошибка при про to ерке баланса минут: {str(e)}", exc_info=True)
         return JsonResponse(
-            {"error": "Произошла ошибка при проверке баланса минут"}, status=500
+            {"error": "Произошла ошибка при про to ерке баланса минут"}, status=500
         )
 
 
@@ -1273,25 +1273,25 @@ def check_minutes_balance(request, transcript_id):
 @require_http_methods(["POST"])
 def deduct_minutes(request, transcript_id):
     """
-    Списывает минуты у пользователя и запускает транскрипцию
+    Списы to ает минуты у пользо to ателя и запускает транскрипцию
     """
     try:
         transcript = Transcript.objects.get(id=transcript_id)
 
-        # Проверяем, что пользователь имеет право изменять этот транскрипт
+        # Про to еряем, что пользо to атель имеет пра to о изменять этот транскрипт
         if request.user != transcript.user:
             logger.warning(
-                f"Попытка несанкционированного доступа к транскрипту {transcript_id}"
+                f"Попытка несанкциониро to анного доступа к транскрипту {transcript_id}"
             )
 
-        # Проверяем, что транскрипт в правильном статусе
+        # Про to еряем, что транскрипт  to  пра to ильном статусе
         if transcript.status != "waiting_for_transcription":
             return JsonResponse(
                 {"error": f"Некорректный статус транскрипта: {transcript.status}"},
                 status=400,
             )
 
-        # Проверяем, нет ли уже транзакции списания для этого транскрипта
+        # Про to еряем, нет ли уже транзакции списания для этого транскрипта
         existing_transaction = MinuteTransaction.objects.filter(
             transcript=transcript, status="deducted"
         ).first()
@@ -1302,11 +1302,11 @@ def deduct_minutes(request, transcript_id):
                 status=400,
             )
 
-        # Получаем количество секунд в файле и переводим в минуты
+        # Получаем количест to о секунд  to  файле и пере to одим  to  минуты
         audio_duration_minutes = transcript.audio_duration_seconds / 60
-        required_minutes = int(audio_duration_minutes) + 1  # Округляем вверх
+        required_minutes = int(audio_duration_minutes) + 1  # Округляем  to  to ерх
 
-        # Проверяем баланс пользователя
+        # Про to еряем баланс пользо to ателя
         user = request.user
         minutes_left = user.minutes_left
 
@@ -1316,7 +1316,7 @@ def deduct_minutes(request, transcript_id):
                 {"success": False, "error": "Недостаточно минут на счете"}, status=400
             )
 
-        # Списываем минуты
+        # Списы to аем минуты
         user.minutes_left -= required_minutes
         user.save()
 
@@ -1325,7 +1325,7 @@ def deduct_minutes(request, transcript_id):
             user=user, transcript=transcript, amount=required_minutes, status="deducted"
         )
 
-        logger.info(f"Списано {required_minutes} минут у пользователя {user.email}")
+        logger.info(f"Списано {required_minutes} минут у пользо to ателя {user.email}")
 
         # Меняем статус транскрипта на "queued"
         transcript.status = "queued"
@@ -1341,9 +1341,9 @@ def deduct_minutes(request, transcript_id):
         )
 
     except Transcript.DoesNotExist:
-        logger.warning(f"Транскрипт с ID {transcript_id} не найден при списании минут")
+        logger.warning(f"Transcript с ID {transcript_id} not found при списании минут")
         return JsonResponse(
-            {"error": f"Транскрипт с ID {transcript_id} не найден"}, status=404
+            {"error": f"Transcript с ID {transcript_id} not found"}, status=404
         )
     except Exception as e:
         logger.error(f"Ошибка при списании минут: {str(e)}", exc_info=True)
@@ -1356,71 +1356,71 @@ def deduct_minutes(request, transcript_id):
 @require_http_methods(["POST"])
 def refund_minutes(request, transcript_id):
     """
-    Возвращает минуты пользователю при ошибке транскрипции
+    Воз to ращает минуты пользо to ателю при ошибке транскрипции
     """
     try:
         transcript = Transcript.objects.get(id=transcript_id)
 
-        # Проверяем, что пользователь имеет право на возврат
+        # Про to еряем, что пользо to атель имеет пра to о на  to оз to рат
         if request.user != transcript.user:
             logger.warning(
-                f"Попытка несанкционированного доступа к транскрипту {transcript_id}"
+                f"Попытка несанкциониро to анного доступа к транскрипту {transcript_id}"
             )
             return JsonResponse(
-                {"error": "У вас нет прав для этого действия"}, status=403
+                {"error": "У  to ас нет пра to  для этого дейст to ия"}, status=403
             )
 
-        # Проверяем, что транскрипт завершился с ошибкой
+        # Про to еряем, что транскрипт за to ершился с ошибкой
         if transcript.status != "error":
             logger.warning(
-                f"Попытка вернуть минуты для транскрипта {transcript_id}, который не в статусе ошибки"
+                f"Попытка  to ернуть минуты для транскрипта {transcript_id}, который не  to  статусе ошибки"
             )
             return JsonResponse(
-                {"error": "Транскрипт не находится в статусе ошибки"}, status=400
+                {"error": "Transcript не находится  to  статусе ошибки"}, status=400
             )
 
-        # Проверяем, есть ли транзакция списания для этого транскрипта
+        # Про to еряем, есть ли транзакция списания для этого транскрипта
         deduct_transaction = MinuteTransaction.objects.filter(
             transcript=transcript, status="deducted"
         ).first()
 
         if not deduct_transaction:
             logger.warning(
-                f"Транзакция списания для транскрипта {transcript_id} не найдена"
+                f"Транзакция списания для транскрипта {transcript_id} not foundа"
             )
             return JsonResponse(
-                {"error": "Транзакция списания для этого транскрипта не найдена"},
+                {"error": "Транзакция списания для этого транскрипта not foundа"},
                 status=400,
             )
 
-        # Проверяем, не была ли уже сделана транзакция возврата
+        # Про to еряем, не была ли уже сделана транзакция  to оз to рата
         refund_transaction = MinuteTransaction.objects.filter(
             transcript=transcript, status="refunded"
         ).first()
 
         if refund_transaction:
             logger.warning(
-                f"Попытка повторного возврата минут для транскрипта {transcript_id}"
+                f"Попытка по to торного  to оз to рата минут для транскрипта {transcript_id}"
             )
             return JsonResponse(
-                {"error": "Минуты для этого транскрипта уже были возвращены"},
+                {"error": "Минуты для этого транскрипта уже были  to оз to ращены"},
                 status=400,
             )
 
-        # Вычисляем, сколько минут нужно вернуть
+        # Вычисляем, сколько минут нужно  to ернуть
         refund_minutes = deduct_transaction.amount
 
-        # Возвращаем минуты
+        # Воз to ращаем минуты
         user = request.user
         user.minutes_left += refund_minutes
         user.save()
 
-        # Создаем транзакцию возврата
+        # Создаем транзакцию  to оз to рата
         MinuteTransaction.objects.create(
             user=user, transcript=transcript, amount=refund_minutes, status="refunded"
         )
 
-        logger.info(f"Возвращено {refund_minutes} минут пользователю {user.email}")
+        logger.info(f"Воз to ращено {refund_minutes} минут пользо to ателю {user.email}")
 
         return JsonResponse(
             {
@@ -1431,12 +1431,12 @@ def refund_minutes(request, transcript_id):
         )
 
     except Transcript.DoesNotExist:
-        logger.warning(f"Транскрипт с ID {transcript_id} не найден при возврате минут")
+        logger.warning(f"Transcript с ID {transcript_id} not found при  to оз to рате минут")
         return JsonResponse(
-            {"error": f"Транскрипт с ID {transcript_id} не найден"}, status=404
+            {"error": f"Transcript с ID {transcript_id} not found"}, status=404
         )
     except Exception as e:
-        logger.error(f"Ошибка при возврате минут: {str(e)}", exc_info=True)
+        logger.error(f"Error refunding minutes: {str(e)}", exc_info=True)
         return JsonResponse(
-            {"error": "Произошла ошибка при возврате минут"}, status=500
+            {"error": "Произошла ошибка при  to оз to рате минут"}, status=500
         )

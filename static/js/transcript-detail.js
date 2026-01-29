@@ -824,27 +824,27 @@ function updateStatusUI(newStatus, oldStatus) {
   switch (newStatus) {
     case 'waiting_for_transcription':
       statusIndicator.classList.add('status-waiting');
-      statusText = 'Не запущено';
+      statusText = 'Awaiting Transcription';
       statusIcon = '<i class="bi bi-pause-circle"></i>';
       break;
     case 'queued':
       statusIndicator.classList.add('status-queued');
-      statusText = 'В очереди';
+      statusText = 'Queued';
       statusIcon = '<i class="bi bi-hourglass-split"></i>';
       break;
     case 'processing':
       statusIndicator.classList.add('status-processing');
-      statusText = 'Обработка';
+      statusText = 'Processing';
       statusIcon = '<i class="bi bi-gear-fill"></i>';
       break;
     case 'completed':
       statusIndicator.classList.add('status-completed');
-      statusText = 'Завершено';
+      statusText = 'Completed';
       statusIcon = '<i class="bi bi-check-circle"></i>';
       break;
     case 'error':
       statusIndicator.classList.add('status-error');
-      statusText = 'Ошибка';
+      statusText = 'Error';
       statusIcon = '<i class="bi bi-exclamation-triangle"></i>';
       break;
     default:

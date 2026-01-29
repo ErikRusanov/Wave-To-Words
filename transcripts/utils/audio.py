@@ -15,7 +15,7 @@ def get_audio_duration(file):
     Определение длительности аудио/видео файла с использованием FFmpeg
 
     Args:
-        file: Файл из request.FILES
+        file: Файл  out of  request.FILES
 
     Returns:
         int: Длительность в секундах
@@ -36,7 +36,7 @@ def get_audio_duration(file):
 
     try:
         # Первый метод: использование ffprobe для получения длительности
-        logger.debug("Попытка использования ffprobe для определения длительности")
+        logger.debug("Attempt использования ffprobe для определения длительности")
         ffprobe_cmd = [
             "ffprobe",
             "-v",
@@ -70,7 +70,7 @@ def get_audio_duration(file):
             logger.warning(f"Ошибка при использовании ffprobe: {str(e)}")
 
         # Второй метод: использование ffmpeg для получения информации
-        logger.debug("Попытка использования ffmpeg для определения длительности")
+        logger.debug("Attempt использования ffmpeg для определения длительности")
         ffmpeg_cmd = ["ffmpeg", "-i", temp_filepath, "-f", "null", "-"]
         logger.debug(f"Запуск команды ffmpeg: {' '.join(ffmpeg_cmd)}")
 
@@ -113,7 +113,7 @@ def get_audio_duration(file):
         return int(estimated_duration)
 
     except Exception as e:
-        # Если произошла непредвиденная ошибка
+        # Если про out of ошла непредвиденная ошибка
         logger.error(
             f"Непредвиденная ошибка при определении длительности: {str(e)}",
             exc_info=True,
@@ -137,7 +137,7 @@ def extract_audio_from_file(
     input_file_path, output_file_path=None, format="mp3", bitrate="128k"
 ):
     """
-    Извлекает аудио из видеофайла или конвертирует аудиофайл в оптимальный формат.
+    Извлекает аудио  out of  видеофайла или конвертирует аудиофайл в оптимальный формат.
 
     Args:
         input_file_path (str): Путь к исходному файлу (видео или аудио)
@@ -147,12 +147,12 @@ def extract_audio_from_file(
         bitrate (str, optional): Битрейт для аудио. По умолчанию 128k.
 
     Returns:
-        str: Путь к извлеченному/преобразованному аудиофайлу
+        str: Путь к  out of влеченному/преобразованному аудиофайлу
 
     Raises:
-        Exception: Если произошла ошибка при конвертации
+        Exception: Если про out of ошла ошибка при конвертации
     """
-    logger.debug(f"Начало извлечения/преобразования аудио из файла: {input_file_path}")
+    logger.debug(f"Начало  out of влечения/преобразования аудио  out of  файла: {input_file_path}")
 
     # Если output_file_path не указан, создаем его на основе input_file_path
     if output_file_path is None:
@@ -164,7 +164,7 @@ def extract_audio_from_file(
     os.makedirs(os.path.dirname(os.path.abspath(output_file_path)), exist_ok=True)
 
     try:
-        # Формируем команду ffmpeg для извлечения/конвертации аудио
+        # Формируем команду ffmpeg для  out of влечения/конвертации аудио
         cmd = [
             "ffmpeg",
             "-i",
@@ -175,9 +175,9 @@ def extract_audio_from_file(
             "-ab",
             bitrate,  # Битрейт аудио
             "-ar",
-            "32000",  # Частота дискретизации, достаточная для распознавания
+            "32000",  # Частота дискрет out of ации, достаточная для распознавания
             "-ac",
-            "1",  # Моно аудио вместо стерео - разумная оптимизация без потери качества для распознавания
+            "1",  # Моно аудио вместо стерео - разумная оптим out of ация без потери качества для распознавания
             "-y",  # Перезаписывать существующий файл
             str(output_file_path),  # Выходной файл
         ]
@@ -189,7 +189,7 @@ def extract_audio_from_file(
             cmd.insert(6, "-q:a")
             cmd.insert(
                 7, "4"
-            )  # Среднее качество (0-высшее, 9-низшее), хорошо для распознавания
+            )  # Среднее качество (0-высшее, 9-н out of шее), хорошо для распознавания
             # Используем joint stereo для незначительного сжатия без существенных потерь
             cmd.insert(8, "-joint_stereo")
             cmd.insert(9, "1")
@@ -206,7 +206,7 @@ def extract_audio_from_file(
             logger.error(f"Ошибка при конвертации: {process.stderr}")
             raise Exception(f"Не удалось конвертировать аудио: {process.stderr}")
 
-        logger.info(f"Аудио успешно извлечено/преобразовано: {output_file_path}")
+        logger.info(f"Аудио успешно  out of влечено/преобразовано: {output_file_path}")
 
         # Вывод информации о размере файла для логирования
         try:
@@ -223,6 +223,6 @@ def extract_audio_from_file(
 
     except Exception as e:
         logger.error(
-            f"Ошибка при извлечении/преобразовании аудио: {str(e)}", exc_info=True
+            f"Ошибка при  out of влечении/преобразовании аудио: {str(e)}", exc_info=True
         )
         raise

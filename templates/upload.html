@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Загрузить аудио или видео - Wave to Words{% endblock %}
+{% block title %}Upload Audio or Video - Wave to Words{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/css/upload.css">
@@ -10,9 +10,9 @@
 <div class="row justify-content-center">
   <div class="col-md-10">
     <div class="content-container upload-container">
-      <h2 class="upload-heading text-center">Превратить аудио в текст</h2>
+      <h2 class="upload-heading text-center">Turn Audio Into Text</h2>
       <p class="text-center body-lg mb-4">
-        Загрузите файл и получите готовую расшифровку
+        Upload a file and get ready transcription
       </p>
       
       <div class="format-badges-container text-center mb-4">
@@ -27,13 +27,13 @@
         </div>
       </div>
 
-      <!-- Сообщение об ошибке -->
+      <!-- Error message -->
       <div id="errorMessage" class="alert alert-danger mb-4" style="display: none"></div>
 
       <form id="uploadForm" method="post" enctype="multipart/form-data" action="{% url 'upload_file' %}">
         {% csrf_token %}
         
-        <!-- Дроп-бокс для файлов -->
+        <!-- File drop box -->
         <div class="file-drop-container">
           <input type="file" class="file-input" id="file" name="file" accept="audio/*,video/*" required />
           <div class="file-drop-area">
@@ -41,16 +41,16 @@
               <i class="bi bi-file-earmark-music"></i>
             </div>
             <div class="file-drop-content">
-              <p class="file-select-hint">Перетащите файл сюда или нажмите, чтобы выбрать</p>
+              <p class="file-select-hint">Drag and drop file here or click to select</p>
               <p class="file-name-display text-medium" id="fileName"></p>
             </div>
           </div>
         </div>
 
-        <!-- Прогресс загрузки -->
+        <!-- Upload progress -->
         <div class="upload-progress-container" style="display: none;">
           <div class="progress-label-container">
-            <span class="progress-label">Загрузка файла</span>
+            <span class="progress-label">Uploading file</span>
             <span class="progress-percentage">0%</span>
           </div>
           <div class="progress progress-common mb-2">
@@ -65,15 +65,15 @@
           </div>
           <div class="upload-status text-center mb-3">
             <span id="uploadStatusText" class="text-medium">
-              <i class="bi bi-arrow-repeat spin"></i> Подготовка...
+              <i class="bi bi-arrow-repeat spin"></i> Preparing...
             </span>
           </div>
         </div>
 
-        <!-- Кнопка загрузки -->
+        <!-- Upload button -->
         <div class="upload-actions">
           <button type="submit" class="upload-btn" id="uploadButton">
-            <i class="bi bi-cloud-arrow-up-fill"></i> Загрузить
+            <i class="bi bi-cloud-arrow-up-fill"></i> Upload
           </button>
         </div>
       </form>
@@ -84,7 +84,7 @@
 
 {% block extra_js %}
 <script>
-  // JavaScript для обработки загрузки файла
+  // JavaScript for file upload processing
   document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("uploadForm");
     const fileInput = document.getElementById("file");
@@ -98,19 +98,19 @@
     const uploadProgressContainer = document.querySelector(".upload-progress-container");
     const uploadButton = document.getElementById("uploadButton");
     
-    // Генерируем уникальный ID для отслеживания загрузки
+    // Generate unique ID for upload tracking
     function generateUploadId() {
       return "upload_" + Math.random().toString(36).substring(2, 9) + "_" + Date.now();
     }
     const clientUploadId = generateUploadId();
-    // Убрали eventSource - больше не используется
+    // Removed eventSource - no longer used
     
-    // Весь дроп-бокс кликабельный
+    // Entire drop box is clickable
     fileDropArea.addEventListener("click", function() {
       fileInput.click();
     });
     
-    // Отображение имени выбранного файла
+    // Display selected file name
     fileInput.addEventListener("change", function() {
       if (fileInput.files.length > 0) {
         fileNameDisplayElement.textContent = fileInput.files[0].name;
@@ -123,7 +123,7 @@
       }
     });
     
-    // Обработка перетаскивания файлов (drag and drop)
+    // Handle file dragging (drag and drop)
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
       fileDropArea.addEventListener(eventName, preventDefaults, false);
     });
@@ -162,28 +162,28 @@
       
       const file = fileInput.files[0];
       if (!file) {
-        showError("Пожалуйста, выберите файл для загрузки");
+        showError("Please select a file to upload");
         return;
       }
       
       // Проверка размера файла (максимум 2GB)
       if (file.size > 2 * 1024 * 1024 * 1024) {
-        showError("Размер файла превышает 2GB. Пожалуйста, выберите файл меньшего размера.");
+        showError("File size exceeds 2GB. Please select a smaller file.");
         return;
       }
       
       // Проверяем тип файла
       const fileType = file.type;
       if (!fileType.startsWith('audio/') && !fileType.startsWith('video/')) {
-        showError("Поддерживаются только аудио и видео файлы.");
+        showError("Only audio and video files are supported.");
         return;
       }
       
-      // Скрываем ошибки и показываем прогресс
+      // Hide errors and show progress
       errorMessage.style.display = "none";
       uploadProgressContainer.style.display = "block";
       uploadButton.disabled = true;
-      uploadButton.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Загрузка...';
+      uploadButton.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Uploading...';
       
       // Создаем объект FormData для отправки файла
       const formData = new FormData(form);
@@ -206,50 +206,50 @@
         .then((response) => {
           if (!response.ok) {
             return response.json().then((data) => {
-              throw new Error(data.error || "Произошла ошибка при загрузке файла");
+              throw new Error(data.error || "An error occurred during file upload");
             });
           }
           return response.json();
         })
         .then((data) => {
           clearInterval(progressInterval);
-          console.log("Успешный ответ:", data);
+          console.log("Successful response:", data);
           
-          // Завершаем прогресс и перенаправляем
+          // Complete progress and redirect
           updateProgress(100);
-          uploadStatusText.innerHTML = `<i class="bi bi-check-circle"></i> Готово, переходим...`;
+          uploadStatusText.innerHTML = `<i class="bi bi-check-circle"></i> Done, redirecting...`;
           
-          // Редирект через короткую задержку
+          // Redirect after short delay
           setTimeout(function() {
             window.location.href = data.redirect_url;
           }, 1000);
         })
         .catch((error) => {
           clearInterval(progressInterval);
-          console.error("Ошибка:", error);
+          console.error("Error:", error);
           showError(error.message);
           uploadButton.disabled = false;
-          uploadButton.innerHTML = '<i class="bi bi-cloud-arrow-up-fill"></i> Загрузить';
+          uploadButton.innerHTML = '<i class="bi bi-cloud-arrow-up-fill"></i> Upload';
         });
     });
     
-    // Обновление прогресс-бара
+    // Update progress bar
     function updateProgress(value) {
       progressBar.style.width = value + "%";
       progressPercentage.textContent = value + "%";
       progressBar.setAttribute("aria-valuenow", value);
     }
     
-    // Отображение ошибки
+    // Display error
     function showError(message) {
       errorMessage.textContent = message;
       errorMessage.style.display = "block";
       uploadProgressContainer.style.display = "none";
       uploadButton.disabled = false;
-      uploadButton.innerHTML = '<i class="bi bi-cloud-arrow-up-fill"></i> Загрузить';
+      uploadButton.innerHTML = '<i class="bi bi-cloud-arrow-up-fill"></i> Upload';
     }
     
-    // Функция startProgressMonitoring больше не нужна, так как загрузка происходит синхронно
+    // startProgressMonitoring function no longer needed as upload is synchronous
   });
 </script>
 {% endblock %}

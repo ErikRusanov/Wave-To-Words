@@ -9,23 +9,23 @@ logger = logging.getLogger(__name__)
 
 def send_transcription_completed_email(transcript):
     """
-    Отправляет email пользователю об успешном завершении транскрибации
+    Send email to user about successful transcription completion.
 
     Args:
-        transcript: Объект транскрипции
+        transcript: Transcript object
 
     Returns:
-        bool: True если письмо отправлено успешно, False если нет
+        bool: True if email sent successfully, False otherwise
     """
     try:
         user = transcript.user
         if not user.email:
             logger.warning(
-                f"У пользователя {user.id} нет email для отправки уведомления"
+                f"User {user.id} has no email to send notification"
             )
             return False
 
-        # Подготавливаем контекст для шаблона
+        # Prepare context for template
         audio_duration_minutes = None
         if transcript.audio_duration_seconds:
             audio_duration_minutes = round(transcript.audio_duration_seconds / 60, 1)
@@ -36,9 +36,9 @@ def send_transcription_completed_email(transcript):
             "transcript_id": str(transcript.id),
             "audio_duration_minutes": audio_duration_minutes,
             "completed_at": (
-                transcript.completed_at.strftime("%d.%m.%Y в %H:%M")
+                transcript.completed_at.strftime("%m/%d/%Y at %H:%M")
                 if transcript.completed_at
-                else "недавно"
+                else "recently"
             ),
             "transcript_url": f"{settings.SITE_URL}/transcripts/{transcript.id}/",
             "site_url": settings.SITE_URL,
@@ -46,13 +46,13 @@ def send_transcription_completed_email(transcript):
             "support_url": getattr(settings, "TELEGRAM_SUPPORT_URL", ""),
         }
 
-        # Рендерим HTML шаблон
-        subject = f"✅ Транскрибация завершена: {transcript.name}"
+        # Render HTML template
+        subject = f"✅ Transcription Completed: {transcript.name}"
         html_content = render_to_string(
             "emails/transcription_completed.html", email_context
         )
 
-        # Создаем HTML письмо
+        # Create HTML email
         email = EmailMultiAlternatives(
             subject=subject,
             body=html_content,
@@ -61,41 +61,41 @@ def send_transcription_completed_email(transcript):
         )
         email.content_subtype = "html"
 
-        # Отправляем письмо
+        # Send email
         email.send()
 
         logger.info(
-            f"Уведомление об успешной транскрибации отправлено пользователю {user.email} для транскрипта {transcript.id}"
+            f"Transcription completion notification sent to {user.email} for transcript {transcript.id}"
         )
         return True
 
     except Exception as e:
         logger.error(
-            f"Ошибка при отправке email об успешной транскрибации пользователю {transcript.user.email}: {str(e)}"
+            f"Error sending transcription completion email to {transcript.user.email}: {str(e)}"
         )
         return False
 
 
 def send_transcription_error_email(transcript, error_message=None):
     """
-    Отправляет email пользователю об ошибке при транскрибации
+    Send email to user about transcription error.
 
     Args:
-        transcript: Объект транскрипции
-        error_message: Дополнительное сообщение об ошибке (необязательно)
+        transcript: Transcript object
+        error_message: Additional error message (optional)
 
     Returns:
-        bool: True если письмо отправлено успешно, False если нет
+        bool: True if email sent successfully, False otherwise
     """
     try:
         user = transcript.user
         if not user.email:
             logger.warning(
-                f"У пользователя {user.id} нет email для отправки уведомления"
+                f"User {user.id} has no email to send notification"
             )
             return False
 
-        # Подготавливаем контекст для шаблона
+        # Prepare context for template
         audio_duration_minutes = None
         if transcript.audio_duration_seconds:
             audio_duration_minutes = round(transcript.audio_duration_seconds / 60, 1)
@@ -105,22 +105,22 @@ def send_transcription_error_email(transcript, error_message=None):
             "transcript_name": transcript.name,
             "transcript_id": str(transcript.id),
             "audio_duration_minutes": audio_duration_minutes,
-            "error_occurred_at": transcript.updated_at.strftime("%d.%m.%Y в %H:%M"),
+            "error_occurred_at": transcript.updated_at.strftime("%m/%d/%Y at %H:%M"),
             "upload_url": f"{settings.SITE_URL}/transcripts/upload/",
             "site_url": settings.SITE_URL,
             "logo_url": getattr(settings, "COMPANY_LOGO_URL", ""),
             "support_url": getattr(settings, "TELEGRAM_SUPPORT_URL", ""),
             "error_message": error_message
-            or "При транскрибации произошла техническая ошибка",
+            or "A technical error occurred during transcription",
         }
 
-        # Рендерим HTML шаблон
-        subject = f"❌ Ошибка транскрибации: {transcript.name}"
+        # Render HTML template
+        subject = f"❌ Transcription Error: {transcript.name}"
         html_content = render_to_string(
             "emails/transcription_error.html", email_context
         )
 
-        # Создаем HTML письмо
+        # Create HTML email
         email = EmailMultiAlternatives(
             subject=subject,
             body=html_content,
@@ -129,16 +129,16 @@ def send_transcription_error_email(transcript, error_message=None):
         )
         email.content_subtype = "html"
 
-        # Отправляем письмо
+        # Send email
         email.send()
 
         logger.info(
-            f"Уведомление об ошибке транскрибации отправлено пользователю {user.email} для транскрипта {transcript.id}"
+            f"Transcription error notification sent to {user.email} for transcript {transcript.id}"
         )
         return True
 
     except Exception as e:
         logger.error(
-            f"Ошибка при отправке email об ошибке транскрибации пользователю {transcript.user.email}: {str(e)}"
+            f"Error sending transcription error email to {transcript.user.email}: {str(e)}"
         )
         return False

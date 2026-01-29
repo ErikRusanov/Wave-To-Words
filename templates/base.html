@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,13 +10,13 @@
     <link rel="shortcut icon" href="/static/images/favicon.ico" type="image/x-icon">
     
     <!-- SEO Meta Tags -->
-    <meta name="description" content="Wave to Words - сервис для преобразования аудио в текст. Загрузите аудиофайл и получите точную текстовую расшифровку.">
-    <meta name="keywords" content="транскрипция, аудио в текст, распознавание речи, расшифровка аудио, транскрибация">
+    <meta name="description" content="Wave to Words - audio to text conversion service. Upload audio files and get accurate text transcription.">
+    <meta name="keywords" content="transcription, audio to text, speech recognition, audio transcription">
     <meta name="author" content="Wave to Words">
-    
+
     <!-- Open Graph / Social Media Meta Tags -->
-    <meta property="og:title" content="{% block og_title %}Wave to Words - Преобразование аудио в текст{% endblock %}">
-    <meta property="og:description" content="{% block og_description %}Загрузите аудиофайл и получите точную текстовую расшифровку{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}Wave to Words - Convert Audio to Text{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Upload audio files and get accurate text transcription{% endblock %}">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ request.build_absolute_uri }}">
     <meta property="og:image" content="{% block og_image %}/static/images/wave2words.png{% endblock %}">
@@ -78,14 +78,14 @@
             <li class="nav-item">
               <a class="nav-link nav-link-animated" href="{% url 'transcript_list' %}">
                 <i class="bi bi-list-ul"></i>
-                <span>Мои транскрипты</span>
+                <span>My Transcripts</span>
               </a>
             </li>
             {% endif %}
             <li class="nav-item">
               <a class="nav-link nav-link-animated" href="{% url 'upload_file' %}">
                 <i class="bi bi-cloud-arrow-up"></i>
-                <span>Загрузить файл</span>
+                <span>Upload File</span>
               </a>
             </li>
           </ul>
@@ -94,20 +94,20 @@
             <div class="nav-item">
               <span class="nav-link minutes-counter">
                 <i class="bi bi-clock"></i>
-                <span>{{ user.minutes_left }} мин</span>
+                <span>{{ user.minutes_left }} min</span>
               </span>
             </div>
             <div class="nav-item">
               <a class="nav-link nav-link-animated logout-link" href="{% url 'logout' %}">
                 <i class="bi bi-box-arrow-right"></i>
-                <span>Выйти</span>
+                <span>Logout</span>
               </a>
             </div>
             {% else %}
             <div class="nav-item">
               <a class="nav-link nav-link-animated login-link" href="{% url 'login' %}">
                 <i class="bi bi-box-arrow-in-right"></i>
-                <span>Войти</span>
+                <span>Login</span>
               </a>
             </div>
             {% endif %}
@@ -121,17 +121,17 @@
       <div class="alert alert-{{ message.tags }}">{{ message }}</div>
       {% endfor %} {% endif %} {% block content %}
       <div class="upload-container">
-        <h2 class="upload-heading">Преобразование аудио в текст</h2>
-        <p class="body-lg">Готовы к магии? Загрузите волну — мы превратим её в слова</p>
+        <h2 class="upload-heading">Convert Audio to Text</h2>
+        <p class="body-lg">Ready for magic? Upload your audio and we'll transform it into words</p>
         <div class="d-grid gap-2 col-md-6 mx-auto mt-5">
-          <a href="{% url 'upload_file' %}" class="btn btn-primary btn-lg">Загрузить файл</a>
+          <a href="{% url 'upload_file' %}" class="btn btn-primary btn-lg">Upload File</a>
         </div>
       </div>
       {% endblock %}
     </div>
 
     <!-- Telegram Support Button -->
-    <a href="{{ settings.TELEGRAM_SUPPORT_URL }}" target="_blank" rel="noopener noreferrer" class="telegram-support-btn" title="Поддержка в Telegram">
+    <a href="{{ settings.TELEGRAM_SUPPORT_URL }}" target="_blank" rel="noopener noreferrer" class="telegram-support-btn" title="Telegram Support">
       <svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
         <path d="M24 48C37.2548 48 48 37.2548 48 24C48 10.7452 37.2548 0 24 0C10.7452 0 0 10.7452 0 24C0 37.2548 10.7452 48 24 48Z" fill="white"/>
         <path d="M10.7548 23.7429L34.0572 14.1715C35.2785 13.6929 36.3644 14.3858 35.9358 16.3286L35.9372 16.3272L32.0287 34.36C31.6787 35.9472 30.7787 36.3115 29.4587 35.5715L23.5301 31.1429L20.6644 33.8929C20.2787 34.2786 19.9558 34.6015 19.2072 34.6015L19.7215 28.5715L31.2216 18.2358C31.8073 17.7286 31.0859 17.4429 30.3073 17.9501L16.0358 26.8643L10.1644 24.9858C8.61438 24.4786 8.57867 23.4715 10.7548 23.7429Z" fill="#FF8C00"/>

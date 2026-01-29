@@ -161,7 +161,7 @@ def export_to_docx(transcript_id):
             content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         )
 
-        # Формируем имя файла из названия транскрипта
+        # Формируем имя файла  out of  названия транскрипта
         safe_filename = (
             transcript.name.replace(" ", "_").replace("/", "_").replace("\\", "_")
         )

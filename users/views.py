@@ -8,7 +8,7 @@ from django.shortcuts import redirect, render
 
 def login_view(request):
     """
-    Представление для входа в систему
+    View for user login.
     """
     if request.method == "POST":
         form = AuthenticationForm(request, data=request.POST)
@@ -18,12 +18,12 @@ def login_view(request):
             user = authenticate(username=username, password=password)
             if user is not None:
                 login(request, user)
-                messages.info(request, f"Вы вошли в систему как {username}")
+                messages.info(request, f"You logged in as {username}")
                 return redirect("home")
             else:
-                messages.error(request, "Неверный email или пароль")
+                messages.error(request, "Invalid email or password")
         else:
-            messages.error(request, "Неверный email или пароль")
+            messages.error(request, "Invalid email or password")
     else:
         form = AuthenticationForm()
 
@@ -32,8 +32,8 @@ def login_view(request):
 
 def logout_view(request):
     """
-    Представление для выхода из системы
+    View for user logout.
     """
     logout(request)
-    messages.success(request, "Вы успешно вышли из системы")
+    messages.success(request, "You have successfully logged out")
     return redirect("home")

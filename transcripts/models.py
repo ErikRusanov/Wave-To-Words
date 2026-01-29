@@ -6,16 +6,16 @@ from django.db import models
 
 class Transcript(models.Model):
     """
-    Модель для хранения информации о загруженных файлах и их транскрипциях
+    Model for storing information about uploaded files and their transcriptions.
     """
 
     STATUS_CHOICES = (
-        ("uploading", "Загрузка"),
-        ("queued", "В очереди"),
-        ("processing", "Обработка"),
-        ("completed", "Завершено"),
-        ("waiting_for_transcription", "Не запущено"),
-        ("error", "Ошибка"),
+        ("uploading", "Uploading"),
+        ("queued", "Queued"),
+        ("processing", "Processing"),
+        ("completed", "Completed"),
+        ("waiting_for_transcription", "Awaiting Transcription"),
+        ("error", "Error"),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -38,7 +38,7 @@ class Transcript(models.Model):
         return f"{self.name} ({self.id})"
 
     def is_minutes_refunded(self):
-        """Проверяет, были ли возвращены минуты за этот транскрипт"""
+        """Check if minutes have been refunded for this transcript."""
         return self.minute_transactions.filter(status="refunded").exists()
 
     class Meta:
@@ -47,12 +47,12 @@ class Transcript(models.Model):
 
 class MinuteTransaction(models.Model):
     """
-    Модель для отслеживания списаний и возвратов минут пользователям
+    Model for tracking minute deductions and refunds for users.
     """
 
     STATUS_CHOICES = (
-        ("deducted", "Списано"),
-        ("refunded", "Возвращено"),
+        ("deducted", "Deducted"),
+        ("refunded", "Refunded"),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -64,7 +64,7 @@ class MinuteTransaction(models.Model):
     transcript = models.ForeignKey(
         "Transcript", on_delete=models.CASCADE, related_name="minute_transactions"
     )
-    amount = models.IntegerField(help_text="Количество минут")
+    amount = models.IntegerField(help_text="Number of minutes")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="deducted")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

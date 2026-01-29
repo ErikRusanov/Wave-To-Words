@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Добро пожаловать в Wave to Words</title>
+    <title>Welcome to Wave to Words</title>
     <style type="text/css">
         /* Email-safe CSS reset */
         body, table, td, p, h1, h2, h3, h4, h5, h6 {
@@ -80,12 +80,12 @@
                 
                 <!-- Title -->
                 <h1 style="font-size: 28px; font-weight: 700; margin: 0 0 12px; line-height: 1.2; color: white; font-family: Arial, Helvetica, sans-serif;">
-                    Добро пожаловать в Wave to Words!
+                    Welcome to Wave to Words!
                 </h1>
                 
                 <!-- Subtitle -->
                 <p style="font-size: 16px; margin: 0; color: rgba(255, 255, 255, 0.9); font-family: Arial, Helvetica, sans-serif;">
-                    Ваш аккаунт успешно создан
+                    Your account has been created
                 </p>
             </td>
         </tr>
@@ -96,8 +96,8 @@
                 
                 <!-- Welcome text -->
                 <p style="font-size: 18px; margin: 0 0 24px; color: #1A1A1A; text-align: center; font-family: Arial, Helvetica, sans-serif;">
-                    Здравствуйте, <strong>{{ user_name }}</strong>!<br>
-                    Для вас был создан аккаунт в сервисе Wave to Words.
+                    Hello, <strong>{{ user_name }}</strong>!<br>
+                    Your account in Wave to Words has been created.
                 </p>
                 
                 <!-- Credentials Card -->
@@ -105,7 +105,7 @@
                     <tr>
                         <td style="padding: 24px;">
                             <h3 style="font-size: 18px; font-weight: 600; margin: 0 0 16px; color: #1A1A1A; font-family: Arial, Helvetica, sans-serif;">
-                                🔐 Данные для входа
+                                🔐 Login Credentials
                             </h3>
                             
                             <!-- Email credential -->
@@ -124,7 +124,7 @@
                             <table width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
                                     <td style="font-weight: 600; color: #717171; padding: 12px 0; font-family: Arial, Helvetica, sans-serif;">
-                                        Пароль:
+                                        Password:
                                     </td>
                                     <td style="font-family: 'Courier New', monospace; background-color: white; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-weight: 600; color: #1A1A1A; text-align: center;">
                                         {{ user_password }}
@@ -139,7 +139,7 @@
                 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #fff3cd; border: 1px solid #ffeaa7; border-radius: 10px; margin: 24px 0;">
                     <tr>
                         <td style="padding: 16px; font-size: 14px; color: #856404; font-family: Arial, Helvetica, sans-serif;">
-                            ⚠️ <strong>Важно:</strong> Сохраните эти данные в безопасном месте. Рекомендуем сменить пароль после первого входа в систему.
+                            ⚠️ <strong>Important:</strong> Keep these credentials in a safe place. We recommend changing your password after first login.
                         </td>
                     </tr>
                 </table>
@@ -149,7 +149,7 @@
                     <tr>
                         <td style="background: linear-gradient(135deg, #FF8C00 0%, #E67E00 100%); background-color: #FF8C00; padding: 16px 32px; border-radius: 10px; text-align: center;">
                             <a href="{{ login_url }}" style="color: white; text-decoration: none; font-weight: 600; font-size: 16px; font-family: Arial, Helvetica, sans-serif;">
-                                Войти в аккаунт →
+                                Sign in to Account →
                             </a>
                         </td>
                     </tr>
@@ -159,27 +159,27 @@
                 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0;">
                     <tr>
                         <td style="padding: 12px 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
-                            ✅ Превращайте аудио в текст за пару минут
+                            ✅ Convert audio to text in minutes
                         </td>
                     </tr>
                     <tr>
                         <td style="padding: 12px 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
-                            ✅ Поддержка множества форматов файлов
+                            ✅ Support for multiple file formats
                         </td>
                     </tr>
                     <tr>
                         <td style="padding: 12px 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
-                            ✅ Точная расшифровка с распознаванием спикеров
+                            ✅ Accurate transcription with speaker recognition
                         </td>
                     </tr>
                     <tr>
                         <td style="padding: 12px 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
-                            ✅ Экспорт в удобные форматы
+                            ✅ Export to convenient formats
                         </td>
                     </tr>
                     <tr>
                         <td style="padding: 12px 0; color: #717171; font-family: Arial, Helvetica, sans-serif;">
-                            ✅ 30 минут бесплатной транскрипции для начала
+                            ✅ 30 minutes of free transcription to start
                         </td>
                     </tr>
                 </table>
@@ -189,15 +189,15 @@
         <!-- Footer -->
         <tr>
             <td style="background-color: #EAEEF3; padding: 24px; text-align: center; font-size: 14px; color: #717171; border-top: 1px solid #eee; font-family: Arial, Helvetica, sans-serif;">
-                <p style="margin: 0 0 12px;">Если у вас есть вопросы, обращайтесь в нашу поддержку:</p>
+                <p style="margin: 0 0 12px;">If you have any questions, contact our support:</p>
                 
                 <p style="margin: 12px 0;">
-                    <a href="{{ telegram_support_url }}" style="color: #FF8C00; text-decoration: none; margin: 0 12px; font-weight: 500;">Telegram поддержка</a>
+                    <a href="{{ telegram_support_url }}" style="color: #FF8C00; text-decoration: none; margin: 0 12px; font-weight: 500;">Telegram Support</a>
                     <a href="mailto:info@wavetowords.ru" style="color: #FF8C00; text-decoration: none; margin: 0 12px; font-weight: 500;">info@wavetowords.ru</a>
                 </p>
                 
                 <p style="margin: 16px 0 0; font-size: 12px; opacity: 0.7;">
-                    © 2025 Wave to Words. Все права защищены.
+                    © 2025 Wave to Words. All rights reserved.
                 </p>
             </td>
         </tr>
